@@ -12,11 +12,13 @@ let modInfo = {
 
 // Set your version in num and name
 let VERSION = {
-	num: "0.6",
+	num: "0.6.1",
 	name: "December 6th: Legacy Essences",
 }
 
 let changelog = `<h1>Changelog:</h1><br>
+	<h3>v0.5.1</h3><br>
+		- Fixed endgame day 6 text and a myriad of typos.<br>
 	<h3>v0.6</h3><br>
 		- Added legacy essences.<br>
 		- Added Essence Upgrades. <br>
@@ -44,7 +46,7 @@ let changelog = `<h1>Changelog:</h1><br>
 		- Fixed Buy max trees not working.<br>
 	<h3>v0.2</h3><br>
 		- Added trees.<br>
-		- Added date tracker on 'Check the calendar.'.<br>
+		- Added date tracker on 'Check the calendar.' <br>
 	<h3>v0.1.1</h3><br>
 		- Fixed typo.<br>
 		- Fixed 'Stand at the window and look outside.' having no effect.<br>
@@ -52,7 +54,7 @@ let changelog = `<h1>Changelog:</h1><br>
 		- Added Christmas cheer.<br>
 		- Added Christmas magic.`
 
-let winText = `Congratulations! You have reached the goal for Day 5. Come back tommorow for Day 6!`
+let winText = `Congratulations! You have reached the goal for Day 6. Come back tomorrow for Day 7!`
 
 // If you add new functions anywhere inside of a layer, and those functions have an effect when called, add them here.
 // (The ones here are examples, all official functions are already taken care of)
