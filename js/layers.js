@@ -1529,7 +1529,7 @@ addLayer("l", {
         lore: {
             title: "The Ghost Of Christmas Future",
             body() {
-                return "This time, you don't even try to fall asleep again. Sure enough, a third ghost appears. It tells you that you need to see what all these numbers going up lead to. What legacy will you leave behinf? This worries you greatly. You will have to ensure that all that you do this year is thoughtful, purposeful, and kind.";
+                return "This time, you don't even try to fall asleep again. Sure enough, a third ghost appears. It tells you that you need to see what all these numbers going up lead to. What legacy will you leave behind? This worries you greatly. You will have to ensure that all that you do this year is thoughtful, purposeful, and kind.";
             },
         },
     },
