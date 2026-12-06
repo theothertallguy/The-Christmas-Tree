@@ -990,7 +990,7 @@ addLayer("y", {
         player.y.hearthFlames = player.y.hearthFlames.add(gain)
     },
     shouldNotify() {
-        return canBuyBuyable('y',21) || canBuyBuyable('y',22) || canBuyBuyable('y',23) || canBuyBuyable('y',24)
+        return canBuyBuyable('y',21) || canBuyBuyable('y',22) || canBuyBuyable('y',23) || canBuyBuyable('y',24) || canBuyBuyable('y',31)
     },
     row: 2, // Row the layer is in on the tree (0 is the first row)
     hotkeys: [
