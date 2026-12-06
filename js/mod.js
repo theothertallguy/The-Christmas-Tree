@@ -17,7 +17,7 @@ let VERSION = {
 }
 
 let changelog = `<h1>Changelog:</h1><br>
-	<h3>v0.5.1</h3><br>
+	<h3>v0.6.1</h3><br>
 		- Fixed endgame day 6 text and a myriad of typos.<br>
 	<h3>v0.6</h3><br>
 		- Added legacy essences.<br>
