@@ -12,11 +12,16 @@ let modInfo = {
 
 // Set your version in num and name
 let VERSION = {
-	num: "0.7.1",
+	num: "0.7.2",
 	name: "December 7th: Ornament Boxes",
 }
 
 let changelog = `<h1>Changelog:</h1><br>
+	<h3>v0.7.2</h3><br>
+		- Fixed yule log 'no effect' text sticking around too long.<br>
+		- Actually made 'Essence of Saplings' buyable with no timewall (140 trees->135 trees) .<br>
+		- Respec Essences button does not go away when buying 'Essence of 'Legacy'.<br>
+		- 'Contract out Lumberjacking' now has it's effect properly applied always.<br>
 	<h3>v0.7.1</h3><br>
 		- Made 'Essence of Saplings' buyable with no timewall (140 trees->135 trees) .<br>
 	<h3>v0.7</h3><br>

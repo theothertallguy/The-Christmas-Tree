@@ -269,7 +269,7 @@ addLayer("t", {
     requires() {
         let req = new Decimal("1e9")
         if (hasUpgrade('c',21)) req = req.div(upgradeEffect('c',21))
-        return req.max(1)
+        return req
     },
     resource: "trees", // Name of prestige currency
     baseResource: "Christmas cheer", // Name of resource prestige is based on
@@ -1073,7 +1073,9 @@ addLayer("y", {
                 ["infobox","lore"],
                 "main-display",
                 ["display-text",
-                    function() {return 'Yule Logs beyond your current fireplace count have no effect.'},
+                    function() { 
+                        if (getBuyableAmount('y',24).lte(0)) return 'Yule Logs beyond your current fireplace count have no effect until the fourth Fireplace is unlocked.'
+                    },
                         {}],
                 "blank",
                 "prestige-button",
@@ -1092,7 +1094,9 @@ addLayer("y", {
                 ["infobox","lore"],
                 "main-display",
                 ["display-text",
-                    function() {return 'Yule Logs beyond your current fireplace count have no effect.'},
+                    function() { 
+                        if (getBuyableAmount('y',24).lte(0)) return 'Yule Logs beyond your current fireplace count have no effect until the fourth Fireplace is unlocked.'
+                    },
                         {}],
                 "blank",
                 "prestige-button",
@@ -1710,12 +1714,9 @@ addLayer("l", {
     upgrades: {
         11: {
             fullDisplay() {
-                return "<b>RESPEC UPGRADES</b><br>Does a legacy essence reset for no gain."
+                return "<b>RESPEC ESSENCES</b><br>Does a legacy essence reset for no gain."
             },
             notify: false,
-            unlocked() {
-                return !hasUpgrade('l',31)
-            },
             style() {
                 return {
                     transform: "scale(0.8)",
@@ -1760,7 +1761,7 @@ addLayer("l", {
                 return tmp.l.effect.sqrt()
             },
             canAfford() {
-                base = new Decimal(140)
+                base = new Decimal(135)
                 scaleEm = new Decimal(10)
                 scaleEm = scaleEm.times(player.l.upgrades.length)
                 req = base.add(scaleEm)
@@ -2383,6 +2384,7 @@ addLayer("o", {
                 let data = tmp[this.layer].buyables[this.id]
                 let txt = ""
                 txt = txt + "\nA true Christmas classic. \n\nBoosts Christmas cheer and Christmas magic gain by " + (formatWhole(data.effect)) + "x.\n\n"
+                txt = txt + "You have " + formatWhole(getBuyableAmount('o',31)) + " orb ornaments\n\n"
                 txt = txt + "Requires " + format(data.cost) + " Christmas magic"
                 return txt
             },
@@ -2426,6 +2428,7 @@ addLayer("o", {
                 let data = tmp[this.layer].buyables[this.id]
                 let txt = ""
                 txt = txt + "\nAll natural, baby! \n\nAdds " + (format(data.effect)) + " to the base pinecone gain exponent.\n\n"
+                txt = txt + "You have " + formatWhole(getBuyableAmount('o',32)) + " pinecone ornaments\n\n"
                 txt = txt + "Requires " + format(data.cost) + " trees"
                 return txt
             },
@@ -2469,6 +2472,7 @@ addLayer("o", {
                 let data = tmp[this.layer].buyables[this.id]
                 let txt = ""
                 txt = txt + "\nOh so very cool. \n\nIncreasses the snowdrift and snowstorm start by " + (formatWhole(data.effect)) + "x.\n\n"
+                txt = txt + "You have " + formatWhole(getBuyableAmount('o',33)) + " icicle ornaments\n\n"
                 txt = txt + "Requires " + format(data.cost) + " snowflakes"
                 return txt
             },
@@ -2512,6 +2516,7 @@ addLayer("o", {
                 let data = tmp[this.layer].buyables[this.id]
                 let txt = ""
                 txt = txt + "\nSo many milestones. Some of them even sing! \n\n Divides the legacy essence requirement by " + (formatWhole(data.effect)) + "x.\n\n"
+                txt = txt + "You have " + formatWhole(getBuyableAmount('o',31)) + " cherished memory ornaments\n\n"
                 txt = txt + "Requires " + format(data.cost) + " sparks"
                 return txt
             },
