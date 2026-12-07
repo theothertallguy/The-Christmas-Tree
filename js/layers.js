@@ -1542,7 +1542,7 @@ addLayer("c", {
         },
         22: {
             title: "Build snow fences.",
-            description: "Produce 100% of snowflakes gain per second, and boosts snowstorm start based on best cash.",
+            description: "Produce 100% of snowflakes gain per second, and boost snowstorm start based on best cash.",
             cost() {
                 return new Decimal("5e6")
             },
@@ -1600,7 +1600,7 @@ addLayer("c", {
             player.s.snowflakesSpent = new Decimal(0)
         },
         goalDescription: "Reach 1e72 Christmas cheer",
-        rewardDescription: "Boosts Christmas cheer by the effect of 'Plan your shoppong list.', and unlock a new cash upgrade.",
+        rewardDescription: "Boosts Christmas cheer by the effect of 'Plan your shopping list.', and unlocks a new cash upgrade.",
         canComplete: function() {return player.points.gte("1e72")},
         unlocked() {
             return getBuyableAmount('y',31).gte(1) && hasChallenge('c',12)

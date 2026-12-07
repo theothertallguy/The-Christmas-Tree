@@ -63,7 +63,7 @@ let changelog = `<h1>Changelog:</h1><br>
 		- Fixed Buy max trees not working.<br>
 	<h3>v0.2</h3><br>
 		- Added trees.<br>
-		- Added date tracker on 'Check the calendar.'.<br>
+		- Added date tracker on 'Check the calendar.' <br>
 	<h3>v0.1.1</h3><br>
 		- Fixed typo.<br>
 		- Fixed 'Stand at the window and look outside.' having no effect.<br>
