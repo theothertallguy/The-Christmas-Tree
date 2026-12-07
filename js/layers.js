@@ -1749,7 +1749,7 @@ addLayer("l", {
         },
         22: {
             fullDisplay() { 
-                base = new Decimal(140)
+                base = new Decimal(135)
                 scaleEm = new Decimal(10)
                 scaleEm = scaleEm.times(player.l.upgrades.length)
                 req = base.add(scaleEm)
