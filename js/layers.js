@@ -2382,7 +2382,7 @@ addLayer("o", {
             display() {
                 let data = tmp[this.layer].buyables[this.id]
                 let txt = ""
-                txt = txt + "\nA true Christmas classic. \n\nBoosts Christmas cheer by " + (formatWhole(data.effect)) + "x.\n\n"
+                txt = txt + "\nA true Christmas classic. \n\nBoosts Christmas cheer and Christmas magic gain by " + (formatWhole(data.effect)) + "x.\n\n"
                 txt = txt + "Requires " + format(data.cost) + " Christmas magic"
                 return txt
             },
