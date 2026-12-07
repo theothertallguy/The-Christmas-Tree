@@ -12,11 +12,34 @@ let modInfo = {
 
 // Set your version in num and name
 let VERSION = {
-	num: "0.6",
-	name: "December 6th: Legacy Essences",
+	num: "0.7",
+	name: "December 7th: Ornament Boxes",
 }
 
 let changelog = `<h1>Changelog:</h1><br>
+	<h3>v0.7</h3><br>
+		- Added ornament boxes.<br>
+		- Added the sixth Fireplace.<br>
+		- Fixed a bug where the third and fourth sapling plot had no effect.<br>
+		- Tweaked several values to compensate.<br>
+		- Reworked 'Buy saplings from the nursery' from 100x->10x.<br>
+		- Increased the cost multiplier of outer snowflakes from 1e5->1e6.<br>
+		- Buffed 'Clear the sidewalks': Cost reduction 0.1x-> 0.03x.<br>
+		- 'Become an influencer' Side Hustle is easier: Reduces outer cost scaling inside by 10x.<br>
+		- Reduced price of 'Subscribe to Weather Insiders' from 50 cash->25 cash.<br>
+		- Increased price of 'Build Snow fences' from 1e5 cash->5e6 cash.<br>
+		- Changed cash unlock from 4e175 Christmas cheer->4e212 Christmas cheer.<br>
+		- Changed legacy essence unlock from 1e290 Christmas cheer->5e380 Christmas cheer.<br>
+		- Each Side Hustle now unlocks the next in the series<br>.
+		- Changed 'Snowplow Driver' Side Hustle goal from 1e170->1e270.<br>
+		- Increased price of 'Acquire premium kindling' from 1e20 cash->1e24 cash.<br>
+		- Changed the 'Essence of Legacy' to boost the Legacy Boost based on the Legacy Boost.<br>
+	<h3>v0.6.1</h3><br>
+		- Fixed endgame day 6 text and a myriad of typos.<br>
+	<h3>v0.6</h3><br>
+		- Added legacy essences.<br>
+		- Added Essence Upgrades. <br>
+		- Added the fifth Fireplace.<br>
 	<h3>v0.5.1</h3><br>
 		- Fixed broken snowflake upgrade.<br>
 	<h3>v0.5</h3><br>
@@ -48,7 +71,7 @@ let changelog = `<h1>Changelog:</h1><br>
 		- Added Christmas cheer.<br>
 		- Added Christmas magic.`
 
-let winText = `Congratulations! You have reached the goal for Day 5. Come back tommorow for Day 6!`
+let winText = `Congratulations! You have reached the goal for Day 7. Come back tommorow for Day 8!`
 
 // If you add new functions anywhere inside of a layer, and those functions have an effect when called, add them here.
 // (The ones here are examples, all official functions are already taken care of)
@@ -77,9 +100,12 @@ function getPointGen() {
 	if (hasUpgrade('m',22)) gain = gain.times(upgradeEffect('m',22))
 	if (hasUpgrade('m',33)) gain = gain.times(upgradeEffect('m',33))
 	if (hasChallenge('c',21) ) gain = gain.times(upgradeEffect('m',32).add(1))
-	gain = gain.mul(buyableEffect('t',11))
-	gain = gain.mul(buyableEffect('t',12))
-	gain = gain.mul(tmp.s.effect)
+	gain = gain.times(buyableEffect('t',11))
+	gain = gain.times(buyableEffect('t',12))
+	gain = gain.times(buyableEffect('t',13))
+	gain = gain.times(buyableEffect('t',14))
+	gain = gain.times(buyableEffect('o',31))
+	gain = gain.times(tmp.s.effect)
 	
 	return gain
 }
@@ -94,7 +120,7 @@ var displayThings = [
 
 // Determines when the game "ends"
 function isEndgame() {
-	return player.points.gte(new Decimal("6e555"))
+	return player.points.gte(new Decimal("7e1475"))
 }
 
 

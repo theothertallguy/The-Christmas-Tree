@@ -19,7 +19,12 @@ addLayer("m", {
             "main-display",
 			"prestige-button",
             "blank", 
-            "upgrades"],
+            "upgrades",
+            "blank", 
+            "blank", 
+            "blank", 
+            "blank", 
+            "blank", ],
     passiveGeneration() { 
         if (inChallenge('c', 21)) return 0
         if (hasMilestone('s',1) && getBuyableAmount('y', 23).gte(1)) return 1   
@@ -35,6 +40,7 @@ addLayer("m", {
         if (hasUpgrade('m',14)) mult = mult.times(upgradeEffect('m',14))
         if (hasUpgrade('s',43)) mult = mult.times(upgradeEffect('s',43))
         if (hasUpgrade('l',21)) mult = mult.times(upgradeEffect('l',21))
+	    mult = mult.times(buyableEffect('o',31))
         
         return mult
     },
@@ -81,6 +87,7 @@ addLayer("m", {
             title: "Check the calendar.",
             description: "Generate 1 Christmas cheer per layer unlocked.",
             effect() {
+                if (player['o'].unlocked) return new Decimal(7)
                 if (player['l'].unlocked) return new Decimal(6)
                 if (player['c'].unlocked) return new Decimal(5)
                 if (player['y'].unlocked) return new Decimal(4)
@@ -89,6 +96,7 @@ addLayer("m", {
                 return new Decimal(1)
             },
             effectDisplay() { 
+                if (player['o'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['l'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['c'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['y'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
@@ -272,11 +280,13 @@ addLayer("t", {
     effect() {
         cones = player[this.layer].points
         if (getBuyableAmount('y', 22).gte(1)) cones = cones.pow(buyableEffect('y',22))
-        cones = cones.pow(2)
+        exp = new Decimal(2)
+        exp = exp.add(buyableEffect('o',32))
+        cones = cones.pow(exp)
         pineBonus = new Decimal(1)
         if (hasUpgrade('s',31)) pineBonus = pineBonus.times(upgradeEffect('s', 31))
         
-        sparkBonus = player.y.sparks.add(1).log(2).pow(3)
+        sparkBonus = player.y.sparks.add(1).log(2).pow(3).add(1)
         if(hasUpgrade('c',31)) sparkBonus = sparkBonus.pow(upgradeEffect('c',31))
         
         if (getBuyableAmount('y', 24).gte(1)) pineBonus = pineBonus.times(sparkBonus)
@@ -293,7 +303,7 @@ addLayer("t", {
         if (!hasUpgrade('c', 11)) return
         for (let id of [11, 12, 13, 14]) {
             if (tmp.t.buyables[id].unlocked && tmp.t.buyables[id].canBuy)
-                buyBuyable('t', id)
+                for (let i = 0; i < 10 && tmp.t.buyables[id].canBuy; i++) buyBuyable('t', id)
         }
     },
     autoPrestige() { return hasUpgrade('c',21) },
@@ -315,7 +325,17 @@ addLayer("t", {
         }
     },
     shouldNotify() {
-        return canBuyBuyable('t',11) || canBuyBuyable('t',12)
+        return canBuyBuyable('t',11) 
+        || canBuyBuyable('t',12) 
+        || canBuyBuyable('t',13) 
+        || canBuyBuyable('t',14)
+    },
+    saplingMult() {
+        eff = new Decimal(1)
+        if (hasUpgrade('c',11)) eff = eff.times(upgradeEffect('c',11))
+        if (hasUpgrade('l',22)) eff = eff.times(upgradeEffect('l',22))
+        if (hasUpgrade('o',13)) eff = eff.times(upgradeEffect('o',13))
+        return eff
     },
 	canBuyMax() { return hasMilestone('t',3) || hasUpgrade('c',21) },
     tabFormat: [["infobox","lore"],
@@ -330,7 +350,12 @@ addLayer("t", {
 				function() {return 'Your best Trees are ' + formatWhole(player.t.best) + '<br>You have made a total of '+formatWhole(player.t.total)+" Trees."},
 					{}],
 			"blank",
-			"milestones", "blank", "blank", "buyables"],
+			"milestones", "blank", "blank", "buyables",
+            "blank", 
+            "blank", 
+            "blank", 
+            "blank", 
+            "blank", ],
     row: 1, // Row the layer is in on the tree (0 is the first row)
     hotkeys: [
         {key: "t", description: "T: Reset for trees", onPress(){if (canReset(this.layer)) doReset(this.layer)}},
@@ -392,13 +417,12 @@ addLayer("t", {
                 base = new Decimal(1.7)
                 if (hasUpgrade('s',41)) base = base.add(upgradeEffect('s',41))
                 eff = base.pow(x)
-                if (hasUpgrade('c',11)) eff = eff.times(upgradeEffect('c',11))
-                if (hasUpgrade('l',22)) eff = eff.times(upgradeEffect('l',22))
+                eff = eff.times(layers.t.saplingMult())
                 return eff
             },
             canAfford() { return !inChallenge('c', 11) && player[this.layer].pinecones.gte(this.cost()) },
             buy() {
-                player[this.layer].pinecones = player[this.layer].pinecones.sub(this.cost())
+                if (!hasUpgrade('c', 11)) player[this.layer].pinecones = player[this.layer].pinecones.sub(this.cost())
                 setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
             },
         },
@@ -419,13 +443,12 @@ addLayer("t", {
                 base = new Decimal(1.5)
                 if (hasUpgrade('s',41)) base = base.add(upgradeEffect('s',41))
                 eff = base.pow(x)
-                if (hasUpgrade('c',11)) eff = eff.times(upgradeEffect('c',11))
-                if (hasUpgrade('l',22)) eff = eff.times(upgradeEffect('l',22))
+                eff = eff.times(layers.t.saplingMult())
                 return eff
             },
             canAfford() { return !inChallenge('c', 11) && player[this.layer].pinecones.gte(this.cost()) },
             buy() {
-                player[this.layer].pinecones = player[this.layer].pinecones.sub(this.cost())
+                if (!hasUpgrade('c', 11)) player[this.layer].pinecones = player[this.layer].pinecones.sub(this.cost())
                 setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
             },
         },
@@ -446,13 +469,12 @@ addLayer("t", {
                 base = new Decimal(1.3)
                 if (hasUpgrade('s',41)) base = base.add(upgradeEffect('s',41))
                 eff = base.pow(x)
-                if (hasUpgrade('c',11)) eff = eff.times(upgradeEffect('c',11))
-                if (hasUpgrade('l',22)) eff = eff.times(upgradeEffect('l',22))
+                eff = eff.times(layers.t.saplingMult())
                 return eff
             },
             canAfford() { return !inChallenge('c', 11) && player[this.layer].pinecones.gte(this.cost()) },
             buy() {
-                player[this.layer].pinecones = player[this.layer].pinecones.sub(this.cost())
+                if (!hasUpgrade('c', 11)) player[this.layer].pinecones = player[this.layer].pinecones.sub(this.cost())
                 setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
             },
         },
@@ -473,13 +495,12 @@ addLayer("t", {
                 base = new Decimal(1.1)
                 if (hasUpgrade('s',41)) base = base.add(upgradeEffect('s',41))
                 eff = base.pow(x)
-                if (hasUpgrade('c',11)) eff = eff.times(upgradeEffect('c',11))
-                if (hasUpgrade('l',22)) eff = eff.times(upgradeEffect('l',22))
+                eff = eff.times(layers.t.saplingMult())
                 return eff
             },
             canAfford() { return !inChallenge('c', 11) && player[this.layer].pinecones.gte(this.cost()) },
             buy() {
-                player[this.layer].pinecones = player[this.layer].pinecones.sub(this.cost())
+                if (!hasUpgrade('c', 11)) player[this.layer].pinecones = player[this.layer].pinecones.sub(this.cost())
                 setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
             },
         },
@@ -487,7 +508,7 @@ addLayer("t", {
 })
 
 const SNOWFLAKE_UPGRADE_COST_SCALE = new Decimal(7)
-const SNOWFLAKE_OUTER_UPGRADE_COST_SCALE = new Decimal(1e5)
+const SNOWFLAKE_OUTER_UPGRADE_COST_SCALE = new Decimal(1e6)
 const SNOWDRIFT_EFFECT = new Decimal(0.2)
 const SNOWSTORM_EFFECT = new Decimal(0.01)
 const SNOWFLAKE_COST_BASE = new Decimal(10)
@@ -500,6 +521,7 @@ function snowflakeUpgradeCost() {
 
     let outerCost = SNOWFLAKE_OUTER_UPGRADE_COST_SCALE
     if (hasUpgrade('s',51)) outerCost = outerCost.sub(upgradeEffect('s',51))
+    if (inChallenge('c', 11)) outerCost = outerCost.times(0.1)
 
     if (inChallenge('c', 11)) return outerCost.pow(player.s.upgrades.length).times(SNOWFLAKE_COST_BASE)
     return cost.pow(innerCount).times(outerCost.pow(outerCount)).times(SNOWFLAKE_COST_BASE)
@@ -555,6 +577,7 @@ addLayer("s", {
         snowdrift = player.s.snowdrift
         if (hasUpgrade('s',22)) snowdrift = snowdrift.add(upgradeEffect(this.layer,22))
         if (hasUpgrade('s',21)) snowdrift = snowdrift.times(upgradeEffect(this.layer,21))
+        snowdrift = snowdrift.times(buyableEffect('o',33))
 
         exSnownent = SNOWDRIFT_EFFECT
         if (hasUpgrade('s',33)) exSnownent = exSnownent.add(upgradeEffect(this.layer,33))
@@ -562,6 +585,8 @@ addLayer("s", {
         snowstorm = player.s.snowstorm
         if (hasUpgrade('c',22)) snowstorm = snowstorm.times(upgradeEffect('c',22))
         if (hasUpgrade('l',23)) snowstorm = snowstorm.times(upgradeEffect('l',23))
+        snowstorm = snowstorm.times(buyableEffect('o',33))
+
 
         exStormment = SNOWSTORM_EFFECT
         if (hasUpgrade('s',24)) exStormment = exStormment.add(upgradeEffect('s',24))
@@ -595,6 +620,7 @@ addLayer("s", {
                 snowBase = player.s.snowdrift
                 if (hasUpgrade('s',22)) snowBase = player.s.snowdrift.add(upgradeEffect(this.layer,22))
                 if (hasUpgrade('s',21)) snowBase = snowBase.times(upgradeEffect(this.layer,21))
+                snowBase = snowBase.times(buyableEffect('o',33))
                 exSnownent = SNOWDRIFT_EFFECT
                 if (hasUpgrade('s',33)) exSnownent = exSnownent.add(upgradeEffect(this.layer,33))
                 return 'Snowflakes above ' + format(snowBase) + ' have their bonus raised to the power of ' + format(exSnownent)
@@ -607,6 +633,7 @@ addLayer("s", {
 
                 snowBase = player.s.snowstorm
                 if (hasUpgrade('c',22)) snowBase = snowBase .times(upgradeEffect('c',22))
+                snowBase = snowBase.times(buyableEffect('o',33))
                 return 'A snowstorm starts forming at ' + format(snowBase) + ' snowflakes.'
             },
 				{}],
@@ -614,6 +641,7 @@ addLayer("s", {
 			function() {
                 snowBase = player.s.snowstorm
                 if (hasUpgrade('c',22)) snowBase = snowBase.times(upgradeEffect('c',22))
+                snowBase = snowBase.times(buyableEffect('o',33))
                 exStormment = SNOWSTORM_EFFECT
                 if (hasUpgrade('s',24)) exStormment = exStormment.add(upgradeEffect('s',24))
                 if (inChallenge('c', 12)) return 'Snowflakes have their bonus raised to the power of ' + format(exStormment)
@@ -650,7 +678,12 @@ addLayer("s", {
             },
 				{}],
         "blank", 
-        "upgrades"],
+        "upgrades",
+        "blank", 
+        "blank", 
+        "blank", 
+        "blank", 
+        "blank", ],
     row: 1, // Row the layer is in on the tree (0 is the first row)
     hotkeys: [
         {key: "s", description: "S: Reset for snowflakes", onPress(){if (canReset(this.layer)) doReset(this.layer)}},
@@ -932,7 +965,8 @@ addLayer("s", {
                 player.s.snowflakesSpent = player.s.snowflakesSpent.plus(tmp.s.upgrades[this.id].cost)
             },
             effect() {
-                return new Decimal(9e4)
+                if (inChallenge('c', 11)) new Decimal(9.7e4)
+                return new Decimal(9.7e5)
             },
             effectDisplay() { return format(upgradeEffect(this.layer, this.id))+" less" },
             unlocked() {
@@ -950,7 +984,6 @@ addLayer("y", {
     startData() { return {
         unlocked: false,
 		points: new Decimal(0),
-        hearthFlames: new Decimal(0),
         hearthFlamesSpent: new Decimal(0),
         sparks: new Decimal(0)
     }},
@@ -970,6 +1003,22 @@ addLayer("y", {
     type: "static", // normal: cost to gain currency depends on amount gained. static: cost depends on how much you already have
     base: 1.66,
     exponent: 0.55, // Prestige currency exponent
+    doReset(resettingLayer) {
+        if (layers[resettingLayer].row > this.row) {
+            let keep = []
+
+            flames = new Decimal(0)
+            if (hasMilestone('o',0)) keep.push("buyables")
+            if (hasMilestone('o',0)) flames =  player.y.hearthFlamesSpent
+            if (hasMilestone('o',0)) keep.push("milestones")
+
+            layerDataReset("y", keep)
+            player.y.hearthFlamesSpent = flames
+        }
+    },
+    hearthFlames() {
+        return player.y.points
+    },
     gainMult() { // Calculate the multiplier for main currency from bonuses
         mult = new Decimal(1)
         return mult
@@ -977,20 +1026,42 @@ addLayer("y", {
     gainExp() { // Calculate the exponent on main currency from bonuses
         return new Decimal(1)
     },
+    autoPrestige() { return hasUpgrade('o',11) },
+    resetsNothing() { return hasUpgrade('o',11) }, 
     effect() {
-        return player.y.points
+        return player.y.points.sub (player.y.hearthFlamesSpent)
     },
     effectDescription() {
-        return "which are providing you with <b>" + formatWhole(tmp.y.effect) + "</b> Hearth Flames"
+        return "which are providing you with <b>" + formatWhole(player.y.points) + "</b> Hearth Flames"
     },
     update(diff) {
 		if (getBuyableAmount('y',24).gte(1)) player[this.layer].sparks = player[this.layer].sparks.add(buyableEffect('y',24).times(diff));
 	},
-    onPrestige(gain) {
-        player.y.hearthFlames = player.y.hearthFlames.add(gain)
-    },
     shouldNotify() {
-        return canBuyBuyable('y',21) || canBuyBuyable('y',22) || canBuyBuyable('y',23) || canBuyBuyable('y',24)
+        return canBuyBuyable('y',21) 
+        || canBuyBuyable('y',22) 
+        || canBuyBuyable('y',23) 
+        || canBuyBuyable('y',24) 
+        || canBuyBuyable('y',31)
+        || canBuyBuyable('y',32)
+        || canBuyBuyable('y',23) 
+        || canBuyBuyable('y',24) 
+        || canBuyBuyable('y',21) 
+        || canBuyBuyable('y',22) 
+        || canBuyBuyable('y',23) 
+        || canBuyBuyable('y',24) 
+        || canBuyBuyable('y',21) 
+        || canBuyBuyable('y',22) 
+        || canBuyBuyable('y',23) 
+        || canBuyBuyable('y',24) 
+        || canBuyBuyable('y',21) 
+        || canBuyBuyable('y',22) 
+        || canBuyBuyable('y',23) 
+        || canBuyBuyable('y',24) 
+        || canBuyBuyable('y',21) 
+        || canBuyBuyable('y',22) 
+        || canBuyBuyable('y',23) 
+        || canBuyBuyable('y',24) 
     },
     row: 2, // Row the layer is in on the tree (0 is the first row)
     hotkeys: [
@@ -1009,6 +1080,11 @@ addLayer("y", {
                 "blank",
                 "milestones",
                 "blank",
+                "blank", 
+                "blank", 
+                "blank", 
+                "blank", 
+                "blank", 
             ]
         },
         "Fireplaces": {
@@ -1022,7 +1098,7 @@ addLayer("y", {
                 "prestige-button",
                 "blank",
                 ["display-text",
-                    function() {return 'You have ' + formatWhole(player.y.hearthFlames) + ' Hearth Flames to spend'},
+                    function() {return 'You have ' + formatWhole(Decimal.max(0,layers.y.hearthFlames().sub(player.y.hearthFlamesSpent))) + ' Hearth Flames to spend'},
                         {}],
                 "blank",
                 ["display-text",
@@ -1030,7 +1106,11 @@ addLayer("y", {
                         {}],
                 "blank",
                 "buyables",
-                "blank",
+                "blank", 
+                "blank", 
+                "blank", 
+                "blank", 
+                "blank", 
             ]
         },
         "Sparks": {
@@ -1049,11 +1129,16 @@ addLayer("y", {
                 "blank",
                 ["display-text",
                     function() {
-                        sparkBonus = player.y.sparks.add(1).log(2).pow(3)
+                        sparkBonus = player.y.sparks.add(1).log(2).pow(3).add(1)
                         if(hasUpgrade('c',31)) sparkBonus = sparkBonus.pow(upgradeEffect('c',31))
                         return 'Sparks multiply pinecone gain by ' + format(sparkBonus) + "x"
                     },
                         {}],
+                "blank", 
+                "blank", 
+                "blank", 
+                "blank", 
+                "blank", 
             ],
             unlocked() {
                 return getBuyableAmount('y',24).gte(1)
@@ -1104,11 +1189,35 @@ addLayer("y", {
             },
             canAfford() { return true },
             buy() {
-                player.y.hearthFlames = player.y.hearthFlames.plus(player.y.hearthFlamesSpent)
                 player.y.hearthFlamesSpent = new Decimal(0)
                 setBuyableAmount("y", 21, new Decimal(0))
                 setBuyableAmount("y", 22, new Decimal(0))
                 setBuyableAmount("y", 23, new Decimal(0))
+                setBuyableAmount("y", 24, new Decimal(0))
+                setBuyableAmount("y", 31, new Decimal(0))
+                setBuyableAmount("y", 32, new Decimal(0))
+                setBuyableAmount("y", 23, new Decimal(0))
+                setBuyableAmount("y", 24, new Decimal(0))
+                setBuyableAmount("y", 21, new Decimal(0))
+                setBuyableAmount("y", 22, new Decimal(0))
+                setBuyableAmount("y", 23, new Decimal(0))
+                setBuyableAmount("y", 24, new Decimal(0))
+                setBuyableAmount("y", 21, new Decimal(0))
+                setBuyableAmount("y", 22, new Decimal(0))
+                setBuyableAmount("y", 23, new Decimal(0))
+                setBuyableAmount("y", 24, new Decimal(0))
+                setBuyableAmount("y", 21, new Decimal(0))
+                setBuyableAmount("y", 22, new Decimal(0))
+                setBuyableAmount("y", 23, new Decimal(0))
+                setBuyableAmount("y", 24, new Decimal(0))
+                setBuyableAmount("y", 21, new Decimal(0))
+                setBuyableAmount("y", 22, new Decimal(0))
+                setBuyableAmount("y", 23, new Decimal(0))
+                setBuyableAmount("y", 24, new Decimal(0))
+                setBuyableAmount("y", 21, new Decimal(0))
+                setBuyableAmount("y", 22, new Decimal(0))
+                setBuyableAmount("y", 23, new Decimal(0))
+                setBuyableAmount("y", 24, new Decimal(0))
                 doReset(this.layer, true)
             },
             style() {
@@ -1135,11 +1244,10 @@ addLayer("y", {
                 return new Decimal(3)
             },
             canAfford() {
-                return player[this.layer].hearthFlames.gte(this.cost()) &&
+                return layers.y.hearthFlames().sub(player.y.hearthFlamesSpent).gte(this.cost()) &&
                     getBuyableAmount(this.layer, this.id).lt(1)
             },
             buy() {
-                player[this.layer].hearthFlames = player[this.layer].hearthFlames.sub(this.cost())
                 setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
                 player[this.layer].hearthFlamesSpent = player[this.layer].hearthFlamesSpent.add(this.cost())
             },
@@ -1166,11 +1274,10 @@ addLayer("y", {
                 return player.t.points.add(1).log(10).add(1)
             },
             canAfford() {
-                return player[this.layer].hearthFlames.gte(this.cost()) &&
+                return layers.y.hearthFlames().sub(player.y.hearthFlamesSpent).gte(this.cost()) &&
                     getBuyableAmount(this.layer, this.id).lt(1)
             },
             buy() {
-                player[this.layer].hearthFlames = player[this.layer].hearthFlames.sub(this.cost())
                 setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
                 player[this.layer].hearthFlamesSpent = player[this.layer].hearthFlamesSpent.add(this.cost())
             },
@@ -1195,11 +1302,10 @@ addLayer("y", {
                 return getBuyableAmount(this.layer, this.id).gte(new Decimal (1))
             },
             canAfford() {
-                return player[this.layer].hearthFlames.gte(this.cost()) &&
+                return layers.y.hearthFlames().sub(player.y.hearthFlamesSpent).gte(this.cost()) &&
                     getBuyableAmount(this.layer, this.id).lt(1)
             },
             buy() {
-                player[this.layer].hearthFlames = player[this.layer].hearthFlames.sub(this.cost())
                 setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
                 player[this.layer].hearthFlamesSpent = player[this.layer].hearthFlamesSpent.add(this.cost())
             },
@@ -1226,11 +1332,10 @@ addLayer("y", {
                 return player.y.points.pow(3).times(sparkMult)
             },
             canAfford() {
-                return player[this.layer].hearthFlames.gte(this.cost()) &&
+                return layers.y.hearthFlames().sub(player.y.hearthFlamesSpent).gte(this.cost()) &&
                     getBuyableAmount(this.layer, this.id).lt(1)
             },
             buy() {
-                player[this.layer].hearthFlames = player[this.layer].hearthFlames.sub(this.cost())
                 setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
                 player[this.layer].hearthFlamesSpent = player[this.layer].hearthFlamesSpent.add(this.cost())
             },
@@ -1252,11 +1357,10 @@ addLayer("y", {
                 return txt
             },
             canAfford() {
-                return player[this.layer].hearthFlames.gte(this.cost()) &&
+                return layers.y.hearthFlames().sub(player.y.hearthFlamesSpent).gte(this.cost()) &&
                     getBuyableAmount(this.layer, this.id).lt(1)
             },
             buy() {
-                player[this.layer].hearthFlames = player[this.layer].hearthFlames.sub(this.cost())
                 setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
                 player[this.layer].hearthFlamesSpent = player[this.layer].hearthFlamesSpent.add(this.cost())
             },
@@ -1265,9 +1369,31 @@ addLayer("y", {
                     backgroundColor: getBuyableAmount(this.layer, this.id).gte(1) ? "#eebe22":"#59452f",
                 }
             },
-            unlocked() {
-                return player.l.unlocked
-            }
+        },
+        32: {
+            title: "When I Grow Up",
+            cost() { return new Decimal(1) },
+            unlocked() { return player.o.unlocked},
+            display() {
+                let data = tmp[this.layer].buyables[this.id]
+                let txt = ""
+                txt = txt + "\nThere were so many things I wanted to do! Fireman, astronaut, game developer... Well, sometimes dreams do come true. \n\nUnlocks the remaining Essence Upgrades.\n\n"
+                txt = txt + "Requires " + format(data.cost) + " Hearth Flames"
+                return txt
+            },
+            canAfford() {
+                return layers.y.hearthFlames().sub(player.y.hearthFlamesSpent).gte(this.cost()) &&
+                    getBuyableAmount(this.layer, this.id).lt(1)
+            },
+            buy() {
+                setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
+                player[this.layer].hearthFlamesSpent = player[this.layer].hearthFlamesSpent.add(this.cost())
+            },
+            style() {
+                return {
+                    backgroundColor: getBuyableAmount(this.layer, this.id).gte(1) ? "#eebe22":"#59452f",
+                }
+            },
         },
     },
     layerShown(){return player.s.unlocked},
@@ -1283,7 +1409,7 @@ addLayer("c", {
     }},
     color: "#70e224",
     branches: [['t'],['s']],
-    requires: new Decimal("4e175"), // Can be a function that takes requirement increases into account
+    requires: new Decimal("4e212"), // Can be a function that takes requirement increases into account
 	roundUpCost: true,
     resource: "cash", // Name of prestige currency
     baseResource: "Christmas cheer", // Name of resource prestige is based on
@@ -1294,14 +1420,32 @@ addLayer("c", {
     gainMult() { // Calculate the multiplier for main currency from bonuses
         mult = new Decimal(1)
         if (hasUpgrade('l',25)) mult = mult.times(upgradeEffect('l',25))
+        if (hasUpgrade('o',22)) mult = mult.times(upgradeEffect('o',22))
         return mult
     },
     gainExp() { // Calculate the exponent on main currency from bonuses
         return new Decimal(1)
     },
+    doReset(resettingLayer) {
+        if (layers[resettingLayer].row > this.row) {
+            let keep = []
+
+            if (hasMilestone('o',1)) keep.push("challenges")
+            if (hasMilestone('o',1)) keep.push("upgrades")
+
+            layerDataReset("c", keep)
+
+             if (hasMilestone('o', 0) && !hasMilestone('o', 1)) player[this.layer].upgrades.push(11)
+             if (hasMilestone('o', 0) && !hasMilestone('o', 1)) player[this.layer].upgrades.push(12)
+             if (hasMilestone('o', 0) && !hasMilestone('o', 1)) player[this.layer].upgrades.push(13)
+        }
+    },
+    passiveGeneration() { 
+        return (hasMilestone('o',1)) ? 0.1 : 0 
+    },
     row: 2, // Row the layer is in on the tree (0 is the first row)
     hotkeys: [
-        {key: "C", description: "C: Reset for cash", onPress(){if (canReset(this.layer)) doReset(this.layer)}},
+        {key: "c", description: "C: Reset for cash", onPress(){if (canReset(this.layer)) doReset(this.layer)}},
     ],
     tabFormat: {
         "Main Tab": {
@@ -1316,6 +1460,11 @@ addLayer("c", {
                         {}],
                 "blank",
                 "upgrades",
+                "blank", 
+                "blank", 
+                "blank", 
+                "blank", 
+                "blank", 
             ]
         },
         "Side Hustles": {
@@ -1329,6 +1478,11 @@ addLayer("c", {
                         {}],
                 "blank",
                 "challenges",
+                "blank", 
+                "blank", 
+                "blank", 
+                "blank", 
+                "blank", 
             ],
             unlocked() {
                 return hasUpgrade('c',13)
@@ -1352,7 +1506,7 @@ addLayer("c", {
                 return new Decimal(1)
             },
             effect() {
-                return new Decimal(100)
+                return new Decimal(10)
             },
             effectDisplay() { return format(upgradeEffect(this.layer, this.id))+"x" },
         },
@@ -1360,7 +1514,7 @@ addLayer("c", {
             title: "Subscribe to Weather Insiders.",
             description: "Keep snowflake upgrades on all resets and boost snowflake gain.",
             cost() {
-                return new Decimal(50)
+                return new Decimal(25)
             },
             effect() {
                 return new Decimal(2500)
@@ -1390,7 +1544,7 @@ addLayer("c", {
             title: "Build snow fences.",
             description: "Produce 100% of snowflakes gain per second, and boosts snowstorm start based on best cash.",
             cost() {
-                return new Decimal("1e5")
+                return new Decimal("5e6")
             },
             effect() {
                 return Decimal.max(1, player.c.best.add(1).log(10)).pow(3)
@@ -1414,7 +1568,7 @@ addLayer("c", {
     challenges: {
     11: {
         name: "Become An Influencer",
-        challengeDescription: "You can't buy saplings. Every snowflake upgrades scales by the outer snowflake scale, but you can buy any snowflake upgrade.<br>",
+        challengeDescription: "You can't buy saplings. Every snowflake upgrades scales by the outer snowflake scale, which is reduced 10x, but you can buy any snowflake upgrade.<br>",
         goalDescription: "Reach 1e95 Christmas cheer",
         rewardDescription: "Unlock the fourth sapling plot and a new cash upgrade.",
         onEnter() {
@@ -1430,9 +1584,12 @@ addLayer("c", {
             player.s.upgrades = []
             player.s.snowflakesSpent = new Decimal(0)
         },
-        goalDescription: "Reach 1e170 Christmas cheer",
+        goalDescription: "Reach 1e270 Christmas cheer",
         rewardDescription: "Square the effect of 'Buy a snowblower.', and unlock a new cash upgrade.",
-        canComplete: function() {return player.points.gte("1e170")},
+        canComplete: function() {return player.points.gte("1e270")},
+        unlocked() {
+            return hasChallenge('c',11)
+        },
     },
     21: {
         name: "Work Seasonal Retail",
@@ -1446,13 +1603,13 @@ addLayer("c", {
         rewardDescription: "Boosts Christmas cheer by the effect of 'Plan your shoppong list.', and unlock a new cash upgrade.",
         canComplete: function() {return player.points.gte("1e72")},
         unlocked() {
-            return getBuyableAmount('y',31).gte(1)
+            return getBuyableAmount('y',31).gte(1) && hasChallenge('c',12)
         },
     },
 }
 })
 
-const LEGACY_REQUIRES = new Decimal("1e290")
+const LEGACY_REQUIRES = new Decimal("5e380")
 const LEGACY_BASE = new Decimal("1e15")
 const LEGACY_GROWTH = 2
 
@@ -1471,14 +1628,14 @@ addLayer("l", {
     name: "legacy essence",
     symbol: "L",
     position: 2,
-    row: 2,
     startData() { return { 
         unlocked: false, 
         points: new Decimal(0) 
     }},
     color: "#286b2e",
     branches: ['s'],
-    requires: new Decimal("1e290"),
+    requires: new Decimal("5e380"),
+    roundUpCost: true,
     resource: "legacy essence",
     baseResource: "Christmas cheer",
     baseAmount() { return player.points },
@@ -1486,17 +1643,31 @@ addLayer("l", {
     base: new Decimal(2),
     exponent: 1,
     roundUpCost: true,
+    hotkeys: [
+        {key: "l", description: "L: Reset for legacy essence", onPress(){if (canReset(this.layer)) doReset(this.layer)}},
+    ],
     gainMult() { 
         return new Decimal(1) },
     gainExp() { 
         return new Decimal(1) 
     },
+    doReset(resettingLayer) {
+        if (layers[resettingLayer].row > this.row) {
+            let keep = []
+
+            if (hasMilestone('o', 2)) keep.push("upgrades")
+
+            layerDataReset("l", keep)
+        }
+    },
+    row: 2,
     getNextAt(canMax) {
         let owned = player[this.layer].points
         return legacyCost(owned)
     },
     effect() {
         base = new Decimal(10)
+        if (hasUpgrade('l',31)) base = base.times(upgradeEffect('l',31))
         return base.pow(player.l.points)
     },
     effectDescription() {
@@ -1505,17 +1676,23 @@ addLayer("l", {
     canBuyMax() { 
         return false 
     },
+    autoPrestige() { return hasUpgrade('o',12) },
+    resetsNothing() { return hasUpgrade('o',12) }, 
     tabFormat: [
         ["infobox","lore"],
         "main-display",
         "prestige-button",
         "blank",
         ["display-text", function() {
-            if (!hasUpgrade("l",31)) return "Each of the first 5 legacy essence upgrade increase the cost of other essences. "
-            return ""
+            return "Each of the first 5 legacy essence upgrade increase the cost of the other first 5 essences. "
         }],
         "blank",
         "upgrades",
+        "blank", 
+        "blank", 
+        "blank", 
+        "blank", 
+        "blank", 
     ],
         getResetGain() {
         if (!this.canBuyMax()) return new Decimal(1)
@@ -1523,9 +1700,9 @@ addLayer("l", {
     },
     infoboxes: {
         lore: {
-            title: "The Ghost Of Christmas Future",
+            title: "The Ghost Of Christmas Yet To Come",
             body() {
-                return "This time, you don't even try to fall asleep again. Sure enough, a third ghost appears. It tells you that you need to see what all these numbers going up lead to. What legacy will you leave behinf? This worries you greatly. You will have to ensure that all that you do this year is thoughtful, purposeful, and kind.";
+                return "This time, you don't even try to fall asleep again. Sure enough, a third ghost appears. It tells you that you need to see what all these numbers going up lead to. What legacy will you leave behind? This worries you greatly. You will have to ensure that all that you do this year is thoughtful, purposeful, and kind.";
             },
         },
     },
@@ -1552,21 +1729,19 @@ addLayer("l", {
         },
         21: {
             fullDisplay() { 
-                base = new Decimal("1e225")
-                scaleEm = new Decimal("1e35")
+                base = new Decimal("1e280")
+                scaleEm = new Decimal("1e30")
                 scaleEm = Decimal.max(1,scaleEm.pow(player.l.upgrades.length))
                 req = base.times(scaleEm)
-                if (hasUpgrade('l',31)) req = base
-                return "<b>Essence of Magic</b><br><br>Multiply Christmas Magic by the Legacy Boost.<br><br>Requires "+formatWhole(player.m.points)+"/"+formatWhole(req)+" Christmas magic" 
+                return "<b>Essence of Magic</b><br>Multiply Christmas Magic by the Legacy Boost.<br>Currently: " + format(upgradeEffect(this.layer, this.id))+"x<br><br>Requires "+formatWhole(player.m.points)+"/"+formatWhole(req)+" Christmas magic" 
             },
             cost: new Decimal(0),
             effect() {
                 return tmp.l.effect
             },
             canAfford() {
-                base = new Decimal("1e225   ")
-                if (hasUpgrade('l',31)) return player.m.points.gte(base) 
-                scaleEm = new Decimal("1e35")
+                base = new Decimal("1e280")
+                scaleEm = new Decimal("1e30")
                 scaleEm = Decimal.max(1,scaleEm.pow(player.l.upgrades.length))
                 req = base.times(scaleEm)
                 return player.m.points.gte(req) && player.l.unlocked
@@ -1574,20 +1749,18 @@ addLayer("l", {
         },
         22: {
             fullDisplay() { 
-                base = new Decimal(110)
+                base = new Decimal(140)
                 scaleEm = new Decimal(10)
                 scaleEm = scaleEm.times(player.l.upgrades.length)
                 req = base.add(scaleEm)
-                if (hasUpgrade('l',31)) req = base
-                return "<b>Essence of Saplings</b><br><br>Multiply your sapling plots by the Legacy Boost.<br><br>Requires "+formatWhole(player.t.points)+"/"+formatWhole(req)+" trees" 
+                return "<b>Essence of Saplings</b><br>Multiply your sapling plots based on the Legacy Boost.<br>Currently: " + format(upgradeEffect(this.layer, this.id))+"x<br><br>Requires "+formatWhole(player.t.points)+"/"+formatWhole(req)+" trees" 
             },
             cost: new Decimal(0),
             effect() {
-                return tmp.l.effect
+                return tmp.l.effect.sqrt()
             },
             canAfford() {
-                base = new Decimal(110)
-                if (hasUpgrade('l',31)) return player.t.points.gte(base) 
+                base = new Decimal(140)
                 scaleEm = new Decimal(10)
                 scaleEm = scaleEm.times(player.l.upgrades.length)
                 req = base.add(scaleEm)
@@ -1596,21 +1769,19 @@ addLayer("l", {
         },
         23: {
             fullDisplay() { 
-                base = new Decimal("1e35")
-                scaleEm = new Decimal("1e5")
+                base = new Decimal("1e40")
+                scaleEm = new Decimal("1e6")
                 scaleEm = Decimal.max(1,scaleEm.pow(player.l.upgrades.length))
                 req = base.times(scaleEm)
-                if (hasUpgrade('l',31)) req = base
-                return "<b>Essence of Snow</b><br><br>Multiply the snowstorm threshold by the Legacy Boost.<br><br>Requires "+formatWhole(player.s.points)+"/"+formatWhole(req)+" snowflakes" 
+                return "<b>Essence of Snow</b><br>Multiply the snowstorm threshold by the Legacy Boost.<br>Currently: " + format(upgradeEffect(this.layer, this.id))+"x<br><br>Requires "+formatWhole(player.s.points)+"/"+formatWhole(req)+" snowflakes" 
             },
             cost: new Decimal(0),
             effect() {
                 return tmp.l.effect
             },
             canAfford() {
-                base = new Decimal("1e35")
-                if (hasUpgrade('l',31)) return player.s.points.gte(base) 
-                scaleEm = new Decimal("1e5")
+                base = new Decimal("1e40")
+                scaleEm = new Decimal("1e6")
                 scaleEm = Decimal.max(1,scaleEm.pow(player.l.upgrades.length))
                 req = base.times(scaleEm)
                 return player.s.points.gte(req)  && player.l.unlocked
@@ -1618,20 +1789,18 @@ addLayer("l", {
         },
         24: {
             fullDisplay() { 
-                base = new Decimal(8)
+                base = new Decimal(10)
                 scaleEm = new Decimal(1)
                 scaleEm = scaleEm.times(player.l.upgrades.length)
                 req = base.add(scaleEm)
-                if (hasUpgrade('l',31)) req = base
-                return "<b>Essence of Sparks</b><br><br>Multiply sparks by the Legacy Boost.<br><br>Requires "+formatWhole(player.y.points)+"/"+formatWhole(req)+" yule logs" 
+                return "<b>Essence of Sparks</b><br>Multiply sparks by the Legacy Boost.<br>Currently: " + format(upgradeEffect(this.layer, this.id))+"x<br><br>Requires "+formatWhole(player.y.points)+"/"+formatWhole(req)+" yule logs" 
             },
             cost: new Decimal(0),
             effect() {
                 return tmp.l.effect
             },
             canAfford() { 
-                base = new Decimal(8)
-                if (hasUpgrade('l',31)) return player.y.points.gte(base) 
+                base = new Decimal(10)
                 scaleEm = new Decimal(1)
                 scaleEm = scaleEm.times(player.l.upgrades.length)
                 req = base.add(scaleEm)
@@ -1640,20 +1809,18 @@ addLayer("l", {
         },
         25: {
             fullDisplay() { 
-                base = new Decimal("1e6")
+                base = new Decimal("1e9")
                 scaleEm = new Decimal("1e3")
                 scaleEm = Decimal.max(1,scaleEm.pow(player.l.upgrades.length))
                 req = base.times(scaleEm)
-                if (hasUpgrade('l',31)) req = base
-                return "<b>Essence of Cash</b><br><br>Multiply cash gain by the Legacy Boost.<br><br>Requires "+formatWhole(player.c.points)+"/"+formatWhole(req)+" cash" 
+                return "<b>Essence of Cash</b><br>Multiply cash gain by the Legacy Boost.<br>Currently: " + format(upgradeEffect(this.layer, this.id))+"x<br><br>Requires "+formatWhole(player.c.points)+"/"+formatWhole(req)+" cash" 
             },
             cost: new Decimal(0),
             effect() {
                 return tmp.l.effect
             },
             canAfford() { 
-                base = new Decimal("1e6")
-                if (hasUpgrade('l',31)) return player.c.points.gte(base) 
+                base = new Decimal("1e9")
                 scaleEm = new Decimal("1e3")
                 scaleEm = Decimal.max(1,scaleEm.pow(player.l.upgrades.length))
                 req = base.times(scaleEm)
@@ -1663,13 +1830,715 @@ addLayer("l", {
         31: {
             fullDisplay() { 
                 req = new Decimal(5)
-                return "<b>Essence of Legacy</b><br><br>Essence Upgrades no longer scale based on bought upgrades.<br><br>Requires "+formatWhole(player.l.points)+"/"+formatWhole(req)+" legacy essence" 
+                return "<b>Essence of Legacy</b><br>Multiply the Legacy Boost base based on the Legacy Boost.<br>Currently: " + format(upgradeEffect(this.layer, this.id))+"x<br><br>Requires "+formatWhole(player.l.points)+"/"+formatWhole(req)+" legacy essence"
+            },
+            cost: new Decimal(0),
+            effect() {
+                return tmp.l.effect.add(1).log(10).floor().times(0.02).add(1)
+            },
+            canAfford() { return player.l.points.gte(5) },
+        },
+        32: {
+            fullDisplay() { 
+                req = new Decimal(5)
+                return "<b>Essence of Ornaments</b><br>Adds ornaments to each box based on the Legacy Boost.<br>Currently: +" + formatWhole(upgradeEffect(this.layer, this.id))+"<br><br>Requires "+formatWhole(player.o.points)+"/"+formatWhole(req)+" ornament boxes" 
+            },
+            cost: new Decimal(0),
+            effect() {
+                return tmp.l.effect.add(1).log(100).floor()
+            },
+            canAfford() { return player.o.points.gte(5) },
+            unlocked() { 
+                return getBuyableAmount('y',32).gte(1)
+            },
+        },
+        33: {
+            fullDisplay() { 
+                req = new Decimal(10)
+                return "<b>Essence of ???</b><br><br>Boosts ??? by the Legacy Boost.<br><br>Requires ???/???" 
             },
             cost: new Decimal(0),
             effect() {
                 return tmp.l.effect
             },
-            canAfford() { return player.l.points.gte(5) },
+            canAfford() { 
+                return false
+            },
+            unlocked() { 
+                return getBuyableAmount('y',32).gte(1)
+            },
+        },
+        34: {
+            fullDisplay() { 
+                req = new Decimal(10)
+                return "<b>Essence of ???</b><br><br>Boosts ??? by the Legacy Boost.<br><br>Requires ???/???" 
+            },
+            cost: new Decimal(0),
+            effect() {
+                return tmp.l.effect
+            },
+            canAfford() { 
+                return false
+            },
+            unlocked() { 
+                return getBuyableAmount('y',32).gte(1)
+            },
+        },
+        35: {
+            fullDisplay() { 
+                req = new Decimal(10)
+                return "<b>Essence of ???</b><br><br>Boosts ??? by the Legacy Boost.<br><br>Requires ???/???" 
+            },
+            cost: new Decimal(0),
+            effect() {
+                return tmp.l.effect
+            },
+            canAfford() { 
+                return false
+            },
+            unlocked() { 
+                return getBuyableAmount('y',32).gte(1)
+            },
+        },
+        41: {
+            fullDisplay() { 
+                req = new Decimal(10)
+                return "<b>Essence of ???</b><br><br>Boosts ??? by the Legacy Boost.<br><br>Requires ???/???" 
+            },
+            cost: new Decimal(0),
+            effect() {
+                return tmp.l.effect
+            },
+            canAfford() { 
+                return false
+            },
+            unlocked() { 
+                return getBuyableAmount('y',32).gte(1)
+            },
+        },
+        42: {
+            fullDisplay() { 
+                req = new Decimal(10)
+                return "<b>Essence of ???</b><br><br>Boosts ??? by the Legacy Boost.<br><br>Requires ???/???" 
+            },
+            cost: new Decimal(0),
+            effect() {
+                return tmp.l.effect
+            },
+            canAfford() { 
+                return false
+            },
+            unlocked() { 
+                return getBuyableAmount('y',32).gte(1)
+            },
+        },
+        43: {
+            fullDisplay() { 
+                req = new Decimal(10)
+                return "<b>Essence of ???</b><br><br>Boosts ??? by the Legacy Boost.<br><br>Requires ???/???" 
+            },
+            cost: new Decimal(0),
+            effect() {
+                return tmp.l.effect
+            },
+            canAfford() { 
+                return false
+            },
+            unlocked() { 
+                return getBuyableAmount('y',32).gte(1)
+            },
+        },
+        44: {
+            fullDisplay() { 
+                req = new Decimal(10)
+                return "<b>Essence of ???</b><br><br>Boosts ??? by the Legacy Boost.<br><br>Requires ???/???" 
+            },
+            cost: new Decimal(0),
+            effect() {
+                return tmp.l.effect
+            },
+            canAfford() { 
+                return false
+            },
+            unlocked() { 
+                return getBuyableAmount('y',32).gte(1)
+            },
+        },
+        45: {
+            fullDisplay() { 
+                req = new Decimal(10)
+                return "<b>Essence of ???</b><br><br>Boosts ??? by the Legacy Boost.<br><br>Requires ???/???" 
+            },
+            cost: new Decimal(0),
+            effect() {
+                return tmp.l.effect
+            },
+            canAfford() { 
+                return false
+            },
+            unlocked() { 
+                return getBuyableAmount('y',32).gte(1)
+            },
+        },
+        51: {
+            fullDisplay() { 
+                req = new Decimal(10)
+                return "<b>Essence of ???</b><br><br>Boosts ??? by the Legacy Boost.<br><br>Requires ???/???" 
+            },
+            cost: new Decimal(0),
+            effect() {
+                return tmp.l.effect
+            },
+            canAfford() { 
+                return false
+            },
+            unlocked() { 
+                return getBuyableAmount('y',32).gte(1)
+            },
+        },
+        52: {
+            fullDisplay() { 
+                req = new Decimal(10)
+                return "<b>Essence of ???</b><br><br>Boosts ??? by the Legacy Boost.<br><br>Requires ???/???" 
+            },
+            cost: new Decimal(0),
+            effect() {
+                return tmp.l.effect
+            },
+            canAfford() { 
+                return false
+            },
+            unlocked() { 
+                return getBuyableAmount('y',32).gte(1)
+            },
+        },
+        53: {
+            fullDisplay() { 
+                req = new Decimal(10)
+                return "<b>Essence of ???</b><br><br>Boosts ??? by the Legacy Boost.<br><br>Requires ???/???" 
+            },
+            cost: new Decimal(0),
+            effect() {
+                return tmp.l.effect
+            },
+            canAfford() { 
+                return false
+            },
+            unlocked() { 
+                return getBuyableAmount('y',32).gte(1)
+            },
+        },
+        54: {
+            fullDisplay() { 
+                req = new Decimal(10)
+                return "<b>Essence of ???</b><br><br>Boosts ??? by the Legacy Boost.<br><br>Requires ???/???" 
+            },
+            cost: new Decimal(0),
+            effect() {
+                return tmp.l.effect
+            },
+            canAfford() { 
+                return false
+            },
+            unlocked() { 
+                return getBuyableAmount('y',32).gte(1)
+            },
+        },
+        55: {
+            fullDisplay() { 
+                req = new Decimal(10)
+                return "<b>Essence of ???</b><br><br>Boosts ??? by the Legacy Boost.<br><br>Requires ???/???" 
+            },
+            cost: new Decimal(0),
+            effect() {
+                return tmp.l.effect
+            },
+            canAfford() { 
+                return false
+            },
+            unlocked() { 
+                return getBuyableAmount('y',32).gte(1)
+            },
+        },
+        61: {
+            fullDisplay() { 
+                req = new Decimal(10)
+                return "<b>Essence of ???</b><br><br>Boosts ??? by the Legacy Boost.<br><br>Requires ???/???" 
+            },
+            cost: new Decimal(0),
+            effect() {
+                return tmp.l.effect
+            },
+            canAfford() { 
+                return false
+            },
+            unlocked() { 
+                return getBuyableAmount('y',32).gte(1)
+            },
+        },
+        62: {
+            fullDisplay() { 
+                req = new Decimal(10)
+                return "<b>Essence of ???</b><br><br>Boosts ??? by the Legacy Boost.<br><br>Requires ???/???" 
+            },
+            cost: new Decimal(0),
+            effect() {
+                return tmp.l.effect
+            },
+            canAfford() { 
+                return false
+            },
+            unlocked() { 
+                return getBuyableAmount('y',32).gte(1)
+            },
+        },
+        63: {
+            fullDisplay() { 
+                req = new Decimal(10)
+                return "<b>Essence of ???</b><br><br>Boosts ??? by the Legacy Boost.<br><br>Requires ???/???" 
+            },
+            cost: new Decimal(0),
+            effect() {
+                return tmp.l.effect
+            },
+            canAfford() { 
+                return false
+            },
+            unlocked() { 
+                return getBuyableAmount('y',32).gte(1)
+            },
+        },
+        64: {
+            fullDisplay() { 
+                req = new Decimal(10)
+                return "<b>Essence of ???</b><br><br>Boosts ??? by the Legacy Boost.<br><br>Requires ???/???" 
+            },
+            cost: new Decimal(0),
+            effect() {
+                return tmp.l.effect
+            },
+            canAfford() { 
+                return false
+            },
+            unlocked() { 
+                return getBuyableAmount('y',32).gte(1)
+            },
+        },
+        65: {
+            fullDisplay() { 
+                req = new Decimal(10)
+                return "<b>Essence of ???</b><br><br>Boosts ??? by the Legacy Boost.<br><br>Requires ???/???" 
+            },
+            cost: new Decimal(0),
+            effect() {
+                return tmp.l.effect
+            },
+            canAfford() { 
+                return false
+            },
+            unlocked() { 
+                return getBuyableAmount('y',32).gte(1)
+            },
+        },
+    }
+})
+
+addLayer("o", {
+    name: "ornament boxes", // This is optional, only used in a few places, If absent it just uses the layer id.
+    symbol: "O", // This appears on the layer's node. Default is the id with the first letter capitalized
+    position: 0, // Horizontal position within a row. By default it uses the layer id and sorts in alphabetical order
+    startData() { return {
+        unlocked: false,
+		points: new Decimal(0),
+        ornamentsSpent: new Decimal(0),
+    }},
+    color: "#9dffb2",
+    requires: new Decimal("6e675"), // Can be a function that takes requirement increases into account
+    resource: "ornament boxes", // Name of prestige currency
+    baseResource: "Christmas cheer", // Name of resource prestige is based on
+    baseAmount() {return player.points}, // Get the current amount of baseResource
+    type: "static", // normal: cost to gain currency depends on amount gained. static: cost depends on how much you already have
+    base: new Decimal("1e5"),
+    exponent: 3, // Prestige currency exponent
+    tabFormat: [
+			["infobox","lore"],
+            "blank", 
+            "main-display",
+			"prestige-button",
+            "blank",
+            "milestones",
+            "blank",
+            ["display-text", function() {
+                if (hasMilestone('o',2)) return "Orb ornaments boost pinecone ornaments effect by +" + format(layers.o.oneBoostsTwo()) + " each."
+                return ""
+            }],
+            ["display-text", function() {
+                if (hasUpgrade('o',21)) return "Pinecone ornaments boost icicle ornaments effect by +" + format(layers.o.twoBoostsThree()) + " each."
+                return ""
+            }],
+            "blank", 
+            ["display-text", function() {
+                if (hasMilestone('o',0)) return "Your boxes provide a total of " + formatWhole(tmp.o.effect) + " ornaments."
+                return ""
+            }],
+            ["display-text", function() {
+                if (hasMilestone('o',0)) return "You have  " + formatWhole(layers.o.ornaments()) + " ornaments to spend."
+                return ""
+            }],
+            "blank", 
+            "buyables",
+            "blank", 
+            "upgrades",
+            "blank", 
+            "blank", 
+            "blank", 
+            "blank", 
+            "blank", 
+        ],
+    gainMult() { // Calculate the multiplier for main currency from bonuses
+        mult = new Decimal(1)
+        
+        return mult
+    },
+    gainExp() { // Calculate the exponent on main currency from bonuses
+        exp = new Decimal(1)
+        
+        return exp
+    },
+    oneBoostsTwo() { return new Decimal(0.01)},
+    twoBoostsThree() {return new Decimal(25)},
+    threeBoostsFour() {return new Decimal(1)},
+    fouBoostsOne() {return new Decimal(0.5)},
+    branches: ['y'],
+    row: 3, // Row the layer is in on the tree (0 is the first row)
+    hotkeys: [
+        {key: "o", description: "O: Reset for ornament boxes", onPress(){if (canReset(this.layer)) doReset(this.layer)}},
+    ],
+    layerShown(){return player.l.unlocked},
+    ornamentsBase() {
+        base = new Decimal(5)
+        if(hasUpgrade('l',32)) base = base.add(upgradeEffect('l',32))
+        return base
+    },
+    ornaments() {
+        base = layers.o.ornamentsBase()
+        amt = base.times(player.o.points).sub(player.o.ornamentsSpent)
+        return amt
+    },
+    effect() {
+        base = layers.o.ornamentsBase()
+        amt = base.times(player.o.points)
+        return amt
+    },
+    effectDescription() {
+        return "which can store " + formatWhole(layers.o.ornamentsBase()) + " ornaments each."
+    },
+    shouldNotify() {
+        return canBuyBuyable('o',31) 
+        || canBuyBuyable('o',32) 
+        || canBuyBuyable('o',33) 
+        || canBuyBuyable('o',34)
+    },
+    infoboxes: {
+        lore: {
+            title: "Time To Decorate",
+            body() {
+                return "You wake up in your bed, thoroughly exhausted but filled with new resolve. You're determined to fill your holiday season with Christmas cheer, and to help others do the same. Best to start with your own home, you decide. What better way to start than putting ornaments on your tree? You head into the basement and look around. You only have one box for now. You'll have to get more. Better get a move on.";
+            },
+        },
+    },
+    milestones: {
+        0: {
+            requirementDescription: "1 Ornament Box",
+            done() {
+                return player.o.best.gte(1)
+            },
+            effectDescription: "Unlock orb ornaments. Keep yule log milestones Fireplaces, and the first three cash upgrades on all resets.",
+        },
+        1: {
+            requirementDescription: "2 Ornament Boxes",
+            done() {
+                return player.o.best.gte(2)
+            },
+            effectDescription: "Keep Side Hustle completions and cash upgrades on all resets, and produce 10% of cash gain per second.",
+        },
+        2: {
+            requirementDescription: "3 Ornament Boxes",
+            done() {
+                return player.o.best.gte(3)
+            },
+            effectDescription: "Unlock pinecone ornaments and ornament upgrade. Keep legacy essence upgrades on all resets.",
+        },
+    },
+    upgrades: {
+        11: {
+            fullDisplay() {
+                return "<b>Fireproof ornaments</b><br>Yule logs are gained automatically and reset nothing.<br><br>Cost: " + formatWhole(player.y.points) + "/15 yule logs"
+            },
+            cost: new Decimal(15),
+            currencyDisplayName: "yule logs",
+            currencyInternalName: "points",
+            currencyLayer: "y",
+            unlocked() { 
+                return hasMilestone('o',2) 
+            },
+        },
+        12: {
+            fullDisplay() {
+                return "<b>Year 20xx ornaments</b><br>Legacy essences are gained automatically and reset nothing.<br><br>Cost: " + formatWhole(player.l.points) + "/6 legacy essences"
+            },
+            cost: new Decimal(6),
+            currencyDisplayName: "legacy essences",
+            currencyInternalName: "points",
+            currencyLayer: "l",
+            unlocked() { 
+                return hasMilestone('o',2) 
+            },
+        },
+        13: {
+            fullDisplay() {
+                return "<b>Pine needle ornaments</b><br>Boost sapling plots based on pinecones.<br>Currently: " + format(upgradeEffect(this.layer,this.id)) + "x<br><br>Cost: " + formatWhole(player.t.pinecones) + "/1e66 pinecones"
+            },
+            cost: new Decimal("1e66"),
+            currencyDisplayName: "pinecones",
+            currencyInternalName: "pinecones",
+            currencyLayer: "t",
+            effect() {
+                return (player.t.pinecones.add(1).log(10).add(1).sqrt())
+            },
+            unlocked() { 
+                return hasMilestone('o',2) 
+            },
+        },
+        21: {
+            fullDisplay() {
+                return "<b>Dangly ornaments</b><br>Unlock icicle ornaments.<br><br>Cost: " + formatWhole(player.s.points) + "/1e104 snowflakes"
+            },
+            cost: new Decimal("1e104"),
+            currencyDisplayName: "snowflakess",
+            currencyInternalName: "points",
+            currencyLayer: "s",
+            unlocked() { 
+                return hasMilestone('o',2) 
+            },
+        },
+        22: {
+            fullDisplay() {
+                return "<b>Expensive ornaments</b><br>Ornaments multiply cash gain.<br>Currently: " + formatWhole(upgradeEffect(this.layer,this.id)) + "x<br><br>Cost: " + formatWhole(player.c.points) + "/1e68 cash"
+            },
+            cost: new Decimal("1e68"),
+            currencyDisplayName: "cash",
+            currencyInternalName: "points",
+            currencyLayer: "c",
+            effect() {
+                return (tmp.o.effect)
+            },
+            unlocked() { 
+                return hasMilestone('o',2) 
+            },
+        },
+    },
+    buyables: {
+        11: {
+            title: "Take ornaments off the tree",
+            cost(x) { return new Decimal(0) },
+            display() {
+                let data = tmp[this.layer].buyables[this.id]
+                let txt = ""
+                txt = txt + "Respecs your ornaments. Does NOT do an ornament box reset"
+                return txt
+            },
+            canAfford() { return true },
+            unlocked() { 
+                return hasMilestone('o',0) 
+            },
+            buy() {
+                player.o.ornamentsSpent = new Decimal(0)
+                setBuyableAmount("o", 31, new Decimal(0))
+                setBuyableAmount("o", 32, new Decimal(0))
+                setBuyableAmount("o", 33, new Decimal(0))
+                setBuyableAmount("o", 34, new Decimal(0))
+            },
+            style() {
+                return {
+                    width: "180px",
+                    height: "80px",
+                    fontSize: "10px",
+                    marginBottom: "10px",
+                }
+            },
+        },
+        31: {
+            title: "Orb Ornaments",
+            cost(x) { 
+                baseCost = new Decimal(1)
+                costScale = new Decimal("1e20")
+                cost = baseCost.times(costScale.pow(x.pow(1.4)))
+                return cost
+            },
+            unlocked() { 
+                return hasMilestone('o',0) 
+            },
+            display() {
+                let data = tmp[this.layer].buyables[this.id]
+                let txt = ""
+                txt = txt + "\nA true Christmas classic. \n\nBoosts Christmas cheer by " + (formatWhole(data.effect)) + "x.\n\n"
+                txt = txt + "Requires " + format(data.cost) + " Christmas magic"
+                return txt
+            },
+            effect(x) {
+                base = new Decimal(5)
+                if (false) base = base.add(layer.o.fourBoostsOne().times(getBuyableAmount('o',34)))
+                return base.pow(x)
+            },
+            canAfford() {
+                let data = tmp[this.layer].buyables[this.id]
+                return layers.o.ornaments().gte(new Decimal(1)) && player.m.points.gte(data.cost) && player.o.unlocked
+            },
+            buy() {
+                setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
+                player[this.layer].ornamentsSpent = player[this.layer].ornamentsSpent.add(1)
+            },
+            sellOne() {
+                if (getBuyableAmount(this.layer, this.id).lte(0)) return
+                setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).sub(1))
+                player[this.layer].ornamentsSpent = player[this.layer].ornamentsSpent.sub(1)
+            },
+            style() {
+                return {
+                    backgroundColor: this.canAfford() ? "#d61515":"#97170e",
+                    width: "180px",
+                }
+            },
+        },
+        32: {
+            title: "Pinecone Ornaments",
+            cost(x) { 
+                baseCost = new Decimal(20)
+                costScale = new Decimal(10)
+                cost = baseCost.add(costScale.times(x.pow(1.2)).floor())
+                return cost
+            },
+            unlocked() { 
+                return hasMilestone('o',2) 
+            },
+            display() {
+                let data = tmp[this.layer].buyables[this.id]
+                let txt = ""
+                txt = txt + "\nAll natural, baby! \n\nAdds " + (format(data.effect)) + " to the base pinecone gain exponent.\n\n"
+                txt = txt + "Requires " + format(data.cost) + " trees"
+                return txt
+            },
+            effect(x) {
+                base = new Decimal(0.1)
+                base = base.add(layers.o.oneBoostsTwo().times(getBuyableAmount('o',31)))
+                return base.times(x)
+            },
+            canAfford() {
+                let data = tmp[this.layer].buyables[this.id]
+                return layers.o.ornaments().gte(new Decimal(1)) && player.t.points.gte(data.cost) && player.o.unlocked
+            },
+            buy() {
+                setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
+                player[this.layer].ornamentsSpent = player[this.layer].ornamentsSpent.add(1)
+            },
+            sellOne() {
+                if (getBuyableAmount(this.layer, this.id).lte(0)) return
+                setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).sub(1))
+                player[this.layer].ornamentsSpent = player[this.layer].ornamentsSpent.sub(1)
+            },
+            style() {
+                return {
+                    backgroundColor: this.canAfford() ? "#97c069":"#586e3d",
+                    width: "180px",
+                }
+            },
+        },
+        33: {
+            title: "Icicle Ornaments",
+            cost(x) { 
+                baseCost = new Decimal(1)
+                costScale = new Decimal("1e20")
+                cost = baseCost.times(costScale.pow(x.pow(1.4)))
+                return cost
+            },
+            unlocked() { 
+                return hasUpgrade('o',21)
+            },
+            display() {
+                let data = tmp[this.layer].buyables[this.id]
+                let txt = ""
+                txt = txt + "\nOh so very cool. \n\nIncreasses the snowdrift and snowstorm start by " + (formatWhole(data.effect)) + "x.\n\n"
+                txt = txt + "Requires " + format(data.cost) + " snowflakes"
+                return txt
+            },
+            effect(x) {
+                base = new Decimal(250)
+                base = base.add(layers.o.twoBoostsThree().times(getBuyableAmount('o',32)))
+                return base.pow(x)
+            },
+            canAfford() {
+                let data = tmp[this.layer].buyables[this.id]
+                return layers.o.ornaments().gte(new Decimal(1)) && player.s.points.gte(data.cost) && player.o.unlocked
+            },
+            buy() {
+                setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
+                player[this.layer].ornamentsSpent = player[this.layer].ornamentsSpent.add(1)
+            },
+            sellOne() {
+                if (getBuyableAmount(this.layer, this.id).lte(0)) return
+                setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).sub(1))
+                player[this.layer].ornamentsSpent = player[this.layer].ornamentsSpent.sub(1)
+            },
+            style() {
+                return {
+                    backgroundColor: this.canAfford() ? "#eeeeee":"#888888",
+                    width: "180px",
+                }
+            },
+        },
+        34: {
+            title: "Cherished Memory Ornaments",
+            cost(x) { 
+                baseCost = new Decimal(25)
+                costScale = new Decimal(5)
+                cost = baseCost.times(costScale.pow(x.pow(1.1)))
+                return cost
+            },
+            unlocked() { 
+                return false 
+            },
+            display() {
+                let data = tmp[this.layer].buyables[this.id]
+                let txt = ""
+                txt = txt + "\nSo many milestones. Some of them even sing! \n\n Divides the legacy essence requirement by " + (formatWhole(data.effect)) + "x.\n\n"
+                txt = txt + "Requires " + format(data.cost) + " sparks"
+                return txt
+            },
+            effect(x) {
+                base = new Decimal(10)
+                base = base.add(layers.o.threeBoostsFour().times(getBuyableAmount('o',33)))
+                return base.pow(x)
+            },
+            canAfford() {
+                let data = tmp[this.layer].buyables[this.id]    
+                return layers.o.ornaments().gte(new Decimal(1)) && player.y.sparks.gte(data.cost) && player.o.unlocked
+            },
+            buy() {
+                setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
+                player[this.layer].ornamentsSpent = player[this.layer].ornamentsSpent.add(1)
+            },
+            sellOne() {
+                if (getBuyableAmount(this.layer, this.id).lte(0)) return
+                setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).sub(1))
+                player[this.layer].ornamentsSpent = player[this.layer].ornamentsSpent.sub(1)
+            },
+            style() {
+                return {
+                    backgroundColor: this.canAfford() ? "#1b76dd":"#133b70",
+                    width: "180px",
+                }
+            },
         },
     }
 })
