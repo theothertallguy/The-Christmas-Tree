@@ -12,11 +12,13 @@ let modInfo = {
 
 // Set your version in num and name
 let VERSION = {
-	num: "0.7.2",
+	num: "0.7.3",
 	name: "December 7th: Ornament Boxes",
 }
 
 let changelog = `<h1>Changelog:</h1><br>
+	<h3>v0.7.3</h3><br>
+		- Changed Day 7 endgame from 7e1475->7e1500 due to cash upgrade fix.<br>
 	<h3>v0.7.2</h3><br>
 		- Fixed yule log 'no effect' text sticking around too long.<br>
 		- Actually made 'Essence of Saplings' buyable with no timewall (140 trees->135 trees) .<br>
@@ -127,7 +129,7 @@ var displayThings = [
 
 // Determines when the game "ends"
 function isEndgame() {
-	return player.points.gte(new Decimal("7e1475"))
+	return player.points.gte(new Decimal("7e1500"))
 }
 
 
