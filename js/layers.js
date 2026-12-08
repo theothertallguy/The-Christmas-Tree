@@ -2863,7 +2863,7 @@ addLayer("st", {
             },
         },
         23: {
-            title: "Hot Cocoa Mix",
+            title: "Funky Wool Christmas Socks",
             storageCost: 30,
             cost() { return new Decimal(0) },
             unlocked() { return player.st.shoppingMode },
