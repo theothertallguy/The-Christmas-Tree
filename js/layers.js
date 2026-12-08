@@ -40,6 +40,7 @@ addLayer("m", {
         if (hasUpgrade('m',14)) mult = mult.times(upgradeEffect('m',14))
         if (hasUpgrade('s',43)) mult = mult.times(upgradeEffect('s',43))
         if (hasUpgrade('l',21)) mult = mult.times(upgradeEffect('l',21))
+        if (hasMilestone('m',22)) mult = mult.times(layers.st.momReward())
 	    mult = mult.times(buyableEffect('o',31))
         
         return mult
@@ -87,6 +88,7 @@ addLayer("m", {
             title: "Check the calendar.",
             description: "Generate 1 Christmas cheer per layer unlocked.",
             effect() {
+                if (player['st'].unlocked) return new Decimal(8)
                 if (player['o'].unlocked) return new Decimal(7)
                 if (player['l'].unlocked) return new Decimal(6)
                 if (player['c'].unlocked) return new Decimal(5)
@@ -96,6 +98,7 @@ addLayer("m", {
                 return new Decimal(1)
             },
             effectDisplay() { 
+                if (player['st'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['o'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['l'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['c'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
@@ -285,6 +288,7 @@ addLayer("t", {
         cones = cones.pow(exp)
         pineBonus = new Decimal(1)
         if (hasUpgrade('s',31)) pineBonus = pineBonus.times(upgradeEffect('s', 31))
+        if (hasMilestone('st',2)) pineBonus = pineBonus.times(layers.st.momReward())
         
         sparkBonus = player.y.sparks.add(1).log(2).pow(3).add(1)
         if(hasUpgrade('c',31)) sparkBonus = sparkBonus.pow(upgradeEffect('c',31))
@@ -522,6 +526,7 @@ function snowflakeUpgradeCost() {
     let outerCost = SNOWFLAKE_OUTER_UPGRADE_COST_SCALE
     if (hasUpgrade('s',51)) outerCost = outerCost.sub(upgradeEffect('s',51))
     if (inChallenge('c', 11)) outerCost = outerCost.times(0.1)
+    outerCost = outerCost.div(buyableEffect('st',23))
 
     if (inChallenge('c', 11)) return outerCost.pow(player.s.upgrades.length).times(SNOWFLAKE_COST_BASE)
     return cost.pow(innerCount).times(outerCost.pow(outerCount)).times(SNOWFLAKE_COST_BASE)
@@ -540,7 +545,11 @@ addLayer("s", {
     }},
     color: "#ffffff",
     branches: ['m'],
-    requires: new Decimal("2e20"), // Can be a function that takes requirement increases into account
+    requires() {
+        let req = new Decimal("2e20")
+        req = req.div(buyableEffect('st',22))
+        return req
+    }, // Can be a function that takes requirement increases into account
     resource: "snowflakes", // Name of prestige currency
     baseResource: "Christmas cheer", // Name of resource prestige is based on
     baseAmount() {return player.points}, // Get the current amount of baseResource
@@ -552,6 +561,10 @@ addLayer("s", {
         if (hasUpgrade('s',23)) mult = mult.times(upgradeEffect(this.layer,23))
         if (hasUpgrade('s',11)) mult = mult.times(upgradeEffect(this.layer,11))
         if (hasUpgrade('c',12)) mult = mult.times(upgradeEffect('c',12))
+        if (hasMilestone('st',0)) mult = mult.times(layers.st.siblingReward())
+        if (hasMilestone('st',2)) mult = mult.times(layers.st.momReward())
+        if (hasUpgrade('o',23)) mult = mult.times(upgradeEffect('o',23))
+        mult = mult.times(buyableEffect('st',24))
         return mult
     },
     gainExp() { // Calculate the exponent on main currency from bonuses
@@ -665,6 +678,8 @@ addLayer("s", {
 			function() {
                 let outerCost = SNOWFLAKE_OUTER_UPGRADE_COST_SCALE
                 if (hasUpgrade('s',51)) outerCost = outerCost.sub(upgradeEffect('s',51))
+                if (inChallenge('c', 11)) outerCost = outerCost.times(0.1)
+                outerCost = outerCost.div(buyableEffect('st',23))
 
                 if (inChallenge('c', 11) && hasMilestone('s',2)) return "Each snowflake upgrade bought multiplies the cost of all snowflake upgrades by " + format(outerCost) + "x"
                 
@@ -927,7 +942,9 @@ addLayer("s", {
                 player.s.snowflakesSpent = player.s.snowflakesSpent.plus(tmp.s.upgrades[this.id].cost)
             },
             effect() {
-                return new Decimal(0.1)
+                eff = new Decimal(0.1)
+                if (hasMilestone('st',1)) eff = eff.add(layers.st.dadReward())
+                return eff
             },
             effectDisplay() { return format(upgradeEffect(this.layer, this.id))+"x" },
             unlocked() {
@@ -965,10 +982,13 @@ addLayer("s", {
                 player.s.snowflakesSpent = player.s.snowflakesSpent.plus(tmp.s.upgrades[this.id].cost)
             },
             effect() {
-                if (inChallenge('c', 11)) new Decimal(9.7e4)
-                return new Decimal(9.7e5)
+                outerCost = new Decimal(9.7e5)
+                if (inChallenge('c', 11)) outercost = outerCost.div(10)
+                return outerCost
             },
-            effectDisplay() { return format(upgradeEffect(this.layer, this.id))+" less" },
+            effectDisplay() { 
+                return format(upgradeEffect(this.layer, this.id).div(buyableEffect('st',23)))+" less" 
+            },
             unlocked() {
                 return hasMilestone('s',2) && getBuyableAmount('y', 23).gte(1)
             },
@@ -1044,18 +1064,18 @@ addLayer("y", {
         || canBuyBuyable('y',24) 
         || canBuyBuyable('y',31)
         || canBuyBuyable('y',32)
-        || canBuyBuyable('y',23) 
-        || canBuyBuyable('y',24) 
-        || canBuyBuyable('y',21) 
-        || canBuyBuyable('y',22) 
-        || canBuyBuyable('y',23) 
-        || canBuyBuyable('y',24) 
-        || canBuyBuyable('y',21) 
-        || canBuyBuyable('y',22) 
-        || canBuyBuyable('y',23) 
-        || canBuyBuyable('y',24) 
-        || canBuyBuyable('y',21) 
-        || canBuyBuyable('y',22) 
+        || canBuyBuyable('y',33)
+        || canBuyBuyable('y',24)
+        || canBuyBuyable('y',21)
+        || canBuyBuyable('y',22)
+        || canBuyBuyable('y',23)
+        || canBuyBuyable('y',24)
+        || canBuyBuyable('y',21)
+        || canBuyBuyable('y',22)
+        || canBuyBuyable('y',23)
+        || canBuyBuyable('y',24)
+        || canBuyBuyable('y',21)
+        || canBuyBuyable('y',22)
         || canBuyBuyable('y',23) 
         || canBuyBuyable('y',24) 
         || canBuyBuyable('y',21) 
@@ -1065,7 +1085,7 @@ addLayer("y", {
     },
     row: 2, // Row the layer is in on the tree (0 is the first row)
     hotkeys: [
-        {key: "Y", description: "Y: Reset for yule logs", onPress(){if (canReset(this.layer)) doReset(this.layer)}},
+        {key: "y", description: "Y: Reset for yule logs", onPress(){if (canReset(this.layer)) doReset(this.layer)}},
     ],
     tabFormat: {
         "Main Tab": {
@@ -1382,6 +1402,31 @@ addLayer("y", {
                 let data = tmp[this.layer].buyables[this.id]
                 let txt = ""
                 txt = txt + "\nThere were so many things I wanted to do! Fireman, astronaut, game developer... Well, sometimes dreams do come true. \n\nUnlocks the remaining Essence Upgrades.\n\n"
+                txt = txt + "Requires " + format(data.cost) + " Hearth Flames"
+                return txt
+            },
+            canAfford() {
+                return layers.y.hearthFlames().sub(player.y.hearthFlamesSpent).gte(this.cost()) &&
+                    getBuyableAmount(this.layer, this.id).lt(1)
+            },
+            buy() {
+                setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
+                player[this.layer].hearthFlamesSpent = player[this.layer].hearthFlamesSpent.add(this.cost())
+            },
+            style() {
+                return {
+                    backgroundColor: getBuyableAmount(this.layer, this.id).gte(1) ? "#eebe22":"#59452f",
+                }
+            },
+        },
+        33: {
+            title: "Wintry Wonderland",
+            cost() { return new Decimal(1) },
+            unlocked() { return player.st.unlocked},
+            display() {
+                let data = tmp[this.layer].buyables[this.id]
+                let txt = ""
+                txt = txt + "\nThe ice and snow always looked so magical. \n\nIcicle ornaments now also boost orb ornaments, and unlock a new ornament box upgrade.\n\n"
                 txt = txt + "Requires " + format(data.cost) + " Hearth Flames"
                 return txt
             },
@@ -1855,15 +1900,19 @@ addLayer("l", {
         },
         33: {
             fullDisplay() { 
-                req = new Decimal(10)
-                return "<b>Essence of ???</b><br><br>Boosts ??? by the Legacy Boost.<br><br>Requires ???/???" 
+                req = new Decimal(3)
+                num = new Decimal(0)
+                if (hasMilestone('st',0)) num = num.add(1)
+                if (hasMilestone('st',1)) num = num.add(1)
+                if (hasMilestone('st',2)) num = num.add(1)
+                return "<b>Essence of Stockings</b><br><br>ALWAYS boosts Christmas cheer based on the Legacy Boost.<br>Currently: " + formatWhole(upgradeEffect(this.layer, this.id))+"x<br><br>Requires "+formatWhole(num)+"/"+formatWhole(req)+" stocking milestones" 
             },
             cost: new Decimal(0),
             effect() {
-                return tmp.l.effect
+                return tmp.l.effect.pow(0.5)
             },
             canAfford() { 
-                return false
+                return hasMilestone('st',0) && hasMilestone('st',1) && hasMilestone('st',2)
             },
             unlocked() { 
                 return getBuyableAmount('y',32).gte(1)
@@ -2177,6 +2226,10 @@ addLayer("o", {
                 if (hasUpgrade('o',21)) return "Pinecone ornaments boost icicle ornaments effect by +" + format(layers.o.twoBoostsThree()) + " each."
                 return ""
             }],
+            ["display-text", function() {
+                if (getBuyableAmount('y',33).gte(1)) return "Icicle ornaments boost orb ornaments effect by +" + format(layers.o.threeBoostsOne()) + " each."
+                return ""
+            }],
             "blank", 
             ["display-text", function() {
                 if (hasMilestone('o',0)) return "Your boxes provide a total of " + formatWhole(tmp.o.effect) + " ornaments."
@@ -2208,8 +2261,7 @@ addLayer("o", {
     },
     oneBoostsTwo() { return new Decimal(0.01)},
     twoBoostsThree() {return new Decimal(25)},
-    threeBoostsFour() {return new Decimal(1)},
-    fouBoostsOne() {return new Decimal(0.5)},
+    threeBoostsOne() {return new Decimal(0.5)},
     branches: ['y'],
     row: 3, // Row the layer is in on the tree (0 is the first row)
     hotkeys: [
@@ -2238,7 +2290,6 @@ addLayer("o", {
         return canBuyBuyable('o',31) 
         || canBuyBuyable('o',32) 
         || canBuyBuyable('o',33) 
-        || canBuyBuyable('o',34)
     },
     infoboxes: {
         lore: {
@@ -2338,6 +2389,25 @@ addLayer("o", {
                 return hasMilestone('o',2) 
             },
         },
+        23: {
+            fullDisplay() {
+                return "<b>wintry ornaments</b><br>Each ornament type multiplies snowflake gain.<br>Currently: " + formatWhole(upgradeEffect(this.layer,this.id)) + "x<br><br>Cost: " + formatWhole(player.t.points) + "/512 trees"
+            },
+            cost: new Decimal(512),
+            currencyDisplayName: "trees",
+            currencyInternalName: "points",
+            currencyLayer: "t",
+            effect() {
+                eff = new Decimal(1)
+                eff = eff.times(Decimal.max(1,getBuyableAmount('o',31)))
+                eff = eff.times(Decimal.max(1,getBuyableAmount('o',32)))
+                eff = eff.times(Decimal.max(1,getBuyableAmount('o',33)))
+                return eff
+            },
+            unlocked() { 
+                return getBuyableAmount('y',33).gte(1)
+            },
+        },
     },
     buyables: {
         11: {
@@ -2390,7 +2460,7 @@ addLayer("o", {
             },
             effect(x) {
                 base = new Decimal(5)
-                if (false) base = base.add(layer.o.fourBoostsOne().times(getBuyableAmount('o',34)))
+                if ((getBuyableAmount('y',33).gte(1))) base = base.add(layers.o.threeBoostsOne().times(getBuyableAmount('o',33)))
                 return base.pow(x)
             },
             canAfford() {
@@ -2462,7 +2532,7 @@ addLayer("o", {
             cost(x) { 
                 baseCost = new Decimal(1)
                 costScale = new Decimal("1e20")
-                cost = baseCost.times(costScale.pow(x.pow(1.4)))
+                cost = baseCost.times(costScale.pow(x.pow(1.395)))
                 return cost
             },
             unlocked() { 
@@ -2471,7 +2541,7 @@ addLayer("o", {
             display() {
                 let data = tmp[this.layer].buyables[this.id]
                 let txt = ""
-                txt = txt + "\nOh so very cool. \n\nIncreasses the snowdrift and snowstorm start by " + (formatWhole(data.effect)) + "x.\n\n"
+                txt = txt + "\nOh so very cool. \n\nIncreases the snowdrift and snowstorm start by " + (formatWhole(data.effect)) + "x.\n\n"
                 txt = txt + "You have " + formatWhole(getBuyableAmount('o',33)) + " icicle ornaments\n\n"
                 txt = txt + "Requires " + format(data.cost) + " snowflakes"
                 return txt
@@ -2501,49 +2571,357 @@ addLayer("o", {
                 }
             },
         },
-        34: {
-            title: "Cherished Memory Ornaments",
-            cost(x) { 
-                baseCost = new Decimal(25)
-                costScale = new Decimal(5)
-                cost = baseCost.times(costScale.pow(x.pow(1.1)))
-                return cost
+    }
+})
+
+function giveCurrency(layer, amount) {
+    amount = new Decimal(amount)
+    player[layer].points = player[layer].points.add(amount)
+    player[layer].best = player[layer].best.max(player[layer].points)
+    player[layer].total = player[layer].total.add(amount)
+}
+
+function takeCurrency(layer, amount) {
+    player[layer].points = player[layer].points.sub(amount).max(0)
+}
+
+function enterShoppingMode() {
+    if (player.st.shoppingMode) return
+    player.st.savedUpgrades = {
+        m: [...player.m.upgrades],
+        s: [...player.s.upgrades],
+        c: [...player.c.upgrades],
+        l: [...player.l.upgrades],
+        o: [...player.o.upgrades],
+    }
+    player.st.savedSnowflakesSpent = player.s.snowflakesSpent
+
+    let saved = {}
+    for (let id of [31, 32, 33]) {
+        saved[id] = getBuyableAmount('o', id).toString()
+        setBuyableAmount('o', id, new Decimal(0))
+    }
+    player.st.savedOrnaments = saved
+    player.o.ornamentsSpent = new Decimal(0)
+
+    player.st.shoppingMode = true
+    doReset('st', true)
+
+    // the reset honours your keep rules, so clear the upgrades shopping mode should start without
+    player.m.upgrades = []
+    player.s.upgrades = []
+    player.s.snowflakesSpent = new Decimal(0)
+}
+
+function exitShoppingMode() {
+    if (!player.st.shoppingMode) return
+    player.m.upgrades = [...player.st.savedUpgrades.m]
+    player.s.upgrades = [...player.st.savedUpgrades.s]
+    player.c.upgrades = [...player.st.savedUpgrades.c]
+    player.l.upgrades = [...player.st.savedUpgrades.l]
+    player.o.upgrades = [...player.st.savedUpgrades.o]
+    player.s.snowflakesSpent = player.st.savedSnowflakesSpent
+
+    let spent = new Decimal(0)
+    for (let id of [31, 32, 33]) {
+        let amt = new Decimal(player.st.savedOrnaments[id] || 0)
+        setBuyableAmount('o', id, amt)
+        spent = spent.add(amt)
+    }
+    player.o.ornamentsSpent = spent
+
+
+    for (let id in layers.st.buyables) setBuyableAmount('st', id, new Decimal(0))
+    player.st.shoppingMode = false
+}
+
+SHOPPING_MODE_EFFECT = new Decimal(0.1)
+const STORAGE_PER_STOCKING = new Decimal(50)
+
+function stockingStorageTotal() {
+    let total = STORAGE_PER_STOCKING
+    if (hasMilestone('st',0)) total = total.add(50)
+    if (hasMilestone('st',1)) total = total.add(50)
+    if (hasMilestone('st',2)) total = total.add(50)
+    return total
+}
+
+function stockingStorage() {
+    let used = new Decimal(0)
+    for (let id of [11, 12, 13, 14, 21, 22, 23, 24]) {
+        used = used.add(getBuyableAmount('st', id).times(layers.st.buyables[id].storageCost))
+    }
+    return stockingStorageTotal().sub(used)
+}
+
+addLayer("st", {
+    name: "stockings", // This is optional, only used in a few places, If absent it just uses the layer id.
+    symbol: "ST", // This appears on the layer's node. Default is the id with the first letter capitalized
+    position: 1, // Horizontal position within a row. By default it uses the layer id and sorts in alphabetical order
+    startData() { return {
+        unlocked: false,
+		points: new Decimal(0),
+        shoppingMode: false,
+        savedSnowflakesSpent: new Decimal(0),
+        savedOrnaments: {},
+        savedUpgrades: {
+            m: [],
+            s: [],
+            c: [],
+            l: [],
+            o: [],
+        }
+    }},
+    color: "#16a716",
+    requires: new Decimal("7e1500"), // Can be a function that takes requirement increases into account
+    resource: "stockings", // Name of prestige currency
+    baseResource: "Christmas cheer", // Name of resource prestige is based on
+    baseAmount() {return player.points}, // Get the current amount of baseResource
+    type: "static", // normal: cost to gain currency depends on amount gained. static: cost depends on how much you already have
+    base: new Decimal("1e100"),
+    exponent: 1.7, // Prestige currency exponent
+    tabFormat: [
+        ["infobox","lore"], 
+        "blank", 
+        "main-display", 
+        "prestige-button", 
+        "blank", 
+        "milestones",
+        "blank",
+        ["clickable", 11],
+        "blank",
+        ["display-text",
+            function() {
+                if (!player.st.shoppingMode) return "Brave the Christmas rush and go Christmas Shopping to fill stockings for your loved ones."
+                return "Stocking space left: " + formatWhole(stockingStorage()) + " / " + formatWhole( stockingStorageTotal())
+            }],
+        "blank", 
+        "buyables",
+        "blank", 
+        "blank", 
+        "blank", 
+        "blank", 
+        "blank", 
+    ],
+    gainMult() { // Calculate the multiplier for main currency from bonuses
+        mult = new Decimal(1)
+        
+        return mult
+    },
+    gainExp() { // Calculate the exponent on main currency from bonuses
+        exp = new Decimal(1)
+        
+        return exp
+    },
+    branches: [['y'],['c']],
+    row: 3, // Row the layer is in on the tree (0 is the first row)
+    hotkeys: [
+        {key: "k", description: "K: Reset for stockings", onPress(){if (canReset(this.layer)) doReset(this.layer)}},
+    ],
+    effect() {
+        return (new Decimal(888)).pow(player.st.points)
+    },
+    effectDescription() {
+        return "which ALWAYS multiply Christmas cheer by " + format(tmp.st.effect) + "x"
+    },
+    dadReward() {
+        return new Decimal(0.022)
+    },
+    siblingReward() {
+        return Decimal.max(player.t.points,1)
+    },
+    momReward() {
+        return tmp.st.effect
+    },
+    soReward() {
+
+    },
+    layerShown(){return player.o.unlocked},
+    infoboxes: {
+        lore: {
+            title: "On The Hearth And Filled With Care",
+            body() {
+                return "Christmas is such an important time for so many people. You make a decision. You're going to host CHristmas this year. It will be quite the undertaking, so you decide not to dawdle. There's a Christmas market on today. You could go there and prepare stockings for everyone for Christmas morning. That does unfortunately mean braving the incredibly busy world of Christmas shopping. Best to make a list first.";
             },
-            unlocked() { 
-                return false 
-            },
+        },
+    },
+    clickables: {
+        11: {
+            title() { return player.st.shoppingMode ? "Return Home" : "Go Christmas Shopping" },
             display() {
-                let data = tmp[this.layer].buyables[this.id]
-                let txt = ""
-                txt = txt + "\nSo many milestones. Some of them even sing! \n\n Divides the legacy essence requirement by " + (formatWhole(data.effect)) + "x.\n\n"
-                txt = txt + "You have " + formatWhole(getBuyableAmount('o',31)) + " cherished memory ornaments\n\n"
-                txt = txt + "Requires " + format(data.cost) + " sparks"
-                return txt
+                return player.st.shoppingMode
+                    ? "Restores your saved upgrades. Christmas cheer gain is currently raised to the power of " + format(SHOPPING_MODE_EFFECT)
+                    : "Leave your magic upgrades, snowflake upgrades, and ornaments  at home and go Christmas Shopping."
             },
-            effect(x) {
-                base = new Decimal(10)
-                base = base.add(layers.o.threeBoostsFour().times(getBuyableAmount('o',33)))
-                return base.pow(x)
-            },
-            canAfford() {
-                let data = tmp[this.layer].buyables[this.id]    
-                return layers.o.ornaments().gte(new Decimal(1)) && player.y.sparks.gte(data.cost) && player.o.unlocked
-            },
-            buy() {
-                setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
-                player[this.layer].ornamentsSpent = player[this.layer].ornamentsSpent.add(1)
-            },
-            sellOne() {
-                if (getBuyableAmount(this.layer, this.id).lte(0)) return
-                setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).sub(1))
-                player[this.layer].ornamentsSpent = player[this.layer].ornamentsSpent.sub(1)
+            canClick() { return true },
+            onClick() {
+                if (player.st.shoppingMode) exitShoppingMode()
+                else enterShoppingMode()
             },
             style() {
                 return {
-                    backgroundColor: this.canAfford() ? "#1b76dd":"#133b70",
-                    width: "180px",
+                    width: "320px",
+                    height: "130px",
+                    fontSize: "16px",
+                    backgroundColor: player.st.shoppingMode ? "#a71616" : "#16a716",
                 }
             },
         },
-    }
+    },
+
+    buyables: {
+        11: {
+            title: "Wooden Christmas Trinket",
+            storageCost: 5,
+            cost() { return new Decimal(0) },
+            unlocked() { return player.st.shoppingMode },
+            display() {
+                return "\nCosts " + layers.st.buyables[11].storageCost + " stocking space. Gives 1 tree.\n\n" +
+                    formatWhole(getBuyableAmount('st', 11)) + " stuffed\n"
+            },
+            canAfford() { return stockingStorage().gte(layers.st.buyables[11].storageCost) },
+            buy() {
+                setBuyableAmount('st', 11, getBuyableAmount('st', 11).add(1))
+                giveCurrency('t', 1)
+            },
+        },
+        12: {
+            title: "Gift Card",
+            storageCost: 5,
+            cost() { return new Decimal(0) },
+            unlocked() { return player.st.shoppingMode },
+            display() {
+                return "\nCosts " + layers.st.buyables[this.id].storageCost + " stocking space. Gives 100 cash.\n\n" +
+                    formatWhole(getBuyableAmount('st', this.id)) + " stuffed\n"
+            },
+            canAfford() { return stockingStorage().gte(layers.st.buyables[this.id].storageCost) },
+            buy() {
+                setBuyableAmount('st', this.id, getBuyableAmount('st', this.id).add(1))
+                giveCurrency('c', 100)
+            },
+        },
+        13: {
+            title: "Cherished Memory Ornament",
+            storageCost: 15,
+            cost() { return new Decimal(0) },
+            unlocked() { return player.st.shoppingMode },
+            display() {
+                return "\nCosts " + layers.st.buyables[this.id].storageCost + " stocking space. Gives 1 legacy essence.\n\n" +
+                    formatWhole(getBuyableAmount('st', this.id)) + " stuffed\n"
+            },
+            canAfford() { return stockingStorage().gte(layers.st.buyables[this.id].storageCost) },
+            buy() {
+                setBuyableAmount('st', this.id, getBuyableAmount('st', this.id).add(1))
+                giveCurrency('l', 1)
+            },
+        },
+        14: {
+            title: "Hand-Carved Statuettes",
+            storageCost: 10,
+            cost() { return new Decimal(0) },
+            unlocked() { return player.st.shoppingMode },
+            display() {
+                return "\nCosts " + layers.st.buyables[this.id].storageCost + " stocking space. Gives 1 yule log.\n\n" +
+                    formatWhole(getBuyableAmount('st', this.id)) + " stuffed\n"
+            },
+            canAfford() { return stockingStorage().gte(layers.st.buyables[this.id].storageCost) },
+            buy() {
+                setBuyableAmount('st', this.id, getBuyableAmount('st', this.id).add(1))
+                giveCurrency('y', 1)
+            },
+        },
+        21: {
+            title: "Box of candy canes",
+            storageCost: 15,
+            cost() { return new Decimal(0) },
+            unlocked() { return player.st.shoppingMode },
+            effect(x) { return Decimal.pow(25, x) },
+            display() {
+                return "\nCosts " + layers.st.buyables[this.id].storageCost + " stocking space. ALWAYS multiplies Christmas cheer gain by " +
+                    format(buyableEffect('st', this.id)) + "x (base 25x).\n\n" +
+                    formatWhole(getBuyableAmount('st', this.id)) + " stuffed\n"
+            },
+            canAfford() { return stockingStorage().gte(layers.st.buyables[this.id].storageCost) },
+            buy() {
+                setBuyableAmount('st', this.id, getBuyableAmount('st', this.id).add(1))
+            },
+        },
+        22: {
+            title: "Hot Cocoa Mix",
+            storageCost: 15,
+            cost() { return new Decimal(0) },
+            unlocked() { return player.st.shoppingMode },
+            effect(x) { return Decimal.pow(100000, x) },
+            display() {
+                return "\nCosts " + layers.st.buyables[this.id].storageCost + " stocking space. Divides snowflake requirement by " +
+                    format(buyableEffect('st', this.id)) + "x (base 1e5x).\n\n" +
+                    formatWhole(getBuyableAmount('st', this.id)) + " stuffed\n"
+            },
+            canAfford() { return stockingStorage().gte(layers.st.buyables[this.id].storageCost) },
+            buy() {
+                setBuyableAmount('st', this.id, getBuyableAmount('st', this.id).add(1))
+            },
+        },
+        23: {
+            title: "Hot Cocoa Mix",
+            storageCost: 30,
+            cost() { return new Decimal(0) },
+            unlocked() { return player.st.shoppingMode },
+            effect(x) { return Decimal.pow(10, x) },
+            display() {
+                return "\nCosts " + layers.st.buyables[this.id].storageCost + " stocking space. Divides outer snowflake upgrade scaling by " +
+                    format(buyableEffect('st', this.id)) + "x (base 10x).\n\n" +
+                    formatWhole(getBuyableAmount('st', this.id)) + " stuffed\n"
+            },
+            canAfford() { return stockingStorage().gte(layers.st.buyables[this.id].storageCost) },
+            buy() {
+                setBuyableAmount('st', this.id, getBuyableAmount('st', this.id).add(1))
+            },
+        },
+        24: {
+            title: "Snow Globe",
+            storageCost: 25,
+            cost() { return new Decimal(0) },
+            unlocked() { return player.st.shoppingMode },
+            effect(x) { return Decimal.pow(1000, x) },
+            display() {
+                return "\nCosts " + layers.st.buyables[this.id].storageCost + " stocking space. Multiplies snowflake gain by " +
+                    format(buyableEffect('st', this.id)) + "x.(base 1000x)\n\n" +
+                    formatWhole(getBuyableAmount('st', this.id)) + " stuffed\n"
+            },
+            canAfford() { return stockingStorage().gte(layers.st.buyables[this.id].storageCost) },
+            buy() {
+                setBuyableAmount('st', this.id, getBuyableAmount('st', this.id).add(1))
+            },
+        },
+    },
+    milestones: {
+        0: {
+            requirementDescription: "Sibling's Stocking: Get 10,000,000 pinecones while Christmas Shopping",
+            done() {
+                return player.st.shoppingMode && player.t.pinecones.gte(new Decimal(1e7))
+            },
+            effectDescription(){
+                return "They likes anything with trees on it. This one should be straightforward.<br>Reward: Boost snowflake gain by your total trees, and +50 stocking space. Currently: " + formatWhole(layers.st.siblingReward()) + "x"
+            },
+        },
+        1: {
+            requirementDescription: "Dad's Stocking: Get 12 Chrismas magic upgrades while Christma Shopping.",
+            done() {
+                return player.st.shoppingMode && player.m.upgrades.length >= 12
+            },
+            effectDescription(){
+                return "Dad is always the one who likes spreading Christmas magic the most.<br>Reward: Boost 'Shake the snow off of a tree', and +50 stocking space. Currently: +" + formatWhole(layers.st.dadReward())
+            },
+        },
+        2: {
+            requirementDescription: "Mom's Stocking: Get 12 snowflake upgrades while Christmas Shopping",
+            done() {
+                return player.st.shoppingMode && player.s.upgrades.length >= 12
+            },
+            effectDescription(){
+                return "Mom loves winter. A lot. It's her favourite season, and it's not close.<br>Reward: Stocking bonus boosts pinecones, snowflakes and Christmas magic. Currently: " + formatWhole(layers.st.momReward()) + "x"
+            },
+        },
+    },
 })
