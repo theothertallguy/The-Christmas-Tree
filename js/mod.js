@@ -22,30 +22,30 @@ let changelog = `<h1>Changelog:</h1><br>
 		- Fixed Essence of ???.<br>
 	<h3>v0.9</h3><br>
 		- Added light strings.<br>
-		- Added the eightth fireplace. <br>
-		- Added ghost node to make the newest layer look more like a tree. <br>
+		- Added the eighth fireplace. <br>
+		- Added a ghost node to make the newest layer look more like a tree. <br>
 		- Learned how to spell Christmas (fixed typos). <br>
 	<h3>v0.8.1</h3><br>
-		- Fixed two Hot Cocoa Mixes typo.<br>
+		- Fixed two Hot Cocoa Mixes typos.<br>
 	<h3>v0.8</h3><br>
 		- Added stockings.<br>
 		- Added Christmas Shopping. <br>
 		- Added the seventh Fireplace.<br>
-		- Fixed bug where some hotkeys were not working.<br>
+		- Fixed a bug where some hotkeys were not working.<br>
 		- Fixed some typos.<br>
 	<h3>v0.7.3</h3><br>
 		- Changed Day 7 endgame from 7e1475->7e1500 due to cash upgrade fix.<br>
 	<h3>v0.7.2</h3><br>
 		- Fixed yule log 'no effect' text sticking around too long.<br>
 		- Actually made 'Essence of Saplings' buyable with no timewall (140 trees->135 trees) .<br>
-		- Respec Essences button does not go away when buying 'Essence of 'Legacy'.<br>
-		- 'Contract out Lumberjacking' now has it's effect properly applied always.<br>
+		- Respec Essences button does not go away when buying 'Essence of Legacy'.<br>
+		- 'Contract out Lumberjacking' now has its effect properly applied always.<br>
 	<h3>v0.7.1</h3><br>
 		- Made 'Essence of Saplings' buyable with no timewall (140 trees->135 trees) .<br>
 	<h3>v0.7</h3><br>
 		- Added ornament boxes.<br>
 		- Added the sixth Fireplace.<br>
-		- Fixed a bug where the third and fourth sapling plot had no effect.<br>
+		- Fixed a bug where the third and fourth sapling plots had no effect.<br>
 		- Tweaked several values to compensate.<br>
 		- Reworked 'Buy saplings from the nursery' from 100x->10x.<br>
 		- Increased the cost multiplier of outer snowflakes from 1e5->1e6.<br>
@@ -88,7 +88,7 @@ let changelog = `<h1>Changelog:</h1><br>
 		- Fixed Buy max trees not working.<br>
 	<h3>v0.2</h3><br>
 		- Added trees.<br>
-		- Added date tracker on 'Check the calendar.'.<br>
+		- Added date tracker on 'Check the calendar.' <br>
 	<h3>v0.1.1</h3><br>
 		- Fixed typo.<br>
 		- Fixed 'Stand at the window and look outside.' having no effect.<br>
@@ -96,7 +96,7 @@ let changelog = `<h1>Changelog:</h1><br>
 		- Added Christmas cheer.<br>
 		- Added Christmas magic.`
 
-let winText = `Congratulations! You have reached the goal for Day 9. Come back tommorow for Day 10!`
+let winText = `Congratulations! You have reached the goal for Day 9. Come back tomorrow for Day 10!`
 
 // If you add new functions anywhere inside of a layer, and those functions have an effect when called, add them here.
 // (The ones here are examples, all official functions are already taken care of)
