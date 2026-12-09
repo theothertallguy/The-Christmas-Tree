@@ -17,7 +17,7 @@ let VERSION = {
 }
 
 let changelog = `<h1>Changelog:</h1><br>
-	<h3>v0.8</h3><br>
+	<h3>v0.9</h3><br>
 		- Added light strings.<br>
 		- Added the eightth fireplace. <br>
 		- Added ghost node to make the newest layer look more like a tree. <br>
