@@ -17,13 +17,16 @@ let VERSION = {
 }
 
 let changelog = `<h1>Changelog:</h1><br>
+	<h3>v0.9.1</h3><br>
+		- Added Christmas and XmasPlaid themes.<br>
+		- Fixed Essence of ???.<br>
 	<h3>v0.9</h3><br>
 		- Added light strings.<br>
 		- Added the eightth fireplace. <br>
 		- Added ghost node to make the newest layer look more like a tree. <br>
 		- Learned how to spell Christmas (fixed typos). <br>
 	<h3>v0.8.1</h3><br>
-		- Fiked two Hot Cocoa Mixes typo.<br>
+		- Fixed two Hot Cocoa Mixes typo.<br>
 	<h3>v0.8</h3><br>
 		- Added stockings.<br>
 		- Added Christmas Shopping. <br>
@@ -159,9 +162,7 @@ function isEndgame() {
 // Less important things beyond this point!
 
 // Style for the background, can be a function
-var backgroundStyle = {
-
-}
+var backgroundStyle = function() { return themeBackground() }
 
 // You can change this if you have things that can be messed up by long tick lengths
 function maxTickLength() {

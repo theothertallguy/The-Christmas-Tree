@@ -1960,7 +1960,7 @@ addLayer("l", {
         34: {
             fullDisplay() { 
                 req = new Decimal(10)
-                return "<b>Essence of ???</b><br><br>Boosts red, green, and blue light based on the Legacy Boost.<br>Currently: +" + formatWhole(upgradeEffect(this.layer, this.id))+"<br><br>Requires "+formatWhole(player.li.points)+"/"+formatWhole(req)+" light strings" 
+                return "<b>Essence of Lights</b><br>Boosts red, green, and blue light based on the Legacy Boost.<br>Currently: +" + formatWhole(upgradeEffect(this.layer, this.id))+"<br><br>Requires "+formatWhole(player.li.points)+"/"+formatWhole(req)+" light strings" 
             },
             cost: new Decimal(0),
             effect() {
