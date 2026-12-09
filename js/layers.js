@@ -88,6 +88,7 @@ addLayer("m", {
             title: "Check the calendar.",
             description: "Generate 1 Christmas cheer per layer unlocked.",
             effect() {
+                if (player['li'].unlocked) return new Decimal(8)
                 if (player['st'].unlocked) return new Decimal(8)
                 if (player['o'].unlocked) return new Decimal(7)
                 if (player['l'].unlocked) return new Decimal(6)
@@ -98,6 +99,7 @@ addLayer("m", {
                 return new Decimal(1)
             },
             effectDisplay() { 
+                if (player['li'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['st'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['o'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['l'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
@@ -291,6 +293,7 @@ addLayer("t", {
         if (hasMilestone('st',2)) pineBonus = pineBonus.times(layers.st.momReward())
         
         sparkBonus = player.y.sparks.add(1).log(2).pow(3).add(1)
+        if (hasUpgrade('li',12)) sparkBonus = player.y.sparks.add(1).sqrt()
         if(hasUpgrade('c',31)) sparkBonus = sparkBonus.pow(upgradeEffect('c',31))
         
         if (getBuyableAmount('y', 24).gte(1)) pineBonus = pineBonus.times(sparkBonus)
@@ -564,6 +567,7 @@ addLayer("s", {
         if (hasMilestone('st',0)) mult = mult.times(layers.st.siblingReward())
         if (hasMilestone('st',2)) mult = mult.times(layers.st.momReward())
         if (hasUpgrade('o',23)) mult = mult.times(upgradeEffect('o',23))
+        if (hasUpgrade('li',14)) mult = mult.times(upgradeEffect('li',14))
         mult = mult.times(buyableEffect('st',24))
         return mult
     },
@@ -598,10 +602,12 @@ addLayer("s", {
         snowstorm = player.s.snowstorm
         if (hasUpgrade('c',22)) snowstorm = snowstorm.times(upgradeEffect('c',22))
         if (hasUpgrade('l',23)) snowstorm = snowstorm.times(upgradeEffect('l',23))
+        if (hasUpgrade('li',34)) snowstorm = snowstorm.times(upgradeEffect('li',34))
         snowstorm = snowstorm.times(buyableEffect('o',33))
 
 
         exStormment = SNOWSTORM_EFFECT
+        exStormment = exStormment.add(layers.li.blueEffect())
         if (hasUpgrade('s',24)) exStormment = exStormment.add(upgradeEffect('s',24))
 
         if (inChallenge('c', 12)) return Decimal.max(1, player[this.layer].points.pow(exStormment))
@@ -646,6 +652,8 @@ addLayer("s", {
 
                 snowBase = player.s.snowstorm
                 if (hasUpgrade('c',22)) snowBase = snowBase .times(upgradeEffect('c',22))
+                if (hasUpgrade('l',23)) snowBase = snowBase.times(upgradeEffect('l',23))
+                if (hasUpgrade('li',34)) snowBase = snowBase.times(upgradeEffect('li',34))
                 snowBase = snowBase.times(buyableEffect('o',33))
                 return 'A snowstorm starts forming at ' + format(snowBase) + ' snowflakes.'
             },
@@ -654,8 +662,11 @@ addLayer("s", {
 			function() {
                 snowBase = player.s.snowstorm
                 if (hasUpgrade('c',22)) snowBase = snowBase.times(upgradeEffect('c',22))
+                if (hasUpgrade('l',23)) snowBase = snowBase.times(upgradeEffect('l',23))
+                if (hasUpgrade('li',34)) snowBase = snowBase.times(upgradeEffect('li',34))
                 snowBase = snowBase.times(buyableEffect('o',33))
                 exStormment = SNOWSTORM_EFFECT
+                exStormment = exStormment.add(layers.li.blueEffect())
                 if (hasUpgrade('s',24)) exStormment = exStormment.add(upgradeEffect('s',24))
                 if (inChallenge('c', 12)) return 'Snowflakes have their bonus raised to the power of ' + format(exStormment)
                 return 'Snowflakes above ' + format(snowBase) + ' have their bonus raised to the power of ' + format(exStormment)
@@ -963,6 +974,7 @@ addLayer("s", {
             },
             effect() {
                 exStormment = SNOWSTORM_EFFECT
+                exStormment = exStormment.add(layers.li.blueEffect())
                 if (hasUpgrade('s',24)) exStormment = exStormment.add(upgradeEffect('s',24))
                 return exStormment.add(new Decimal(1))
             },
@@ -1065,7 +1077,7 @@ addLayer("y", {
         || canBuyBuyable('y',31)
         || canBuyBuyable('y',32)
         || canBuyBuyable('y',33)
-        || canBuyBuyable('y',24)
+        || canBuyBuyable('y',34)
         || canBuyBuyable('y',21)
         || canBuyBuyable('y',22)
         || canBuyBuyable('y',23)
@@ -1154,6 +1166,7 @@ addLayer("y", {
                 ["display-text",
                     function() {
                         sparkBonus = player.y.sparks.add(1).log(2).pow(3).add(1)
+                        if (hasUpgrade('li',12)) sparkBonus = player.y.sparks.add(1).sqrt()
                         if(hasUpgrade('c',31)) sparkBonus = sparkBonus.pow(upgradeEffect('c',31))
                         return 'Sparks multiply pinecone gain by ' + format(sparkBonus) + "x"
                     },
@@ -1353,6 +1366,7 @@ addLayer("y", {
             effect() {
                 sparkMult = new Decimal(1)
                 if (hasUpgrade('l',24)) sparkMult = sparkMult.times(upgradeEffect('l',24))
+                if (hasUpgrade('li',22)) sparkMult = sparkMult.times(upgradeEffect('li',22))
                 return player.y.points.pow(3).times(sparkMult)
             },
             canAfford() {
@@ -1427,6 +1441,31 @@ addLayer("y", {
                 let data = tmp[this.layer].buyables[this.id]
                 let txt = ""
                 txt = txt + "\nThe ice and snow always looked so magical. \n\nIcicle ornaments now also boost orb ornaments, and unlock a new ornament box upgrade.\n\n"
+                txt = txt + "Requires " + format(data.cost) + " Hearth Flames"
+                return txt
+            },
+            canAfford() {
+                return layers.y.hearthFlames().sub(player.y.hearthFlamesSpent).gte(this.cost()) &&
+                    getBuyableAmount(this.layer, this.id).lt(1)
+            },
+            buy() {
+                setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
+                player[this.layer].hearthFlamesSpent = player[this.layer].hearthFlamesSpent.add(this.cost())
+            },
+            style() {
+                return {
+                    backgroundColor: getBuyableAmount(this.layer, this.id).gte(1) ? "#eebe22":"#59452f",
+                }
+            },
+        },
+        34: {
+            title: "A Treat Most Sweet",
+            cost() { return new Decimal(1) },
+            unlocked() { return player.li.unlocked},
+            display() {
+                let data = tmp[this.layer].buyables[this.id]
+                let txt = ""
+                txt = txt + "\nAnd so began a lifelong enjoyment. The fruit-flavoured ones are best. \n\nYou ALWAYS have a 'Box of candy canes' (x25 Christmas Cheer).\n\n"
                 txt = txt + "Requires " + format(data.cost) + " Hearth Flames"
                 return txt
             },
@@ -1921,14 +1960,14 @@ addLayer("l", {
         34: {
             fullDisplay() { 
                 req = new Decimal(10)
-                return "<b>Essence of ???</b><br><br>Boosts ??? by the Legacy Boost.<br><br>Requires ???/???" 
+                return "<b>Essence of ???</b><br><br>Boosts red, green, and blue light based on the Legacy Boost.<br>Currently: +" + formatWhole(upgradeEffect(this.layer, this.id))+"<br><br>Requires "+formatWhole(player.li.points)+"/"+formatWhole(req)+" light strings" 
             },
             cost: new Decimal(0),
             effect() {
-                return tmp.l.effect
+                return tmp.l.effect.add(1).log(10)
             },
             canAfford() { 
-                return false
+                return player.li.points.gte(10)
             },
             unlocked() { 
                 return getBuyableAmount('y',32).gte(1)
@@ -2276,11 +2315,13 @@ addLayer("o", {
     ornaments() {
         base = layers.o.ornamentsBase()
         amt = base.times(player.o.points).sub(player.o.ornamentsSpent)
+        if (hasUpgrade('li',13)) amt = amt.add(upgradeEffect('li',13).floor())
         return amt
     },
     effect() {
         base = layers.o.ornamentsBase()
         amt = base.times(player.o.points)
+        if (hasUpgrade('li',13)) amt = amt.add(upgradeEffect('li',13).floor())
         return amt
     },
     effectDescription() {
@@ -2383,6 +2424,7 @@ addLayer("o", {
             currencyInternalName: "points",
             currencyLayer: "c",
             effect() {
+                eff = tmp.o.effect
                 return (tmp.o.effect)
             },
             unlocked() { 
@@ -2391,7 +2433,7 @@ addLayer("o", {
         },
         23: {
             fullDisplay() {
-                return "<b>wintry ornaments</b><br>Each ornament type multiplies snowflake gain.<br>Currently: " + formatWhole(upgradeEffect(this.layer,this.id)) + "x<br><br>Cost: " + formatWhole(player.t.points) + "/512 trees"
+                return "<b>Wintry ornaments</b><br>Each ornament type multiplies snowflake gain.<br>Currently: " + formatWhole(upgradeEffect(this.layer,this.id)) + "x<br><br>Cost: " + formatWhole(player.t.points) + "/512 trees"
             },
             cost: new Decimal(512),
             currencyDisplayName: "trees",
@@ -2445,6 +2487,7 @@ addLayer("o", {
                 baseCost = new Decimal(1)
                 costScale = new Decimal("1e20")
                 cost = baseCost.times(costScale.pow(x.pow(1.4)))
+                cost = cost.div(layers.li.greenEffect())
                 return cost
             },
             unlocked() { 
@@ -2741,7 +2784,7 @@ addLayer("st", {
         lore: {
             title: "On The Hearth And Filled With Care",
             body() {
-                return "Christmas is such an important time for so many people. You make a decision. You're going to host CHristmas this year. It will be quite the undertaking, so you decide not to dawdle. There's a Christmas market on today. You could go there and prepare stockings for everyone for Christmas morning. That does unfortunately mean braving the incredibly busy world of Christmas shopping. Best to make a list first.";
+                return "Christmas is such an important time for so many people. You make a decision. You're going to host Christmas this year. It will be quite the undertaking, so you decide not to dawdle. There's a Christmas market on today. You could go there and prepare stockings for everyone for Christmas morning. That does unfortunately mean braving the incredibly busy world of Christmas shopping. Best to make a list first.";
             },
         },
     },
@@ -2906,7 +2949,7 @@ addLayer("st", {
             },
         },
         1: {
-            requirementDescription: "Dad's Stocking: Get 12 Chrismas magic upgrades while Christma Shopping.",
+            requirementDescription: "Dad's Stocking: Get 12 Christmas magic upgrades while Christmas Shopping.",
             done() {
                 return player.st.shoppingMode && player.m.upgrades.length >= 12
             },
@@ -2924,4 +2967,690 @@ addLayer("st", {
             },
         },
     },
+})
+
+const LIGHT_COLOUR = {
+    WHITE: "white",
+    RED: "red",
+    GREEN: "green",
+    BLUE: "blue",
+    YELLOW: "yellow",
+    CYAN: "cyan",
+    MAGENTA: "magenta",
+    HIDDEN: "N/A",
+}
+
+const LIGHT_COLOUR_HEX = {
+    [LIGHT_COLOUR.WHITE]: "#ffffff",
+    [LIGHT_COLOUR.RED]: "#ef4444",
+    [LIGHT_COLOUR.GREEN]: "#22c55e",
+    [LIGHT_COLOUR.BLUE]: "#3b82f6",
+    [LIGHT_COLOUR.YELLOW]: "#eab308",
+    [LIGHT_COLOUR.CYAN]: "#06b6d4",
+    [LIGHT_COLOUR.MAGENTA]: "#d946ef",
+}
+
+addLayer("li", {
+    name: "light strings", // This is optional, only used in a few places, If absent it just uses the layer id.
+    symbol: "LI", // This appears on the layer's node. Default is the id with the first letter capitalized
+    position: 2, // Horizontal position within a row. By default it uses the layer id and sorts in alphabetical order
+    startData() { return {
+        unlocked: false,
+		points: new Decimal(0),
+        whiteLight: new Decimal(0),
+        redLight: new Decimal(0),
+        blueLight: new Decimal(0),
+        greenLight: new Decimal(0),
+        cyanLight: new Decimal(0),
+        magentaLight: new Decimal(0),
+        yellowLight: new Decimal(0),
+        bulbs: [
+            LIGHT_COLOUR.WHITE,
+            LIGHT_COLOUR.WHITE,
+            LIGHT_COLOUR.WHITE,
+            LIGHT_COLOUR.WHITE,
+            LIGHT_COLOUR.WHITE,
+            LIGHT_COLOUR.WHITE
+        ]
+    }},
+    color: "#d65fdd",
+    branches: [['c'],['l']],
+    requires() {
+        let req = new Decimal("8e2000")
+        return req
+    }, // Can be a function that takes requirement increases into account
+    resource: "light strings", // Name of prestige currency
+    baseResource: "Christmas cheer", // Name of resource prestige is based on
+    baseAmount() {return player.points}, // Get the current amount of baseResource
+    type: "static", // normal: cost to gain currency depends on amount gained. static: cost depends on how much you already have
+    base:1e20,
+    canBuyMax() {
+        return hasUpgrade('li',33)
+    },
+    exponent: 1.1, // Prestige currency exponent
+    gainMult() { // Calculate the multiplier for main currency from bonuses
+        mult = new Decimal(1)
+        return mult
+    },
+    gainExp() { // Calculate the exponent on main currency from bonuses
+        return new Decimal(1)
+    },
+    doReset(resettingLayer) {
+        if (layers[resettingLayer].row > this.row) {
+            let keep = []
+            
+            layerDataReset("li", keep)
+        }
+    },
+    effect() {
+        eff = player.li.points.pow(1.5)
+        eff = eff.times(layers.li.redEffect())
+        return eff
+    },
+    effectDescription() {
+        return "which are producing " + format(layers.li.bulbGain(LIGHT_COLOUR.WHITE)) + " white light per second"
+    },
+    update(diff) {
+        player.li.whiteLight = player.li.whiteLight.add(layers.li.bulbGain(LIGHT_COLOUR.WHITE).times(diff))
+        player.li.redLight = player.li.redLight.add(layers.li.bulbGain(LIGHT_COLOUR.RED).times(diff))
+        player.li.greenLight = player.li.greenLight.add(layers.li.bulbGain(LIGHT_COLOUR.GREEN).times(diff))
+        player.li.blueLight = player.li.blueLight.add(layers.li.bulbGain(LIGHT_COLOUR.BLUE).times(diff))
+    },
+    redEffect() {
+        return player.li.redLight.add(1).log(3).pow(1.5).add(1)
+    },
+    greenEffect() {
+        return player.li.greenLight.add(1).pow(10)
+    },
+    blueEffect() {
+        let x = player.li.blueLight.add(1).log(10)
+        return new Decimal(0.1).times(x.div(x.add(50)))
+    },
+    cyanEffect() {
+
+    },
+    magentaEffect() {
+
+    },
+    yellowEffect() {
+
+    },
+    bulbGain(colour) {
+        gain = new Decimal(0)
+
+        if (colour == LIGHT_COLOUR.RED && player.li.bulbs.includes(LIGHT_COLOUR.RED)) {
+            gain = gain.add(1)
+            if (hasUpgrade('l',34)) gain = gain.times(upgradeEffect('l',34))
+            if (hasUpgrade('li',23)) gain = gain.times(upgradeEffect('li',23))
+        }
+
+        if (colour == LIGHT_COLOUR.GREEN && player.li.bulbs.includes(LIGHT_COLOUR.GREEN)) {
+            gain = gain.add(1)
+            if (hasUpgrade('l',34)) gain = gain.times(upgradeEffect('l',34))
+            if (hasUpgrade('li',23)) gain = gain.times(upgradeEffect('li',23))
+        }
+
+        if (colour == LIGHT_COLOUR.BLUE && player.li.bulbs.includes(LIGHT_COLOUR.BLUE)) {
+            gain = gain.add(1)
+            if (hasUpgrade('l',34)) gain = gain.times(upgradeEffect('l',34))
+            if (hasUpgrade('li',23)) gain = gain.times(upgradeEffect('li',23))
+        }
+
+        switch (colour) {
+            case LIGHT_COLOUR.WHITE: return tmp.li.effect
+            case LIGHT_COLOUR.RED: return gain
+            case LIGHT_COLOUR.GREEN: return gain
+            case LIGHT_COLOUR.BLUE: return gain
+            case LIGHT_COLOUR.YELLOW: return new Decimal(0)
+            case LIGHT_COLOUR.CYAN: return new Decimal(0)
+            case LIGHT_COLOUR.MAGENTA: return new Decimal(0)
+        }
+        return new Decimal(0)
+    },
+    colourCycle(colour, bulb) {
+        // which colours the player has unlocked (all true for testing)
+        let redUnlocked = hasUpgrade('li',11)
+        let greenUnlocked = hasUpgrade('li',21)
+        let blueUnlocked = hasUpgrade('li',31)
+        let yellowUnlocked = false
+        let cyanUnlocked = false
+        let magentaUnlocked = false
+
+        // the cycle order, each paired with its unlock flag
+        let order = [
+            [LIGHT_COLOUR.WHITE, true],
+            [LIGHT_COLOUR.RED, redUnlocked],
+            [LIGHT_COLOUR.GREEN, greenUnlocked],
+            [LIGHT_COLOUR.BLUE, blueUnlocked],
+            [LIGHT_COLOUR.YELLOW, yellowUnlocked],
+            [LIGHT_COLOUR.CYAN, cyanUnlocked],
+            [LIGHT_COLOUR.MAGENTA, magentaUnlocked],
+        ]
+
+        let bulbs = [...player.li.bulbs]
+        let start = order.findIndex(entry => entry[0] === colour)
+
+        for (let step = 1; step <= order.length; step++) {
+            let entry = order[(start + step) % order.length]
+            let next = entry[0]
+            if (!entry[1]) continue
+            if (next !== LIGHT_COLOUR.WHITE) {
+                let usedElsewhere = bulbs.some((c, i) => i !== bulb && c === next)
+                if (usedElsewhere) continue
+            }
+            bulbs[bulb] = next
+            player.li.bulbs = bulbs
+            return
+        }
+    },
+    tabFormat: [
+        ["infobox","lore"],
+        "main-display",
+		"prestige-button",
+        "blank", 
+        ["display-text", function() {
+            return `
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; text-align: center;">
+                <div style="grid-column: 1 / 4;">
+                    <div style="color: ${LIGHT_COLOUR_HEX[LIGHT_COLOUR.WHITE]};">White Light</div>
+                    <div style="color: ${LIGHT_COLOUR_HEX[LIGHT_COLOUR.WHITE]}; font-size: 20px;">
+                        ${format(player.li.whiteLight)}
+                    </div>
+                </div>
+
+                ${hasUpgrade('li',11) ? `
+                    <div>
+                        <div style="color: white;">Red Light</div>
+                        <div style="color: ${LIGHT_COLOUR_HEX[LIGHT_COLOUR.RED]}; font-size: 20px;">
+                            ${format(player.li.redLight)}
+                        </div>
+                        <div>${format(layers.li.redEffect())}x white light gain</div>
+                    </div>
+                ` : ''}
+
+                ${hasUpgrade('li',21) ? `
+                    <div>
+                        <div style="color: white;">Green Light</div>
+                        <div style="color: ${LIGHT_COLOUR_HEX[LIGHT_COLOUR.GREEN]}; font-size: 20px;">
+                            ${format(player.li.greenLight)}
+                        </div>
+                        <div>/${format(layers.li.greenEffect())} orb ornament cost</div>
+                    </div>
+                ` : ''}
+
+                ${hasUpgrade('li',31) ? `
+                    <div>
+                        <div style="color: white;">Blue Light</div>
+                        <div style="color: ${LIGHT_COLOUR_HEX[LIGHT_COLOUR.BLUE]}; font-size: 20px;">
+                            ${format(player.li.blueLight)}
+                        </div>
+                        <div>+${format(layers.li.blueEffect())} snowstorm exponent</div>
+                    </div>
+                ` : ''}
+
+                ${false ? `
+                    <div>
+                        <div style="color: white;">Yellow Light</div>
+                        <div style="color: ${LIGHT_COLOUR_HEX[LIGHT_COLOUR.YELLOW]}; font-size: 20px;">
+                            ${format(player.li.yellowLight)}
+                        </div>
+                        <div>x${format(layers.li.yellowEffect())} bonus</div>
+                    </div>
+
+                    <div>
+                        <div style="color: white;">Cyan Light</div>
+                        <div style="color: ${LIGHT_COLOUR_HEX[LIGHT_COLOUR.CYAN]}; font-size: 20px;">
+                            ${format(player.li.cyanLight)}
+                        </div>
+                        <div>x${format(layers.li.cyanEffect())} bonus</div>
+                    </div>
+
+                    <div>
+                        <div style="color: white;">Magenta Light</div>
+                        <div style="color: ${LIGHT_COLOUR_HEX[LIGHT_COLOUR.MAGENTA]}; font-size: 20px;">
+                            ${format(player.li.magentaLight)}
+                        </div>
+                        <div>x${format(layers.li.magentaEffect())} bonus</div>
+                    </div>
+                ` : ''}
+            </div>
+            `
+        }],
+        "blank", 
+        ["row", 
+            [
+                ["clickable", 11],
+                ["clickable", 12], 
+                ["clickable", 13],
+                ["clickable", 14], 
+                ["clickable", 15], 
+                ["clickable", 16],
+            ]
+        ],
+        "blank", 
+        "upgrades",
+        "blank", 
+        "blank", 
+        "blank", 
+        "blank", ],
+    row: 3, // Row the layer is in on the tree (0 is the first row)
+    hotkeys: [
+        {key: "i", description: "I: Reset for light strings", onPress(){if (canReset(this.layer)) doReset(this.layer)}},
+    ],
+    layerShown(){return player.st.unlocked},
+    infoboxes: {
+        lore: {
+            title: "Lit Up With Joy",
+            body() {
+                return "You've filled all the stockings you can for now. The next item on your list for decorating is the Christmas lights. You have an old string of lights from when you were a child that seems to still work, if only barely. They emit a soft, comforting glow. That warmth makes you smile. You're glad you don't have to spend Christmas alone this year. Perhaps you can dig through some of the mess down here and swap some bulbs around? More colour is always a good thing, and it would mean more numbers going up.";
+            },
+        },
+    },
+    clickables: {
+        11: {
+            title() { 
+                switch (player.li.bulbs[this.id-11]) {
+                    case LIGHT_COLOUR.WHITE: return "White Bulb"
+                    case LIGHT_COLOUR.RED: return "Red Bulb"
+                    case LIGHT_COLOUR.GREEN: return "Green Bulb"
+                    case LIGHT_COLOUR.BLUE: return "Blue Bulb"
+                    case LIGHT_COLOUR.YELLOW: return "Yellow Bulb"
+                    case LIGHT_COLOUR.CYAN: return "Cyan Bulb"
+                    case LIGHT_COLOUR.MAGENTA: return "Magenta Bulb"
+                    default: return "Please Report This Bulbg"
+                }
+            },
+            display() {
+                switch (player.li.bulbs[this.id-11]) {
+                    case LIGHT_COLOUR.WHITE: return "Not currently producing any special light."
+                    case LIGHT_COLOUR.HIDDEN: return "Please Report This Bulbg"
+                    default: return "Producing " + format(layers.li.bulbGain(player.li.bulbs[this.id-11])) + " " + player.li.bulbs[this.id-11] + " light per second."
+                }
+            },
+            canClick() { return true },
+            onClick() {
+                layers.li.colourCycle(player.li.bulbs[this.id-11], this.id-11)
+            },
+            style() {
+                return {
+                    width: "120px",
+                    height: "120px",
+                    fontSize: "10px",
+                    backgroundColor: LIGHT_COLOUR_HEX[player.li.bulbs[this.id-11]],
+                }
+            },
+            unlocked() {
+                return player.li.unlocked
+            }
+        },
+        12: {
+            title() { 
+                switch (player.li.bulbs[this.id-11]) {
+                    case LIGHT_COLOUR.WHITE: return "White Bulb"
+                    case LIGHT_COLOUR.RED: return "Red Bulb"
+                    case LIGHT_COLOUR.GREEN: return "Green Bulb"
+                    case LIGHT_COLOUR.BLUE: return "Blue Bulb"
+                    case LIGHT_COLOUR.YELLOW: return "Yellow Bulb"
+                    case LIGHT_COLOUR.CYAN: return "Cyan Bulb"
+                    case LIGHT_COLOUR.MAGENTA: return "Magenta Bulb"
+                    default: return "Please Report This Bulbg"
+                }
+            },
+            display() {
+                switch (player.li.bulbs[this.id-11]) {
+                    case LIGHT_COLOUR.WHITE: return "Not currently producing any special light."
+                    case LIGHT_COLOUR.HIDDEN: return "Please Report This Bulbg"
+                    default: return "Producing " + format(layers.li.bulbGain(player.li.bulbs[this.id-11])) + " " + player.li.bulbs[this.id-11] + " light per second."
+                }
+            },
+            canClick() { return true },
+            onClick() {
+                layers.li.colourCycle(player.li.bulbs[this.id-11], this.id-11)
+            },
+            style() {
+                return {
+                    width: "120px",
+                    height: "120px",
+                    fontSize: "10px",
+                    marginLeft: "20px",
+                    backgroundColor: LIGHT_COLOUR_HEX[player.li.bulbs[this.id-11]],
+                }
+            },
+            unlocked() {
+                return hasUpgrade('li',32)
+            },
+            branches: [11],
+        },
+        13: {
+            title() { 
+                switch (player.li.bulbs[this.id-11]) {
+                    case LIGHT_COLOUR.WHITE: return "White Bulb"
+                    case LIGHT_COLOUR.RED: return "Red Bulb"
+                    case LIGHT_COLOUR.GREEN: return "Green Bulb"
+                    case LIGHT_COLOUR.BLUE: return "Blue Bulb"
+                    case LIGHT_COLOUR.YELLOW: return "Yellow Bulb"
+                    case LIGHT_COLOUR.CYAN: return "Cyan Bulb"
+                    case LIGHT_COLOUR.MAGENTA: return "Magenta Bulb"
+                    default: return "Please Report This Bulbg"
+                }
+            },
+            display() {
+                switch (player.li.bulbs[this.id-11]) {
+                    case LIGHT_COLOUR.WHITE: return "Not currently producing any special light."
+                    case LIGHT_COLOUR.HIDDEN: return "Please Report This Bulbg"
+                    default: return "Producing " + format(layers.li.bulbGain(player.li.bulbs[this.id-11])) + " " + player.li.bulbs[this.id-11] + " light per second."
+                }
+            },
+            canClick() { return true },
+            onClick() {
+                layers.li.colourCycle(player.li.bulbs[this.id-11], this.id-11)
+            },
+            style() {
+                return {
+                    width: "120px",
+                    height: "120px",
+                    fontSize: "10px",
+                    marginLeft: "20px",
+                    backgroundColor: LIGHT_COLOUR_HEX[player.li.bulbs[this.id-11]],
+                }
+            },
+            unlocked() {
+                return hasUpgrade('li',24)
+            },
+            branches: [12],
+        },
+        14: {
+            title() { 
+                switch (player.li.bulbs[this.id-11]) {
+                    case LIGHT_COLOUR.WHITE: return "White Bulb"
+                    case LIGHT_COLOUR.RED: return "Red Bulb"
+                    case LIGHT_COLOUR.GREEN: return "Green Bulb"
+                    case LIGHT_COLOUR.BLUE: return "Blue Bulb"
+                    case LIGHT_COLOUR.YELLOW: return "Yellow Bulb"
+                    case LIGHT_COLOUR.CYAN: return "Cyan Bulb"
+                    case LIGHT_COLOUR.MAGENTA: return "Magenta Bulb"
+                    default: return "Please Report This Bulbg"
+                }
+            },
+            display() {
+                switch (player.li.bulbs[this.id-11]) {
+                    case LIGHT_COLOUR.WHITE: return "Not currently producing any special light."
+                    case LIGHT_COLOUR.HIDDEN: return "Please Report This Bulbg"
+                    default: return "Producing " + format(layers.li.bulbGain(player.li.bulbs[this.id-11])) + " " + player.li.bulbs[this.id-11] + " light per second."
+                }
+            },
+            canClick() { return true },
+            onClick() {
+                layers.li.colourCycle(player.li.bulbs[this.id-11], this.id-11)
+            },
+            style() {
+                return {
+                    width: "120px",
+                    height: "120px",
+                    fontSize: "10px",
+                    marginLeft: "20px",
+                    backgroundColor: LIGHT_COLOUR_HEX[player.li.bulbs[this.id-11]],
+                }
+            },
+            unlocked() {
+                return false
+            },
+            branches: [this.id - 1],
+        },
+        15: {
+            title() { 
+                switch (player.li.bulbs[this.id-11]) {
+                    case LIGHT_COLOUR.WHITE: return "White Bulb"
+                    case LIGHT_COLOUR.RED: return "Red Bulb"
+                    case LIGHT_COLOUR.GREEN: return "Green Bulb"
+                    case LIGHT_COLOUR.BLUE: return "Blue Bulb"
+                    case LIGHT_COLOUR.YELLOW: return "Yellow Bulb"
+                    case LIGHT_COLOUR.CYAN: return "Cyan Bulb"
+                    case LIGHT_COLOUR.MAGENTA: return "Magenta Bulb"
+                    default: return "Please Report This Bulbg"
+                }
+            },
+            display() {
+                switch (player.li.bulbs[this.id-11]) {
+                    case LIGHT_COLOUR.WHITE: return "Not currently producing any special light."
+                    case LIGHT_COLOUR.HIDDEN: return "Please Report This Bulbg"
+                    default: return "Producing " + format(layers.li.bulbGain(player.li.bulbs[this.id-11])) + " " + player.li.bulbs[this.id-11] + " light per second."
+                }
+            },
+            canClick() { return true },
+            onClick() {
+                layers.li.colourCycle(player.li.bulbs[this.id-11], this.id-11)
+            },
+            style() {
+                return {
+                    width: "120px",
+                    height: "120px",
+                    fontSize: "10px",
+                    marginLeft: "20px",
+                    backgroundColor: LIGHT_COLOUR_HEX[player.li.bulbs[this.id-11]],
+                }
+            },
+            unlocked() {
+                return false
+            },
+            branches: [this.id - 1],
+        },
+        16: {
+            title() { 
+                switch (player.li.bulbs[this.id-11]) {
+                    case LIGHT_COLOUR.WHITE: return "White Bulb"
+                    case LIGHT_COLOUR.RED: return "Red Bulb"
+                    case LIGHT_COLOUR.GREEN: return "Green Bulb"
+                    case LIGHT_COLOUR.BLUE: return "Blue Bulb"
+                    case LIGHT_COLOUR.YELLOW: return "Yellow Bulb"
+                    case LIGHT_COLOUR.CYAN: return "Cyan Bulb"
+                    case LIGHT_COLOUR.MAGENTA: return "Magenta Bulb"
+                    default: return "Please Report This Bulbg"
+                }
+            },
+            display() {
+                switch (player.li.bulbs[this.id-11]) {
+                    case LIGHT_COLOUR.WHITE: return "Not currently producing any special light."
+                    case LIGHT_COLOUR.HIDDEN: return "Please Report This Bulbg"
+                    default: return "Producing " + format(layers.li.bulbGain(player.li.bulbs[this.id-11])) + " " + player.li.bulbs[this.id-11] + " light per second."
+                }
+            },
+            canClick() { return true },
+            onClick() {
+                layers.li.colourCycle(player.li.bulbs[this.id-11], this.id-11)
+            },
+            style() {
+                return {
+                    width: "120px",
+                    height: "120px",
+                    fontSize: "10px",
+                    marginLeft: "20px",
+                    backgroundColor: LIGHT_COLOUR_HEX[player.li.bulbs[this.id-11]],
+                }
+            },
+            unlocked() {
+                return false
+            },
+            branches: [this.id - 1],
+        },
+    },
+    upgrades: {
+        11: {
+            title: "A Box Of Red Bulbs.",
+            description: "Unlocks red light, which boosts white light gain.",
+            cost() {
+                return new Decimal(10)
+            },
+            currencyDisplayName: "white light",
+            currencyInternalName: "whiteLight",
+            currencyLocation() { return player.li },
+        },
+        21: {
+            title: "A Box Of Green Bulbs.",
+            description: "Unlocks green light, which reduce the orb ornament cost.",
+            cost() {
+                return new Decimal(100)
+            },
+            currencyDisplayName: "white light",
+            currencyInternalName: "whiteLight",
+            currencyLocation() { return player.li },
+            unlocked() {
+                return hasUpgrade('li',11)
+            },
+        },
+        31: {
+            title: "A Box Of Blue Bulbs.",
+            description: "Unlocks blue light, which boosts the snowstorm exponent.",
+            cost() {
+                return new Decimal(1000)
+            },
+            currencyDisplayName: "white light",
+            currencyInternalName: "whiteLight",
+            currencyLocation() { return player.li },
+            unlocked() {
+                return hasUpgrade('li',11)
+            },
+        },
+        12: {
+            title: "Spend more time by the fire.",
+            description: "The spark bonus to pinecone gain uses a better formula.",
+            cost() {
+                return new Decimal(10)
+            },
+            currencyDisplayName: "red light",
+            currencyInternalName: "redLight",
+            currencyLocation() { return player.li },
+            unlocked() {
+                return hasUpgrade('li',11)
+            },
+        },
+        22: {
+            title: "Twinkle and glow.",
+            description: "White light boosts spark gain.",
+            effect() {
+               return player.li.whiteLight.add(player.li.whiteLight.add(1).log(10).pow(10)).pow(2).add(1)
+            },
+            effectDisplay() { return format(upgradeEffect(this.layer, this.id)) + "x" },
+            cost() {
+                return new Decimal(25)
+            },
+            currencyDisplayName: "red light",
+            currencyInternalName: "redLight",
+            currencyLocation() { return player.li },
+            unlocked() {
+                return hasUpgrade('li',11)
+            },
+        },
+        32: {
+            title: "Two is better than one.",
+            description: "Unlock a new bulb, which lets you produce a second colour.",
+            cost() {
+                return new Decimal(50)
+            },
+            currencyDisplayName: "red light",
+            currencyInternalName: "redLight",
+            currencyLocation() { return player.li },
+            unlocked() {
+                return hasUpgrade('li',11)
+            },
+        },
+        13: {
+            title: "Catching the sunlight.",
+            description: "White light gives extra ornaments.",
+            effect() {
+                return player.li.whiteLight.add(1).pow(3).log(10)
+            },
+            effectDisplay() { return "+" + format(upgradeEffect(this.layer, this.id)) },
+            cost() {
+                return new Decimal(10)
+            },
+            currencyDisplayName: "green light",
+            currencyInternalName: "greenLight",
+            currencyLocation() { return player.li },
+            unlocked() {
+                return hasUpgrade('li',21)
+            },
+        },
+        23: {
+            title: "Prismatic.",
+            description: "White light boosts red, green and blue light gain.",
+            effect() {
+                return player.li.whiteLight.add(1).log(10)
+            },
+            effectDisplay() { return "+" + format(upgradeEffect(this.layer, this.id)) },
+            cost() {
+                return new Decimal(100)
+            },
+            currencyDisplayName: "green light",
+            currencyInternalName: "greenLight",
+            currencyLocation() { return player.li },
+            unlocked() {
+                return hasUpgrade('li',21)
+            },
+        },
+        33: {
+            title: "Find your ladder in the garage.",
+            description: "You can buy max light strings.",
+            cost() {
+                return new Decimal(1000)
+            },
+            currencyDisplayName: "green light",
+            currencyInternalName: "greenLight",
+            currencyLocation() { return player.li },
+            unlocked() {
+                return hasUpgrade('li',21)
+            },
+        },
+        14: {
+            title: "Wrap a tree outside.",
+            description: "The snowdrift start multiplies snowflake gain.",
+            cost() {
+                return new Decimal(50)
+            },
+            effect() {
+                snowdrift = player.s.snowdrift
+                if (hasUpgrade('s',22)) snowdrift = snowdrift.add(upgradeEffect('s',22))
+                if (hasUpgrade('s',21)) snowdrift = snowdrift.times(upgradeEffect('s',21))
+                snowdrift = snowdrift.times(buyableEffect('o',33))
+                return snowdrift
+            },
+            effectDisplay() { return format(upgradeEffect(this.layer, this.id)) + "x" },
+            currencyDisplayName: "blue light",
+            currencyInternalName: "blueLight",
+            currencyLocation() { return player.li },
+            unlocked() {
+                return hasUpgrade('li',31)
+            },
+        },
+        24: {
+            title: "Soft carpets.",
+            description: "Unlock the third bulb, which lets you produce a third type of light.",
+            cost() {
+                return new Decimal(500)
+            },
+            currencyDisplayName: "blue light",
+            currencyInternalName: "blueLight",
+            currencyLocation() { return player.li },
+            unlocked() {
+                return hasUpgrade('li',31)
+            },
+        },
+        34: {
+            title: "Catching the sunlight.",
+            description: "White light boosts snowstorm start.",
+            effect() {
+                return player.li.whiteLight.add(1)
+            },
+            effectDisplay() { return "+" + format(upgradeEffect(this.layer, this.id)) },
+            cost() {
+                return new Decimal(2500)
+            },
+            currencyDisplayName: "blue light",
+            currencyInternalName: "blueLight",
+            currencyLocation() { return player.li },
+            unlocked() {
+                return hasUpgrade('li',31)
+            },
+        },
+    }
 })

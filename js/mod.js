@@ -12,11 +12,16 @@ let modInfo = {
 
 // Set your version in num and name
 let VERSION = {
-	num: "0.8.1",
-	name: "December 8th: Stockings",
+	num: "0.9",
+	name: "December 9th: Light Strings",
 }
 
 let changelog = `<h1>Changelog:</h1><br>
+	<h3>v0.8</h3><br>
+		- Added light strings.<br>
+		- Added the eightth fireplace. <br>
+		- Added ghost node to make the newest layer look more like a tree. <br>
+		- Learned how to spell Christmas (fixed typos). <br>
 	<h3>v0.8.1</h3><br>
 		- Fiked two Hot Cocoa Mixes typo.<br>
 	<h3>v0.8</h3><br>
@@ -88,11 +93,11 @@ let changelog = `<h1>Changelog:</h1><br>
 		- Added Christmas cheer.<br>
 		- Added Christmas magic.`
 
-let winText = `Congratulations! You have reached the goal for Day 8. Come back tommorow for Day 9!`
+let winText = `Congratulations! You have reached the goal for Day 9. Come back tommorow for Day 10!`
 
 // If you add new functions anywhere inside of a layer, and those functions have an effect when called, add them here.
 // (The ones here are examples, all official functions are already taken care of)
-var doNotCallTheseFunctionsEveryTick = ["blowUpEverything"]
+var doNotCallTheseFunctionsEveryTick = ["blowUpEverything","bulbGain","colourCycle"]
 
 function getStartPoints(){
     return new Decimal(modInfo.initialStartPoints)	
@@ -131,6 +136,7 @@ function getPointGen() {
 	gain = gain.times(tmp.st.effect)
 	gain = gain.times(buyableEffect('st', 21))
 	if (hasUpgrade('l',33)) gain = gain.times(upgradeEffect('l',33))
+	if (getBuyableAmount('y',34).gte(1)) gain = gain.times(25)
 	
 	return gain
 }
@@ -145,7 +151,7 @@ var displayThings = [
 
 // Determines when the game "ends"
 function isEndgame() {
-	return player.points.gte(new Decimal("8e2000"))
+	return player.points.gte(new Decimal("1e3350"))
 }
 
 
