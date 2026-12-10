@@ -40,6 +40,7 @@ addLayer("m", {
         if (hasUpgrade('m',14)) mult = mult.times(upgradeEffect('m',14))
         if (hasUpgrade('s',43)) mult = mult.times(upgradeEffect('s',43))
         if (hasUpgrade('l',21)) mult = mult.times(upgradeEffect('l',21))
+        if (hasUpgrade('li',15)) mult = mult.times(upgradeEffect('li',15))
         if (hasMilestone('m',22)) mult = mult.times(layers.st.momReward())
 	    mult = mult.times(buyableEffect('o',31))
         
@@ -88,7 +89,8 @@ addLayer("m", {
             title: "Check the calendar.",
             description: "Generate 1 Christmas cheer per layer unlocked.",
             effect() {
-                if (player['li'].unlocked) return new Decimal(8)
+                if (player['w'].unlocked) return new Decimal(10)
+                if (player['li'].unlocked) return new Decimal(9)
                 if (player['st'].unlocked) return new Decimal(8)
                 if (player['o'].unlocked) return new Decimal(7)
                 if (player['l'].unlocked) return new Decimal(6)
@@ -99,6 +101,7 @@ addLayer("m", {
                 return new Decimal(1)
             },
             effectDisplay() { 
+                if (player['w'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['li'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['st'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['o'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
@@ -310,7 +313,7 @@ addLayer("t", {
         if (!hasUpgrade('c', 11)) return
         for (let id of [11, 12, 13, 14]) {
             if (tmp.t.buyables[id].unlocked && tmp.t.buyables[id].canBuy)
-                for (let i = 0; i < 10 && tmp.t.buyables[id].canBuy; i++) buyBuyable('t', id)
+                for (let i = 0; i < 100 && tmp.t.buyables[id].canBuy; i++) buyBuyable('t', id)
         }
     },
     autoPrestige() { return hasUpgrade('c',21) },
@@ -342,6 +345,7 @@ addLayer("t", {
         if (hasUpgrade('c',11)) eff = eff.times(upgradeEffect('c',11))
         if (hasUpgrade('l',22)) eff = eff.times(upgradeEffect('l',22))
         if (hasUpgrade('o',13)) eff = eff.times(upgradeEffect('o',13))
+        if (hasUpgrade('li',26)) mult = mult.times(upgradeEffect('li',26))
         return eff
     },
 	canBuyMax() { return hasMilestone('t',3) || hasUpgrade('c',21) },
@@ -568,6 +572,7 @@ addLayer("s", {
         if (hasMilestone('st',2)) mult = mult.times(layers.st.momReward())
         if (hasUpgrade('o',23)) mult = mult.times(upgradeEffect('o',23))
         if (hasUpgrade('li',14)) mult = mult.times(upgradeEffect('li',14))
+        if (hasUpgrade('li',16)) mult = mult.times(upgradeEffect('li',16))
         mult = mult.times(buyableEffect('st',24))
         return mult
     },
@@ -1078,7 +1083,7 @@ addLayer("y", {
         || canBuyBuyable('y',32)
         || canBuyBuyable('y',33)
         || canBuyBuyable('y',34)
-        || canBuyBuyable('y',21)
+        || canBuyBuyable('y',41)
         || canBuyBuyable('y',22)
         || canBuyBuyable('y',23)
         || canBuyBuyable('y',24)
@@ -1233,9 +1238,9 @@ addLayer("y", {
                 setBuyableAmount("y", 24, new Decimal(0))
                 setBuyableAmount("y", 31, new Decimal(0))
                 setBuyableAmount("y", 32, new Decimal(0))
-                setBuyableAmount("y", 23, new Decimal(0))
-                setBuyableAmount("y", 24, new Decimal(0))
-                setBuyableAmount("y", 21, new Decimal(0))
+                setBuyableAmount("y", 33, new Decimal(0))
+                setBuyableAmount("y", 34, new Decimal(0))
+                setBuyableAmount("y", 41, new Decimal(0))
                 setBuyableAmount("y", 22, new Decimal(0))
                 setBuyableAmount("y", 23, new Decimal(0))
                 setBuyableAmount("y", 24, new Decimal(0))
@@ -1301,7 +1306,7 @@ addLayer("y", {
             display() {
                 let data = tmp[this.layer].buyables[this.id]
                 let txt = ""
-                txt = txt + "\nAround and around. Look at you go. \n\nUnlock the third sapling plot and raise pinecone gain base based on trees.\n\n"
+                txt = txt + "\nAround and around. Look at me go. \n\nUnlock the third sapling plot and raise pinecone gain base based on trees.\n\n"
                 txt = txt + "Boost: ^" + format(data.effect) + "\n"
                 txt = txt + "Requires " + format(data.cost) + " Hearth Flames"
                 return txt
@@ -1331,7 +1336,7 @@ addLayer("y", {
             display() {
                 let data = tmp[this.layer].buyables[this.id]
                 let txt = ""
-                txt = txt + "\nIt was three times your size! \n\nUnlocks six new snowflake upgrades and improves the 5 snowflake milestone (10% -> 100%).\n\n"
+                txt = txt + "\nIt was three times my size! \n\nUnlocks six new snowflake upgrades and improves the 5 snowflake milestone (10% -> 100%).\n\n"
                 txt = txt + "Requires " + format(data.cost) + " Hearth Flames"
                 return txt
             },
@@ -1367,6 +1372,7 @@ addLayer("y", {
                 sparkMult = new Decimal(1)
                 if (hasUpgrade('l',24)) sparkMult = sparkMult.times(upgradeEffect('l',24))
                 if (hasUpgrade('li',22)) sparkMult = sparkMult.times(upgradeEffect('li',22))
+                if (hasUpgrade('li',25)) sparkMult = sparkMult.times(upgradeEffect('li',25))
                 return player.y.points.pow(3).times(sparkMult)
             },
             canAfford() {
@@ -1465,7 +1471,32 @@ addLayer("y", {
             display() {
                 let data = tmp[this.layer].buyables[this.id]
                 let txt = ""
-                txt = txt + "\nAnd so began a lifelong enjoyment. The fruit-flavoured ones are best. \n\nYou ALWAYS have a 'Box of candy canes' (x25 Christmas Cheer).\n\n"
+                txt = txt + "\nAnd so began a lifelong enjoyment. The fruit-flavoured ones are the best. \n\nYou ALWAYS have a 'Box of candy canes' (x25 Christmas Cheer).\n\n"
+                txt = txt + "Requires " + format(data.cost) + " Hearth Flames"
+                return txt
+            },
+            canAfford() {
+                return layers.y.hearthFlames().sub(player.y.hearthFlamesSpent).gte(this.cost()) &&
+                    getBuyableAmount(this.layer, this.id).lt(1)
+            },
+            buy() {
+                setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
+                player[this.layer].hearthFlamesSpent = player[this.layer].hearthFlamesSpent.add(this.cost())
+            },
+            style() {
+                return {
+                    backgroundColor: getBuyableAmount(this.layer, this.id).gte(1) ? "#eebe22":"#59452f",
+                }
+            },
+        },
+        41: {
+            title: "Helping Out",
+            cost() { return new Decimal(1) },
+            unlocked() { return player.w.unlocked},
+            display() {
+                let data = tmp[this.layer].buyables[this.id]
+                let txt = ""
+                txt = txt + "\nDad finally let me put the wreaths up by myself! He was so proud. \n\nGain one free door hanger.\n\n"
                 txt = txt + "Requires " + format(data.cost) + " Hearth Flames"
                 return txt
             },
@@ -1509,6 +1540,7 @@ addLayer("c", {
         mult = new Decimal(1)
         if (hasUpgrade('l',25)) mult = mult.times(upgradeEffect('l',25))
         if (hasUpgrade('o',22)) mult = mult.times(upgradeEffect('o',22))
+        if (hasUpgrade('li',17)) mult = mult.times(upgradeEffect('li',17))
         return mult
     },
     gainExp() { // Calculate the exponent on main currency from bonuses
@@ -1594,6 +1626,7 @@ addLayer("c", {
                 return new Decimal(1)
             },
             effect() {
+                if (hasUpgrade('w',51)) return new Decimal(1000)
                 return new Decimal(10)
             },
             effectDisplay() { return format(upgradeEffect(this.layer, this.id))+"x" },
@@ -1635,6 +1668,7 @@ addLayer("c", {
                 return new Decimal("5e6")
             },
             effect() {
+                if (hasUpgrade('w',52)) return Decimal.max(1, player.c.best.add(1).log(10)).pow(15)
                 return Decimal.max(1, player.c.best.add(1).log(10)).pow(3)
             },
             effectDisplay() { return format(upgradeEffect(this.layer, this.id))+"x" },
@@ -1944,7 +1978,7 @@ addLayer("l", {
                 if (hasMilestone('st',0)) num = num.add(1)
                 if (hasMilestone('st',1)) num = num.add(1)
                 if (hasMilestone('st',2)) num = num.add(1)
-                return "<b>Essence of Stockings</b><br><br>ALWAYS boosts Christmas cheer based on the Legacy Boost.<br>Currently: " + formatWhole(upgradeEffect(this.layer, this.id))+"x<br><br>Requires "+formatWhole(num)+"/"+formatWhole(req)+" stocking milestones" 
+                return "<b>Essence of Stockings</b><br>ALWAYS boosts Christmas cheer based on the Legacy Boost.<br>Currently: " + formatWhole(upgradeEffect(this.layer, this.id))+"x<br><br>Requires "+formatWhole(num)+"/"+formatWhole(req)+" stocking milestones" 
             },
             cost: new Decimal(0),
             effect() {
@@ -1960,7 +1994,7 @@ addLayer("l", {
         34: {
             fullDisplay() { 
                 req = new Decimal(10)
-                return "<b>Essence of Lights</b><br>Boosts red, green, and blue light based on the Legacy Boost.<br>Currently: +" + formatWhole(upgradeEffect(this.layer, this.id))+"<br><br>Requires "+formatWhole(player.li.points)+"/"+formatWhole(req)+" light strings" 
+                return "<b>Essence of Lights</b><br>Boosts red, green, and blue light based on the Legacy Boost.<br>Currently: " + formatWhole(upgradeEffect(this.layer, this.id))+"x<br><br>Requires "+formatWhole(player.li.points)+"/"+formatWhole(req)+" light strings" 
             },
             cost: new Decimal(0),
             effect() {
@@ -1975,15 +2009,15 @@ addLayer("l", {
         },
         35: {
             fullDisplay() { 
-                req = new Decimal(10)
-                return "<b>Essence of ???</b><br><br>Boosts ??? by the Legacy Boost.<br><br>Requires ???/???" 
+                req = new Decimal(8)
+                return "<b>Essence of Wreaths</b><br><br>The Legacy Boost grants you a free door hanger.<br><br>Requires "+formatWhole(new Decimal(player.w.upgrades.length))+"/"+formatWhole(req)+" doors decorated." 
             },
             cost: new Decimal(0),
             effect() {
                 return tmp.l.effect
             },
             canAfford() { 
-                return false
+                return new Decimal(player.w.upgrades.length).gte(8)
             },
             unlocked() { 
                 return getBuyableAmount('y',32).gte(1)
@@ -2240,6 +2274,7 @@ addLayer("o", {
         unlocked: false,
 		points: new Decimal(0),
         ornamentsSpent: new Decimal(0),
+        prodOrnaments: new Decimal(0)
     }},
     color: "#9dffb2",
     requires: new Decimal("6e675"), // Can be a function that takes requirement increases into account
@@ -2298,6 +2333,10 @@ addLayer("o", {
         
         return exp
     },
+    autoPrestige() {
+        return hasUpgrade('li',35)
+    },
+    resetsNothing() { return hasUpgrade('li',37)},
     oneBoostsTwo() { return new Decimal(0.01)},
     twoBoostsThree() {return new Decimal(25)},
     threeBoostsOne() {return new Decimal(0.5)},
@@ -2307,6 +2346,13 @@ addLayer("o", {
         {key: "o", description: "O: Reset for ornament boxes", onPress(){if (canReset(this.layer)) doReset(this.layer)}},
     ],
     layerShown(){return player.l.unlocked},
+    automate() {
+        if (!hasUpgrade('w', 11)) return
+        for (let id of [33, 31, 32]) {
+            if (tmp.o.buyables[id].unlocked && tmp.o.buyables[id].canBuy)
+                for (let i = 0; i < 10 && tmp.o.buyables[id].canBuy; i++) buyBuyable('o', id)
+        }
+    },
     ornamentsBase() {
         base = new Decimal(5)
         if(hasUpgrade('l',32)) base = base.add(upgradeEffect('l',32))
@@ -2316,12 +2362,14 @@ addLayer("o", {
         base = layers.o.ornamentsBase()
         amt = base.times(player.o.points).sub(player.o.ornamentsSpent)
         if (hasUpgrade('li',13)) amt = amt.add(upgradeEffect('li',13).floor())
+        amt = amt.add(player.o.prodOrnaments)
         return amt
     },
     effect() {
         base = layers.o.ornamentsBase()
         amt = base.times(player.o.points)
         if (hasUpgrade('li',13)) amt = amt.add(upgradeEffect('li',13).floor())
+        amt = amt.add(player.o.prodOrnaments)
         return amt
     },
     effectDescription() {
@@ -2397,6 +2445,7 @@ addLayer("o", {
             currencyInternalName: "pinecones",
             currencyLayer: "t",
             effect() {
+                if (hasUpgrade('w',41)) return (player.t.pinecones.add(1).log(10).add(1))
                 return (player.t.pinecones.add(1).log(10).add(1).sqrt())
             },
             unlocked() { 
@@ -2723,6 +2772,8 @@ addLayer("st", {
     type: "static", // normal: cost to gain currency depends on amount gained. static: cost depends on how much you already have
     base: new Decimal("1e100"),
     exponent: 1.7, // Prestige currency exponent
+    autoPrestige() { return hasUpgrade('li',36)},
+    resetsNothing() { return hasUpgrade('li',37)},
     tabFormat: [
         ["infobox","lore"], 
         "blank", 
@@ -2945,7 +2996,7 @@ addLayer("st", {
                 return player.st.shoppingMode && player.t.pinecones.gte(new Decimal(1e7))
             },
             effectDescription(){
-                return "They likes anything with trees on it. This one should be straightforward.<br>Reward: Boost snowflake gain by your total trees, and +50 stocking space. Currently: " + formatWhole(layers.st.siblingReward()) + "x"
+                return "They like anything with trees on it. This one should be straightforward.<br>Reward: Boost snowflake gain by your total trees, and +50 stocking space. Currently: " + formatWhole(layers.st.siblingReward()) + "x"
             },
         },
         1: {
@@ -3032,9 +3083,13 @@ addLayer("li", {
         mult = new Decimal(1)
         return mult
     },
+    autoPrestige() {
+        return hasUpgrade('li',17)
+    },
     gainExp() { // Calculate the exponent on main currency from bonuses
         return new Decimal(1)
     },
+    resetsNothing() { return hasUpgrade('li',37)},
     doReset(resettingLayer) {
         if (layers[resettingLayer].row > this.row) {
             let keep = []
@@ -3055,8 +3110,12 @@ addLayer("li", {
         player.li.redLight = player.li.redLight.add(layers.li.bulbGain(LIGHT_COLOUR.RED).times(diff))
         player.li.greenLight = player.li.greenLight.add(layers.li.bulbGain(LIGHT_COLOUR.GREEN).times(diff))
         player.li.blueLight = player.li.blueLight.add(layers.li.bulbGain(LIGHT_COLOUR.BLUE).times(diff))
+        player.li.yellowLight = player.li.yellowLight.add(layers.li.bulbGain(LIGHT_COLOUR.YELLOW).times(diff))
+        player.li.cyanLight = player.li.cyanLight.add(layers.li.bulbGain(LIGHT_COLOUR.CYAN).times(diff))
+        player.li.magentaLight = player.li.magentaLight.add(layers.li.bulbGain(LIGHT_COLOUR.MAGENTA).times(diff))
     },
     redEffect() {
+        if(hasUpgrade('w',12)) return player.li.redLight.add(1).log(2).pow(2).add(1)
         return player.li.redLight.add(1).log(3).pow(1.5).add(1)
     },
     greenEffect() {
@@ -3064,7 +3123,9 @@ addLayer("li", {
     },
     blueEffect() {
         let x = player.li.blueLight.add(1).log(10)
-        return new Decimal(0.1).times(x.div(x.add(50)))
+        let delay = 50
+        if (hasUpgrade('w',43)) delay = 25
+        return new Decimal(0.1).times(x.div(x.add(delay)))
     },
     cyanEffect() {
 
@@ -3082,18 +3143,54 @@ addLayer("li", {
             gain = gain.add(1)
             if (hasUpgrade('l',34)) gain = gain.times(upgradeEffect('l',34))
             if (hasUpgrade('li',23)) gain = gain.times(upgradeEffect('li',23))
+
+            mag = Decimal.max(1,player.li.magentaLight.sqrt())
+            gain = gain.times(mag)
+
+            yel = Decimal.max(1,player.li.yellowLight.sqrt())
+            gain = gain.times(yel)
         }
 
         if (colour == LIGHT_COLOUR.GREEN && player.li.bulbs.includes(LIGHT_COLOUR.GREEN)) {
             gain = gain.add(1)
             if (hasUpgrade('l',34)) gain = gain.times(upgradeEffect('l',34))
             if (hasUpgrade('li',23)) gain = gain.times(upgradeEffect('li',23))
+
+            yel = Decimal.max(1,player.li.yellowLight.sqrt())
+            gain = gain.times(yel)
+
+            cya = Decimal.max(1,player.li.cyanLight.sqrt())
+            gain = gain.times(cya)
         }
 
         if (colour == LIGHT_COLOUR.BLUE && player.li.bulbs.includes(LIGHT_COLOUR.BLUE)) {
             gain = gain.add(1)
             if (hasUpgrade('l',34)) gain = gain.times(upgradeEffect('l',34))
             if (hasUpgrade('li',23)) gain = gain.times(upgradeEffect('li',23))
+
+            mag = Decimal.max(1,player.li.magentaLight.sqrt())
+            gain = gain.times(mag)
+
+            cya = Decimal.max(1,player.li.cyanLight.sqrt())
+            gain = gain.times(cya)
+        }
+
+        if (colour == LIGHT_COLOUR.YELLOW && player.li.bulbs.includes(LIGHT_COLOUR.YELLOW)) {
+            gain = gain.add(1)
+            if (hasUpgrade('w',61)) gain = gain.times(3)
+            if(hasUpgrade('w',31)) gain = gain.times(upgradeEffect('w',31))
+            
+        }
+
+        if (colour == LIGHT_COLOUR.CYAN && player.li.bulbs.includes(LIGHT_COLOUR.CYAN)) {
+            gain = gain.add(1)
+            if(hasUpgrade('li',37)) gain = gain.times(upgradeEffect('li',37))
+        }
+
+        if (colour == LIGHT_COLOUR.MAGENTA && player.li.bulbs.includes(LIGHT_COLOUR.MAGENTA)) {
+            gain = gain.add(1)
+            if (hasUpgrade('w',61)) gain = gain.times(3)
+            if(hasUpgrade('w',34)) gain = gain.times(upgradeEffect('w',34))
         }
 
         switch (colour) {
@@ -3101,9 +3198,9 @@ addLayer("li", {
             case LIGHT_COLOUR.RED: return gain
             case LIGHT_COLOUR.GREEN: return gain
             case LIGHT_COLOUR.BLUE: return gain
-            case LIGHT_COLOUR.YELLOW: return new Decimal(0)
-            case LIGHT_COLOUR.CYAN: return new Decimal(0)
-            case LIGHT_COLOUR.MAGENTA: return new Decimal(0)
+            case LIGHT_COLOUR.YELLOW: return gain
+            case LIGHT_COLOUR.CYAN: return gain
+            case LIGHT_COLOUR.MAGENTA: return gain
         }
         return new Decimal(0)
     },
@@ -3112,9 +3209,9 @@ addLayer("li", {
         let redUnlocked = hasUpgrade('li',11)
         let greenUnlocked = hasUpgrade('li',21)
         let blueUnlocked = hasUpgrade('li',31)
-        let yellowUnlocked = false
-        let cyanUnlocked = false
-        let magentaUnlocked = false
+        let yellowUnlocked = hasUpgrade('w',21)
+        let cyanUnlocked = hasUpgrade('w',71)
+        let magentaUnlocked = hasUpgrade('w',22)
 
         // the cycle order, each paired with its unlock flag
         let order = [
@@ -3188,29 +3285,33 @@ addLayer("li", {
                     </div>
                 ` : ''}
 
-                ${false ? `
+                ${hasUpgrade('w',21) ? `
                     <div>
                         <div style="color: white;">Yellow Light</div>
                         <div style="color: ${LIGHT_COLOUR_HEX[LIGHT_COLOUR.YELLOW]}; font-size: 20px;">
                             ${format(player.li.yellowLight)}
                         </div>
-                        <div>x${format(layers.li.yellowEffect())} bonus</div>
+                        <div>x${format(player.li.yellowLight.sqrt())} red and green light</div>
                     </div>
+                ` : ''}
 
+                ${hasUpgrade('w',71) ? `
                     <div>
                         <div style="color: white;">Cyan Light</div>
                         <div style="color: ${LIGHT_COLOUR_HEX[LIGHT_COLOUR.CYAN]}; font-size: 20px;">
                             ${format(player.li.cyanLight)}
                         </div>
-                        <div>x${format(layers.li.cyanEffect())} bonus</div>
+                        <div>x${format(player.li.cyanLight.sqrt())} green and blue light</div>
                     </div>
+                ` : ''}
 
+                ${hasUpgrade('w',22) ? `
                     <div>
                         <div style="color: white;">Magenta Light</div>
                         <div style="color: ${LIGHT_COLOUR_HEX[LIGHT_COLOUR.MAGENTA]}; font-size: 20px;">
                             ${format(player.li.magentaLight)}
                         </div>
-                        <div>x${format(layers.li.magentaEffect())} bonus</div>
+                        <div>x${format(player.li.magentaLight.sqrt())} red and blue light</div>
                     </div>
                 ` : ''}
             </div>
@@ -3393,9 +3494,9 @@ addLayer("li", {
                 }
             },
             unlocked() {
-                return false
+                return hasUpgrade('w',71)
             },
-            branches: [this.id - 1],
+            branches: [13],
         },
         15: {
             title() { 
@@ -3431,9 +3532,9 @@ addLayer("li", {
                 }
             },
             unlocked() {
-                return false
+                return hasUpgrade('w',71)
             },
-            branches: [this.id - 1],
+            branches: [14],
         },
         16: {
             title() { 
@@ -3469,9 +3570,9 @@ addLayer("li", {
                 }
             },
             unlocked() {
-                return false
+                return hasUpgrade('w',71)
             },
-            branches: [this.id - 1],
+            branches: [15],
         },
     },
     upgrades: {
@@ -3577,7 +3678,7 @@ addLayer("li", {
             effect() {
                 return player.li.whiteLight.add(1).log(10)
             },
-            effectDisplay() { return "+" + format(upgradeEffect(this.layer, this.id)) },
+            effectDisplay() { return format(upgradeEffect(this.layer, this.id)) + "x" },
             cost() {
                 return new Decimal(100)
             },
@@ -3650,6 +3751,761 @@ addLayer("li", {
             currencyLocation() { return player.li },
             unlocked() {
                 return hasUpgrade('li',31)
+            },
+        },
+        15: {
+            title: "Festive glow.",
+            description: "Red light boosts Christmas magic gain.",
+            effect() {
+                return player.li.redLight.add(1)
+            },
+            effectDisplay() { return format(upgradeEffect(this.layer, this.id)) + "x"},
+            cost() {
+                return new Decimal(25)
+            },
+            currencyDisplayName: "yellow light",
+            currencyInternalName: "yellowLight",
+            currencyLocation() { return player.li },
+            unlocked() {
+                return hasUpgrade('w',21)
+            },
+        },
+        25: {
+            title: "Crackle and pop.",
+            description: "Yellow light boosts spark gain.",
+            cost() {
+                return new Decimal(50)
+            },
+            effect() {
+                return player.li.yellowLight.add(1)
+            },
+            effectDisplay() { return format(upgradeEffect(this.layer, this.id)) + "x" },
+            currencyDisplayName: "yellow light",
+            currencyInternalName: "yellowLight",
+            currencyLocation() { return player.li },
+            unlocked() {
+                return hasUpgrade('w',21)
+            },
+        },
+        35: {
+            title: "Online delivery.",
+            description: "Automatically gain ornament boxes.",
+            cost() {
+                return new Decimal(5000)
+            },
+            currencyDisplayName: "yellow light",
+            currencyInternalName: "yellowLight",
+            currencyLocation() { return player.li },
+            unlocked() {
+                return hasUpgrade('w',21)
+            },
+        },
+        16: {
+            title: "Icy magic.",
+            description: "Blue light multiplies snowflake gain.",
+            cost() {
+                return new Decimal(25)
+            },
+            effect() {
+                return player.li.blueLight.add(1)
+            },
+            effectDisplay() { return format(upgradeEffect(this.layer, this.id)) + "x" },
+            currencyDisplayName: "magenta light",
+            currencyInternalName: "magentaLight",
+            currencyLocation() { return player.li },
+            unlocked() {
+                return hasUpgrade('w',22)
+            },
+        },
+        26: {
+            title: "My partner's favourite lights.",
+            description: "Magenta light multiplies the sapling effect.",
+            cost() {
+                return new Decimal(125)
+            },
+            effect() {
+                return player.li.magentaLight.add(1)
+            },
+            effectDisplay() { return format(upgradeEffect(this.layer, this.id)) + "x" },
+            currencyDisplayName: "magenta light",
+            currencyInternalName: "magentaLight",
+            currencyLocation() { return player.li },
+            unlocked() {
+                return hasUpgrade('w',22)
+            },
+        },
+        36: {
+            title: "Christmas Wishlist App.",
+            description: "Automatically gain stockings.",
+            cost() {
+                return new Decimal(2500)
+            },
+            currencyDisplayName: "magenta light",
+            currencyInternalName: "magentaLight",
+            currencyLocation() { return player.li },
+            unlocked() {
+                return hasUpgrade('w',22)
+            },
+        },
+        17: {
+            title: "All lit up.",
+            description: "Green light boosts cash gain, and automatically reset for light strings.",
+            cost() {
+                return new Decimal(10)
+            },
+            effect() {
+                return player.li.greenLight.add(1)
+            },
+            effectDisplay() { return format(upgradeEffect(this.layer, this.id)) + "x" },
+            currencyDisplayName: "cyan light",
+            currencyInternalName: "cyanLight",
+            currencyLocation() { return player.li },
+            unlocked() {
+                return hasUpgrade('w',71)
+            },
+        },
+        27: {
+            title: "Nearly ready.",
+            description: "Cyan light boosts Christmas cheer, and gain 10% of wreath gain per second.",
+            cost() {
+                return new Decimal(25)
+            },
+            effect() {
+                return player.li.cyanLight.add(1)
+            },
+            effectDisplay() { return format(upgradeEffect(this.layer, this.id)) + "x" },
+            currencyDisplayName: "cyan light",
+            currencyInternalName: "cyanLight",
+            currencyLocation() { return player.li },
+            unlocked() {
+                return hasUpgrade('w',71)
+            },
+        },
+        37: {
+            title: "Decorating complete.",
+            description: "Boost cyan light based on wreaths, and Christmas decorations reset nothing..",
+            effect() {
+                return player.w.points.add(1).log(2).add(1)
+            },
+            effectDisplay() { return format(upgradeEffect(this.layer, this.id)) + "x" },
+            cost() {
+                return new Decimal(50)
+            },
+            currencyDisplayName: "cyan light",
+            currencyInternalName: "cyanLight",
+            currencyLocation() { return player.li },
+            unlocked() {
+                return hasUpgrade('w',71)
+            },
+        },
+    }
+})
+
+addLayer("w", {
+    name: "wreaths", // This is optional, only used in a few places, If absent it just uses the layer id.
+    symbol: "W", // This appears on the layer's node. Default is the id with the first letter capitalized
+    position: 3, // Horizontal position within a row. By default it uses the layer id and sorts in alphabetical order
+    startData() { return {
+        unlocked: false,
+		points: new Decimal(0),
+        doorHangersSpent: new Decimal(0),
+        costWreath: [1,5,100,1000],
+        costYellow: [50,150,2500,12500],
+        costMagenta:[50,100,10000,30000],
+    }},
+    color: "#11530b",
+    branches: [['l']],
+    requires: new Decimal("1e3350"), // Can be a function that takes requirement increases into account
+	roundUpCost: true,
+    resource: "wreaths", // Name of prestige currency
+    baseResource: "Christmas cheer", // Name of resource prestige is based on
+    baseAmount() {return player.points}, // Get the current amount of baseResource
+    type: "normal", // normal: cost to gain currency depends on amount gained. static: cost depends on how much you already have
+    base: 1e750,
+    exponent: 0.001, // Prestige currency exponent
+    resetsNothing() { return hasUpgrade('li',37)},
+    gainMult() { // Calculate the multiplier for main currency from bonuses
+        mult = new Decimal(1)
+        return mult
+    },
+    gainExp() { // Calculate the exponent on main currency from bonuses
+        return new Decimal(1)
+    },
+    doorHangers() {
+        dh = new Decimal(0)
+        if (getBuyableAmount('y',41).gte(1)) dh = dh.add(1)
+        if (hasUpgrade('l',35)) dh = dh.add(1)
+            
+        dh = dh.add(getBuyableAmount('w',11)).add(getBuyableAmount('w',12)).add(getBuyableAmount('w',13))
+
+        return dh
+    },
+    canSpendDoorHangers() {
+        return layers.w.doorHangers().sub(player.w.doorHangersSpent).gte(1)
+    },
+    passiveGeneration() { 
+        return hasUpgrade('li',27) ? 0.1 : 0 
+    },
+    row: 3, // Row the layer is in on the tree (0 is the first row)
+    hotkeys: [
+        {key: "w", description: "W: Reset for wreaths", onPress(){if (canReset(this.layer)) doReset(this.layer)}},
+    ],
+    tabFormat: [
+        ["infobox","lore"],
+        "main-display",
+        "blank",
+        "prestige-button",
+        "blank",
+        ["display-text", function() { return "You need door hangers to hang wreaths on the doors in you home." }],
+        ["display-text", function() { return "You can only choose one of the Upstairs or Donstairs to hang wreaths in first." }],
+        ["display-text", function() { return "Both will be decorated before the end of the day." }],
+        ["display-text", function() { return "Decorating the boiler room door requires all other doors to be decorated." }],
+        "buyables",
+        "blank",
+        ["display-text", function() { return 'You have ' + formatWhole(layers.w.doorHangers().sub(player.w.doorHangersSpent)) + " door hangers to hang wreaths with." }],
+        "blank",
+        "upgrades",
+    ],
+    infoboxes: {
+        lore: {
+            title: "A Welcoming Sight On Every Door",
+            body() {
+                return "You're really getting into the Christmas spirit now! Your home is almost fully decorated, and there's only one thing left to do. Hang up wreaths on all the doors in the house. It's an old family tradition, and you're not about to stop now. Unfortunately, you only have one wreath in the house, from last year's Christmas when you moved into this new house. Time to get some more!";
+            },
+        },
+    },
+    layerShown(){return player.li.unlocked},
+    upgrades: {
+        11: {
+            title: "Front Door",
+            cost: new Decimal(0),
+            fullDisplay() {
+                return "<b>Front Door</b><br><br>Automatically buy ornaments (icicle -> orb -> pinecone)."
+            },
+            style() {
+                let owned = hasUpgrade(this.layer, this.id)
+                let can = canAffordUpgrade(this.layer, this.id)
+                return {
+                    width: "100px", height: "170px", fontSize: "11px", margin: "6px",
+                    borderRadius: "50px 50px 4px 4px",
+                    border: "4px solid " + (owned ? "#f5d76e" : "#5c3a21"),
+                    backgroundColor: owned ? "#8b5a2b" : (can ? "#6b4423" : "#3a2616"),
+                    margin: "20px",
+
+                    backgroundImage: owned ? "url('images/christmas-wreath-and-bell.svg')" : "",
+                    backgroundSize: owned ? "65% 65%" : "",
+                    backgroundPosition: owned ? "center" : "",
+                    backgroundRepeat: owned ? "no-repeat" : "",
+                }
+            },
+            canAfford() {
+                return layers.w.canSpendDoorHangers()
+            },
+            onPurchase() { 
+                player.w.doorHangersSpent = player.w.doorHangersSpent.add(1) 
+            },
+        },
+        12: {
+            title: "Mudroom Door",
+            cost: new Decimal(0),
+            branches: [[11]],
+            fullDisplay() {
+                return "<b>Mudroom Door</b><br><br>Improve the red light formula for boosting white light gain."
+            },
+            style() {
+                let owned = hasUpgrade(this.layer, this.id)
+                let can = canAffordUpgrade(this.layer, this.id)
+                return {
+                    width: "100px", height: "170px", fontSize: "11px", margin: "6px",
+                    borderRadius: "50px 50px 4px 4px",
+                    border: "4px solid " + (owned ? "#f5d76e" : "#5c3a21"),
+                    backgroundColor: owned ? "#8b5a2b" : (can ? "#6b4423" : "#3a2616"),
+                    margin: "20px",
+
+                    backgroundImage: owned ? "url('images/christmas-wreath-and-bell.svg')" : "",
+                    backgroundSize: owned ? "65% 65%" : "",
+                    backgroundPosition: owned ? "center" : "",
+                    backgroundRepeat: owned ? "no-repeat" : "",
+                }
+            },
+            canAfford() {
+                return layers.w.canSpendDoorHangers() && hasUpgrade(this.layer, 11)
+            },
+            onPurchase() { 
+                player.w.doorHangersSpent = player.w.doorHangersSpent.add(1) 
+            },
+        },
+        21: {
+            title: "Downstairs Door",
+            cost: new Decimal(0),
+            branches: [[12]],
+            fullDisplay() {
+                return "<b>Downstairs Door</b><br><br>Unlock Yellow Light, which boosts red and green light gain.<br><br>"
+            },
+            style() {
+                let owned = hasUpgrade(this.layer, this.id)
+                let can = canAffordUpgrade(this.layer, this.id)
+                return {
+                    width: "100px", height: "170px", fontSize: "11px", margin: "6px",
+                    borderRadius: "50px 50px 4px 4px",
+                    border: "4px solid " + (owned ? "#f5d76e" : "#5c3a21"),
+                    backgroundColor: owned ? "#8b5a2b" : (can ? "#6b4423" : "#3a2616"),
+                    margin: "20px",
+
+                    backgroundImage: owned ? "url('images/christmas-wreath-and-bell.svg')" : "",
+                    backgroundSize: owned ? "65% 65%" : "",
+                    backgroundPosition: owned ? "center" : "",
+                    backgroundRepeat: owned ? "no-repeat" : "",
+                }
+            },
+            canAfford() {
+                return layers.w.canSpendDoorHangers() && hasUpgrade(this.layer, 12) && (hasUpgrade(this.layer, 61) || !hasUpgrade(this.layer, 22))
+            },
+            onPurchase() { 
+                player.w.doorHangersSpent = player.w.doorHangersSpent.add(1) 
+            },
+        },
+        22: {
+            title: "Upstairs Door",
+            cost: new Decimal(0),
+            branches: [[12]],
+            fullDisplay() {
+                return "<b>Upstairs Door</b><br><br>Unlock Magenta Light, which boosts red and blue light gain.<br><br>"
+            },
+            style() {
+                let owned = hasUpgrade(this.layer, this.id)
+                let can = canAffordUpgrade(this.layer, this.id)
+                return {
+                    width: "100px", height: "170px", fontSize: "11px", margin: "6px",
+                    borderRadius: "50px 50px 4px 4px",
+                    border: "4px solid " + (owned ? "#f5d76e" : "#5c3a21"),
+                    backgroundColor: owned ? "#8b5a2b" : (can ? "#6b4423" : "#3a2616"),
+                    margin: "20px",
+
+                    backgroundImage: owned ? "url('images/christmas-wreath-and-bell.svg')" : "",
+                    backgroundSize: owned ? "65% 65%" : "",
+                    backgroundPosition: owned ? "center" : "",
+                    backgroundRepeat: owned ? "no-repeat" : "",
+                }
+            },
+            canAfford() {
+                return layers.w.canSpendDoorHangers() && hasUpgrade(this.layer, 12) && (hasUpgrade(this.layer, 61) || !hasUpgrade(this.layer, 21))
+            },
+            onPurchase() { 
+                player.w.doorHangersSpent = player.w.doorHangersSpent.add(1) 
+            },
+        },
+        31: {
+            title: "Living Room Door",
+            cost: new Decimal(0),
+            branches: [[32]],
+            fullDisplay() {
+                return "<b>Living Room Door</b><br><br>Multiply yellow light gain based on total ornaments.<br><br>Currently: " + formatWhole(upgradeEffect(this.layer, this.id)) +"x"
+            },
+            effect() {
+                return tmp.o.effect.add(1)
+            },
+            style() {
+                let owned = hasUpgrade(this.layer, this.id)
+                let can = canAffordUpgrade(this.layer, this.id)
+                return {
+                    width: "100px", height: "170px", fontSize: "11px", margin: "6px",
+                    borderRadius: "50px 50px 4px 4px",
+                    border: "4px solid " + (owned ? "#f5d76e" : "#5c3a21"),
+                    backgroundColor: owned ? "#8b5a2b" : (can ? "#6b4423" : "#3a2616"),
+                    margin: "20px",
+
+                    backgroundImage: owned ? "url('images/christmas-wreath-and-bell.svg')" : "",
+                    backgroundSize: owned ? "65% 65%" : "",
+                    backgroundPosition: owned ? "center" : "",
+                    backgroundRepeat: owned ? "no-repeat" : "",
+                }
+            },
+            canAfford() {
+                return layers.w.canSpendDoorHangers() && hasUpgrade(this.layer, 32)
+            },
+            onPurchase() { 
+                player.w.doorHangersSpent = player.w.doorHangersSpent.add(1) 
+            },
+        },
+        32: {
+            title: "Dining Room Door",
+            cost: new Decimal(0),
+            branches: [[21]],
+            fullDisplay() {
+                return "<b>Dining Room Door</b><br><br>Raise christmas cheer gain by ^1.005."
+            },
+            style() {
+                let owned = hasUpgrade(this.layer, this.id)
+                let can = canAffordUpgrade(this.layer, this.id)
+                return {
+                    width: "100px", height: "170px", fontSize: "11px", margin: "6px",
+                    borderRadius: "50px 50px 4px 4px",
+                    border: "4px solid " + (owned ? "#f5d76e" : "#5c3a21"),
+                    backgroundColor: owned ? "#8b5a2b" : (can ? "#6b4423" : "#3a2616"),
+                    margin: "20px",
+
+                    backgroundImage: owned ? "url('images/christmas-wreath-and-bell.svg')" : "",
+                    backgroundSize: owned ? "65% 65%" : "",
+                    backgroundPosition: owned ? "center" : "",
+                    backgroundRepeat: owned ? "no-repeat" : "",
+                }
+            },
+            canAfford() {
+                return layers.w.canSpendDoorHangers() && hasUpgrade(this.layer, 21)
+            },
+            onPurchase() { 
+                player.w.doorHangersSpent = player.w.doorHangersSpent.add(1) 
+            },
+        },
+        33: {
+            title: "Bathroom Door",
+            cost: new Decimal(0),
+            branches: [[22]],
+            fullDisplay() {
+                return "<b>Bathroom Door</b><br><br>Raise Christmas cheer based on the blue light boost.<br><br>Currently: ^" + format(upgradeEffect(this.layer, this.id), precision = 3)
+            },
+            effect() {
+                return layers.li.blueEffect().div(10).add(1)
+            },
+            style() {
+                let owned = hasUpgrade(this.layer, this.id)
+                let can = canAffordUpgrade(this.layer, this.id)
+                return {
+                    width: "100px", height: "170px", fontSize: "11px", margin: "6px",
+                    borderRadius: "50px 50px 4px 4px",
+                    border: "4px solid " + (owned ? "#f5d76e" : "#5c3a21"),
+                    backgroundColor: owned ? "#8b5a2b" : (can ? "#6b4423" : "#3a2616"),
+                    margin: "20px",
+
+                    backgroundImage: owned ? "url('images/christmas-wreath-and-bell.svg')" : "",
+                    backgroundSize: owned ? "65% 65%" : "",
+                    backgroundPosition: owned ? "center" : "",
+                    backgroundRepeat: owned ? "no-repeat" : "",
+                }
+            },
+            canAfford() {
+                return layers.w.canSpendDoorHangers() && hasUpgrade(this.layer, 22)
+            },
+            onPurchase() { 
+                player.w.doorHangersSpent = player.w.doorHangersSpent.add(1) 
+            },
+        },
+        34: {
+            title: "Guest Room Door",
+            cost: new Decimal(0),
+            branches: [[33]],
+            fullDisplay() {
+                return "<b>Guest Room Door</b><br><br>Magenta light is multiplied by the cash exponent.<br><br>Currently: " + format(upgradeEffect(this.layer, this.id)) +"x"
+            },
+            effect() {
+                return player.c.points.add(1).log(10).add(1)
+            },
+            style() {
+                let owned = hasUpgrade(this.layer, this.id)
+                let can = canAffordUpgrade(this.layer, this.id)
+                return {
+                    width: "100px", height: "170px", fontSize: "11px", margin: "6px",
+                    borderRadius: "50px 50px 4px 4px",
+                    border: "4px solid " + (owned ? "#f5d76e" : "#5c3a21"),
+                    backgroundColor: owned ? "#8b5a2b" : (can ? "#6b4423" : "#3a2616"),
+                    margin: "20px",
+
+                    backgroundImage: owned ? "url('images/christmas-wreath-and-bell.svg')" : "",
+                    backgroundSize: owned ? "65% 65%" : "",
+                    backgroundPosition: owned ? "center" : "",
+                    backgroundRepeat: owned ? "no-repeat" : "",
+                }
+            },
+            canAfford() {
+                return layers.w.canSpendDoorHangers() && hasUpgrade(this.layer, 33)
+            },
+            onPurchase() { 
+                player.w.doorHangersSpent = player.w.doorHangersSpent.add(1) 
+            },
+        },
+        41: {
+            title: "Powder Room Door",
+            cost: new Decimal(0),
+            branches: [[31]],
+            fullDisplay() {
+                return "<b>Powder Room Door</b><br><br>Square the effect of 'Pine needle ornaments'."
+            },
+            style() {
+                let owned = hasUpgrade(this.layer, this.id)
+                let can = canAffordUpgrade(this.layer, this.id)
+                return {
+                    width: "100px", height: "170px", fontSize: "11px", margin: "6px",
+                    borderRadius: "50px 50px 4px 4px",
+                    border: "4px solid " + (owned ? "#f5d76e" : "#5c3a21"),
+                    backgroundColor: owned ? "#8b5a2b" : (can ? "#6b4423" : "#3a2616"),
+                    margin: "20px",
+
+                    backgroundImage: owned ? "url('images/christmas-wreath-and-bell.svg')" : "",
+                    backgroundSize: owned ? "65% 65%" : "",
+                    backgroundPosition: owned ? "center" : "",
+                    backgroundRepeat: owned ? "no-repeat" : "",
+                }
+            },
+            canAfford() {
+                return layers.w.canSpendDoorHangers() && hasUpgrade(this.layer, 31)
+            },
+            onPurchase() { 
+                player.w.doorHangersSpent = player.w.doorHangersSpent.add(1) 
+            },
+        },
+        42: {
+            title: "Back Deck Door",
+            cost: new Decimal(0),
+            fullDisplay() {
+                return "<b>Back Deck Door</b><br><br>[placeholder effect]<br><br>Requires 1 door hanger"
+            },
+            style() {
+                let owned = hasUpgrade(this.layer, this.id)
+                let can = canAffordUpgrade(this.layer, this.id)
+                return {
+                    width: "100px", height: "170px", fontSize: "11px", margin: "6px",
+                    borderRadius: "50px 50px 4px 4px",
+                    border: "4px solid " + (owned ? "#f5d76e" : "#5c3a21"),
+                    backgroundColor: owned ? "#8b5a2b" : (can ? "#6b4423" : "#3a2616"),
+                    margin: "20px",
+
+                    backgroundImage: owned ? "url('images/christmas-wreath-and-bell.svg')" : "",
+                    backgroundSize: owned ? "65% 65%" : "",
+                    backgroundPosition: owned ? "center" : "",
+                    backgroundRepeat: owned ? "no-repeat" : "",
+                    visibility: "hidden", pointerEvents: "none"
+                }
+            },
+            canAfford() {
+                return false
+            },
+            onPurchase() { 
+                player.w.doorHangersSpent = player.w.doorHangersSpent.add(1) 
+            },
+        },
+        43: {
+            title: "Master Bedroom Door",
+            cost: new Decimal(0),
+            branches: [[34]],
+            fullDisplay() {
+                return "<b>Master Bedroom Door</b><br><br>The blue light boost scales faster."
+            },
+            style() {
+                let owned = hasUpgrade(this.layer, this.id)
+                let can = canAffordUpgrade(this.layer, this.id)
+                return {
+                    width: "100px", height: "170px", fontSize: "11px", margin: "6px",
+                    borderRadius: "50px 50px 4px 4px",
+                    border: "4px solid " + (owned ? "#f5d76e" : "#5c3a21"),
+                    backgroundColor: owned ? "#8b5a2b" : (can ? "#6b4423" : "#3a2616"),
+                    margin: "20px",
+
+                    backgroundImage: owned ? "url('images/christmas-wreath-and-bell.svg')" : "",
+                    backgroundSize: owned ? "65% 65%" : "",
+                    backgroundPosition: owned ? "center" : "",
+                    backgroundRepeat: owned ? "no-repeat" : "",
+                }
+            },
+            canAfford() {
+                return layers.w.canSpendDoorHangers() && hasUpgrade(this.layer, 34)
+            },
+            onPurchase() { 
+                player.w.doorHangersSpent = player.w.doorHangersSpent.add(1) 
+            },
+        },
+        51: {
+            title: "Kitchen Door",
+            cost: new Decimal(0),
+            branches: [[41]],
+            fullDisplay() {
+                return "<b>Kitchen Door</b><br><br>Cube the effect of 'Buy saplings from the nursery'.<br><br>"
+            },
+            style() {
+                let owned = hasUpgrade(this.layer, this.id)
+                let can = canAffordUpgrade(this.layer, this.id)
+                return {
+                    width: "100px", height: "170px", fontSize: "11px", margin: "6px",
+                    borderRadius: "50px 50px 4px 4px",
+                    border: "4px solid " + (owned ? "#f5d76e" : "#5c3a21"),
+                    backgroundColor: owned ? "#8b5a2b" : (can ? "#6b4423" : "#3a2616"),
+                    margin: "20px",
+
+                    backgroundImage: owned ? "url('images/christmas-wreath-and-bell.svg')" : "",
+                    backgroundSize: owned ? "65% 65%" : "",
+                    backgroundPosition: owned ? "center" : "",
+                    backgroundRepeat: owned ? "no-repeat" : "",
+                }
+            },
+            canAfford() {
+                return layers.w.canSpendDoorHangers() && hasUpgrade(this.layer, 41)
+            },
+            onPurchase() { 
+                player.w.doorHangersSpent = player.w.doorHangersSpent.add(1) 
+            },
+        },
+        52: {
+            title: "Office Door",
+            cost: new Decimal(0),
+            branches: [[43]],
+            fullDisplay() {
+                return "<b>Office Door</b><br><br>xxx the effect of 'Build snow fences'.<br><br>Requires 1 door hanger"
+            },
+            style() {
+                let owned = hasUpgrade(this.layer, this.id)
+                let can = canAffordUpgrade(this.layer, this.id)
+                return {
+                    width: "100px", height: "170px", fontSize: "11px", margin: "6px",
+                    borderRadius: "50px 50px 4px 4px",
+                    border: "4px solid " + (owned ? "#f5d76e" : "#5c3a21"),
+                    backgroundColor: owned ? "#8b5a2b" : (can ? "#6b4423" : "#3a2616"),
+                    margin: "20px",
+
+                    backgroundImage: owned ? "url('images/christmas-wreath-and-bell.svg')" : "",
+                    backgroundSize: owned ? "65% 65%" : "",
+                    backgroundPosition: owned ? "center" : "",
+                    backgroundRepeat: owned ? "no-repeat" : "",
+                }
+            },
+            canAfford() {
+                return layers.w.canSpendDoorHangers() && hasUpgrade(this.layer, 43)
+            },
+            onPurchase() { 
+                player.w.doorHangersSpent = player.w.doorHangersSpent.add(1) 
+            },
+        },
+        61: {
+            title: "Basement Door",
+            cost: new Decimal(0),
+            branches: [[51],[52]],
+            fullDisplay() {
+                return "<b>Basement Door</b><br><br>Unlock the other floor of the house, and boost yellow and magenta light gain.<br><br>Currently: 3x"
+            },
+            style() {
+                let owned = hasUpgrade(this.layer, this.id)
+                let can = canAffordUpgrade(this.layer, this.id)
+                return {
+                    width: "100px", height: "170px", fontSize: "11px", margin: "6px",
+                    borderRadius: "50px 50px 4px 4px",
+                    border: "4px solid " + (owned ? "#f5d76e" : "#5c3a21"),
+                    backgroundColor: owned ? "#8b5a2b" : (can ? "#6b4423" : "#3a2616"),
+                    margin: "20px",
+
+                    backgroundImage: owned ? "url('images/christmas-wreath-and-bell.svg')" : "",
+                    backgroundSize: owned ? "65% 65%" : "",
+                    backgroundPosition: owned ? "center" : "",
+                    backgroundRepeat: owned ? "no-repeat" : "",
+                }
+            },
+            canAfford() {
+                return layers.w.canSpendDoorHangers() && (hasUpgrade(this.layer, 51) || hasUpgrade('w',52))
+            },
+            onPurchase() { 
+                player.w.doorHangersSpent = player.w.doorHangersSpent.add(1) 
+            },
+        },
+        71: {
+            title: "Boiler Room Door",
+            cost: new Decimal(0),
+            branches: [[61]],
+            fullDisplay() {
+                return "<b>Boiler Room Door</b><br><br>Unlocks cyan light, which boosts green and blue light. Unlock 3 more bulbs."
+            },
+            style() {
+                let owned = hasUpgrade(this.layer, this.id)
+                let can = canAffordUpgrade(this.layer, this.id)
+                return {
+                    width: "100px", height: "170px", fontSize: "11px", margin: "6px",
+                    borderRadius: "50px 50px 4px 4px",
+                    border: "4px solid " + (owned ? "#f5d76e" : "#5c3a21"),
+                    backgroundColor: owned ? "#8b5a2b" : (can ? "#6b4423" : "#3a2616"),
+                    margin: "20px",
+
+                    backgroundImage: owned ? "url('images/christmas-wreath-and-bell.svg')" : "",
+                    backgroundSize: owned ? "65% 65%" : "",
+                    backgroundPosition: owned ? "center" : "",
+                    backgroundRepeat: owned ? "no-repeat" : "",
+                }
+            },
+            canAfford() {
+                return layers.w.canSpendDoorHangers() && (hasUpgrade(this.layer, 51) && hasUpgrade('w',52))
+            },
+            onPurchase() { 
+                player.w.doorHangersSpent = player.w.doorHangersSpent.add(1) 
+            },
+        },
+    },
+    buyables: {
+        11: {
+            title: "Exchangesome  wreaths for a door hanger",
+            cost(x) { return new Decimal(player.w.costWreath[Math.min(x.toNumber(), 3)]) },
+            display() {
+                let bought = getBuyableAmount('w', 11)
+                if (bought.gte(4)) return "\nSold out.\n\n4/4 bought"
+                return "\nCosts " + formatWhole(tmp.w.buyables[11].cost) + " wreaths.\n\n" + formatWhole(bought) + "/4 bought"
+            },
+            canAfford() {
+                return getBuyableAmount('w', 11).lt(4) && player.w.points.gte(tmp.w.buyables[11].cost)
+            },
+            buy() {
+                player.w.points = player.w.points.sub(tmp.w.buyables[11].cost)
+                setBuyableAmount('w', 11, getBuyableAmount('w', 11).add(1))
+            },
+            style() {
+                return {
+                    width: "180px",
+                    height: "120px",
+                    fontSize: "10px",
+                    margin: "10px",
+                }
+            },
+        },
+        12: {
+            title: "Exchange yellow light for a door hanger",
+            cost(x) { return new Decimal(player.w.costYellow[Math.min(x.toNumber(), 3)]) },
+            display() {
+                let bought = getBuyableAmount('w', 12)
+                if (bought.gte(4)) return "\nSold out.\n\n4/4 bought"
+                return "\nCosts " + formatWhole(tmp.w.buyables[12].cost) + " yellow light.\n\n" + formatWhole(bought) + "/4 bought"
+            },
+            canAfford() {
+                return getBuyableAmount('w', 12).lt(4) && player.li.yellowLight.gte(tmp.w.buyables[12].cost)
+            },
+            buy() {
+                player.li.yellowLight = player.li.yellowLight.sub(tmp.w.buyables[12].cost)
+                setBuyableAmount('w', 12, getBuyableAmount('w', 12).add(1))
+            },
+            style() {
+                return {
+                    width: "180px",
+                    height: "120px",
+                    fontSize: "10px",
+                    margin: "10px",
+                }
+            },
+        },
+        13: {
+            title: "Exchange magenta light for a door hanger",
+            cost(x) { return new Decimal(player.w.costMagenta[Math.min(x.toNumber(), 3)]) },
+            display() {
+                let bought = getBuyableAmount('w', 13)
+                if (bought.gte(4)) return "\nSold out.\n\n4/4 bought"
+                return "\nCosts " + formatWhole(tmp.w.buyables[13].cost) + " magenta light.\n\n" + formatWhole(bought) + "/4 bought"
+            },
+            canAfford() {
+                return getBuyableAmount('w', 13).lt(4) && player.li.magentaLight.gte(tmp.w.buyables[13].cost)
+            },
+            buy() {
+                player.li.magentaLight = player.li.magentaLight.sub(tmp.w.buyables[13].cost)
+                setBuyableAmount('w', 13, getBuyableAmount('w', 13).add(1))
+            },
+            style() {
+                return {
+                    width: "180px",
+                    height: "120px",
+                    fontSize: "10px",
+                    margin: "10px",
+                }
             },
         },
     }

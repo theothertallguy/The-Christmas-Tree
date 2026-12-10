@@ -12,11 +12,15 @@ let modInfo = {
 
 // Set your version in num and name
 let VERSION = {
-	num: "0.9.1",
+	num: "0.10",
 	name: "December 9th: Light Strings",
 }
 
 let changelog = `<h1>Changelog:</h1><br>
+	<h3>v0.10</h3><br>
+		- Added wreaths.<br>
+		- Added the ninth fireplace. <br>
+		- Fixed my terrible spelling. <br>
 	<h3>v0.9.1</h3><br>
 		- Added Christmas and XmasPlaid themes.<br>
 		- Fixed Essence of ???.<br>
@@ -96,7 +100,7 @@ let changelog = `<h1>Changelog:</h1><br>
 		- Added Christmas cheer.<br>
 		- Added Christmas magic.`
 
-let winText = `Congratulations! You have reached the goal for Day 9. Come back tomorrow for Day 10!`
+let winText = `Congratulations! You have reached the goal for Day 10. Come back tomorrow for Day 11!`
 
 // If you add new functions anywhere inside of a layer, and those functions have an effect when called, add them here.
 // (The ones here are examples, all official functions are already taken care of)
@@ -124,6 +128,7 @@ function getPointGen() {
 	if (hasUpgrade('m',24)) gain = gain.times(upgradeEffect('m',24))
 	if (hasUpgrade('m',22)) gain = gain.times(upgradeEffect('m',22))
 	if (hasUpgrade('m',33)) gain = gain.times(upgradeEffect('m',33))
+	if (hasUpgrade('li',27)) gain = gain.times(upgradeEffect('li',27))
 	if (hasChallenge('c',21) ) gain = gain.times(upgradeEffect('m',32).add(1))
 	gain = gain.times(buyableEffect('t',11))
 	gain = gain.times(buyableEffect('t',12))
@@ -131,6 +136,9 @@ function getPointGen() {
 	gain = gain.times(buyableEffect('t',14))
 	gain = gain.times(buyableEffect('o',31))
 	gain = gain.times(tmp.s.effect)
+	
+	if (hasUpgrade('w',32)) gain = gain.pow(1.005)
+	if (hasUpgrade('w',33)) gain = gain.pow(upgradeEffect('w',33))
 
 	if (player.st.shoppingMode) {
 		gain = gain.pow(SHOPPING_MODE_EFFECT)
@@ -154,7 +162,7 @@ var displayThings = [
 
 // Determines when the game "ends"
 function isEndgame() {
-	return player.points.gte(new Decimal("1e3350"))
+	return player.points.gte(new Decimal("1.1e6678"))
 }
 
 
