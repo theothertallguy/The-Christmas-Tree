@@ -4753,7 +4753,7 @@ addLayer("cu", {
     passiveGeneration() { return hasUpgrade('cu',11) ? 1 : 0 },
     row: 4, // Row the layer is in on the tree (0 is the first row)
     hotkeys: [
-        {key: "u", description: "U: Reset for curiosity", onPress(){if (canReset(this.layer)) doReset(this.layer)}},
+        {key: "u", description: "U: Reset for curiosity (might break progression for now)", onPress(){if (canReset(this.layer)) doReset(this.layer)}},
     ],
     tabFormat: {
         "Hometown": {
