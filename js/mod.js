@@ -12,11 +12,14 @@ let modInfo = {
 
 // Set your version in num and name
 let VERSION = {
-	num: "0.11",
+	num: "0.11.1",
 	name: "December 11th: Curiosity",
 }
 
 let changelog = `<h1>Changelog:</h1><br>
+	<h3>v0.11.1</h3><br>
+		- Fixed quests being out of order <br>
+		- Updated endgame for Day 10 to account for balancing being hard.<br>
 	<h3>v0.11</h3><br>
 		- Added curiosity.<br>
 		- Added the tenth fireplace for an optional puzzle challenge. <br>
@@ -174,7 +177,7 @@ var displayThings = [
 
 // Determines when the game "ends"
 function isEndgame() {
-	return player.points.gte(new Decimal("1.2e10600"))
+	return player.points.gte(new Decimal("1.2e10900"))
 }
 
 

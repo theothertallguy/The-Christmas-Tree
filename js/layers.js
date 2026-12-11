@@ -4819,7 +4819,7 @@ addLayer("cu", {
                 return "Reward: 1000x Christmas cheer"
             },
         },
-        5: {
+        4: {
             requirementDescription: "Get some hot chocolate",
             done() {
                 return hasUpgrade('cu',36)
@@ -4828,7 +4828,7 @@ addLayer("cu", {
                 return "Snowflake gain is raised by ^1.01."
             },
         },
-        4: {
+        5: {
             requirementDescription: "Sit in Santa's sleigh",
             done() {
                 return hasUpgrade('cu',82)
