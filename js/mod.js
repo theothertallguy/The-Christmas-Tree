@@ -17,7 +17,7 @@ let VERSION = {
 }
 
 let changelog = `<h1>Changelog:</h1><br>
-	<h3>v0.10</h3><br>
+	<h3>v0.11</h3><br>
 		- Added curiosity.<br>
 		- Added the tenth fireplace for an optional puzzle challenge. <br>
 		- Fixed even more terrible spelling. <br>
