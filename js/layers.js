@@ -2722,6 +2722,10 @@ function exitShoppingMode() {
     }
     player.o.ornamentsSpent = spent
 
+    takeCurrency('t', getBuyableAmount('st', 11).times(1))
+    takeCurrency('c', getBuyableAmount('st', 12).times(100))
+    takeCurrency('l', getBuyableAmount('st', 13).times(1))
+    takeCurrency('y', getBuyableAmount('st', 14).times(1))
 
     for (let id in layers.st.buyables) setBuyableAmount('st', id, new Decimal(0))
     player.st.shoppingMode = false
@@ -2773,7 +2777,7 @@ addLayer("st", {
     base: new Decimal("1e100"),
     exponent: 1.7, // Prestige currency exponent
     autoPrestige() { return hasUpgrade('li',36)},
-    resetsNothing() { return hasUpgrade('li',37)},
+    resetsNothing() { return hasUpgrade('li',37) && !player.st.shoppingMode },
     tabFormat: [
         ["infobox","lore"], 
         "blank", 
@@ -3883,7 +3887,7 @@ addLayer("li", {
         },
         37: {
             title: "Decorating complete.",
-            description: "Boost cyan light based on wreaths, and Christmas decorations reset nothing..",
+            description: "Boost cyan light based on wreaths, and Christmas decorations reset nothing.",
             effect() {
                 return player.w.points.add(1).log(2).add(1)
             },

@@ -12,11 +12,16 @@ let modInfo = {
 
 // Set your version in num and name
 let VERSION = {
-	num: "0.10.1",
-	name: "December 9th: Light Strings",
+	num: "0.10.2",
+	name: "December 10th: Wreaths",
 }
 
 let changelog = `<h1>Changelog:</h1><br>
+	<h3>v0.10.2</h3><br>
+		- Removed shoplifting (fixed a bug where bought currency whike Christmas Shopping would retain).<br>
+		- Also ensured that a full layer still occurs when owning the last cyan light upgrade.
+		- Updated endgame for Day 10 to account for residual upgrade growth.<br>
+		- Fixed a very minor typo.
 	<h3>v0.10.1</h3><br>
 		- Fixed endgame screen not triggering due to 1 coming before 9.<br>
 	<h3>v0.10</h3><br>
@@ -164,7 +169,7 @@ var displayThings = [
 
 // Determines when the game "ends"
 function isEndgame() {
-	return player.points.gte(new Decimal("1.1e6678"))
+	return player.points.gte(new Decimal("1.1e6850"))
 }
 
 
