@@ -12,11 +12,13 @@ let modInfo = {
 
 // Set your version in num and name
 let VERSION = {
-	num: "0.10",
+	num: "0.10.1",
 	name: "December 9th: Light Strings",
 }
 
 let changelog = `<h1>Changelog:</h1><br>
+	<h3>v0.10.1</h3><br>
+		- Fixed endgame screen not triggering due to 1 coming before 9.<br>
 	<h3>v0.10</h3><br>
 		- Added wreaths.<br>
 		- Added the ninth fireplace. <br>

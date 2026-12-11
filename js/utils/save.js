@@ -289,6 +289,15 @@ function importSave(imported = undefined, forced = false) {
 		return;
 	}
 }
+function versionIsNewer(a, b) {
+	let x = String(a).split(".").map(Number), y = String(b).split(".").map(Number)
+	for (let i = 0; i < Math.max(x.length, y.length); i++) {
+		let d = (x[i] || 0) - (y[i] || 0)
+		if (d) return d > 0
+	}
+	return false
+}
+
 function versionCheck() {
 	let setVersion = true;
 
@@ -298,7 +307,7 @@ function versionCheck() {
 	}
 
 	if (setVersion) {
-		if (player.versionType == getModID() && VERSION.num > player.version) {
+		if (player.versionType == getModID() && versionIsNewer(VERSION.num, player.version)) {
 			player.keepGoing = false;
 			if (fixOldSave)
 				fixOldSave(player.version);
