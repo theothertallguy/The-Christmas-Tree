@@ -4749,6 +4749,8 @@ addLayer("cu", {
     },
     resetsNothing() {
         return true
+    },canReset() {
+        return player.cu.points.lte(0)
     },
     passiveGeneration() { return hasUpgrade('cu',11) ? 1 : 0 },
     row: 4, // Row the layer is in on the tree (0 is the first row)
