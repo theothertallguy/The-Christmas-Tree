@@ -4801,7 +4801,7 @@ addLayer("cu", {
         lore: {
             title: "Wholesome Hometown Fun",
             body() {
-                return "The house is finally decorated! You walk through the house, and marvel at the ornaments, stockings, lights and wreaths. Everything is ready decoration-wise, which means it's time to have some fun! You decide to go out into the town today, and stop by the park and at the mall. You make a list of quests in mind you want to complete, and head downstairs to start getting ready. It's shaping up to be a great day!";
+                return "The house is finally decorated! You walk through the house, and marvel at the ornaments, stockings, lights and wreaths. Everything is ready decoration-wise, which means it's time to have some fun! You decide to go out into the town today, and stop by the park and at the mall. You make a list of quests in mind you want to complete, and head downstairs to start getting ready. It's shaping up to be a great day! You wonder where else it will lead you...";
             },
         },
     },
