@@ -18,7 +18,7 @@ let VERSION = {
 
 let changelog = `<h1>Changelog:</h1><br>
 	<h3>v0.10.2</h3><br>
-		- Removed shoplifting (fixed a bug where bought currency whike Christmas Shopping would retain).<br>
+		- Removed shoplifting (fixed a bug where bought currency while Christmas Shopping would retain).<br>
 		- Also ensured that a full layer still occurs when owning the last cyan light upgrade.
 		- Updated endgame for Day 10 to account for residual upgrade growth.<br>
 		- Fixed a very minor typo.
