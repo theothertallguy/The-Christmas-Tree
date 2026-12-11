@@ -41,7 +41,7 @@ addLayer("m", {
         if (hasUpgrade('s',43)) mult = mult.times(upgradeEffect('s',43))
         if (hasUpgrade('l',21)) mult = mult.times(upgradeEffect('l',21))
         if (hasUpgrade('li',15)) mult = mult.times(upgradeEffect('li',15))
-        if (hasMilestone('m',22)) mult = mult.times(layers.st.momReward())
+	    if (hasMilestone('cu',1)) mult = mult.times(player.cu.points.add(1))
 	    mult = mult.times(buyableEffect('o',31))
         
         return mult
@@ -89,6 +89,7 @@ addLayer("m", {
             title: "Check the calendar.",
             description: "Generate 1 Christmas cheer per layer unlocked.",
             effect() {
+                if (player['cu'].unlocked) return new Decimal(11)
                 if (player['w'].unlocked) return new Decimal(10)
                 if (player['li'].unlocked) return new Decimal(9)
                 if (player['st'].unlocked) return new Decimal(8)
@@ -101,6 +102,7 @@ addLayer("m", {
                 return new Decimal(1)
             },
             effectDisplay() { 
+                if (player['cu'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['w'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['li'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['st'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
@@ -577,6 +579,7 @@ addLayer("s", {
         return mult
     },
     gainExp() { // Calculate the exponent on main currency from bonuses
+        if (hasMilestone('cu',5)) return new Decimal(1.01) 
         return new Decimal(1)
     },
     passiveGeneration() { 
@@ -1084,7 +1087,7 @@ addLayer("y", {
         || canBuyBuyable('y',33)
         || canBuyBuyable('y',34)
         || canBuyBuyable('y',41)
-        || canBuyBuyable('y',22)
+        || canBuyBuyable('y',42)
         || canBuyBuyable('y',23)
         || canBuyBuyable('y',24)
         || canBuyBuyable('y',21)
@@ -1241,7 +1244,7 @@ addLayer("y", {
                 setBuyableAmount("y", 33, new Decimal(0))
                 setBuyableAmount("y", 34, new Decimal(0))
                 setBuyableAmount("y", 41, new Decimal(0))
-                setBuyableAmount("y", 22, new Decimal(0))
+                setBuyableAmount("y", 42, new Decimal(0))
                 setBuyableAmount("y", 23, new Decimal(0))
                 setBuyableAmount("y", 24, new Decimal(0))
                 setBuyableAmount("y", 21, new Decimal(0))
@@ -1514,6 +1517,31 @@ addLayer("y", {
                 }
             },
         },
+        42: {
+            title: "The First Time We Met",
+            cost() { return new Decimal(1) },
+            unlocked() { return player.cu.unlocked},
+            display() {
+                let data = tmp[this.layer].buyables[this.id]
+                let txt = ""
+                txt = txt + "\nWe were just kids back then. Oh, how life changes. \n\nReveal a door in the wreath tree, unlocking an optional stocking milestone. Gain +50 stocking storage.\n\n"
+                txt = txt + "Requires " + format(data.cost) + " Hearth Flames"
+                return txt
+            },
+            canAfford() {
+                return layers.y.hearthFlames().sub(player.y.hearthFlamesSpent).gte(this.cost()) &&
+                    getBuyableAmount(this.layer, this.id).lt(1)
+            },
+            buy() {
+                setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
+                player[this.layer].hearthFlamesSpent = player[this.layer].hearthFlamesSpent.add(this.cost())
+            },
+            style() {
+                return {
+                    backgroundColor: getBuyableAmount(this.layer, this.id).gte(1) ? "#eebe22":"#59452f",
+                }
+            },
+        },
     },
     layerShown(){return player.s.unlocked},
 })
@@ -1525,6 +1553,7 @@ addLayer("c", {
     startData() { return {
         unlocked: false,
 		points: new Decimal(0),
+        partnerStockingComplete: false
     }},
     color: "#70e224",
     branches: [['t'],['s']],
@@ -1698,6 +1727,9 @@ addLayer("c", {
             player.s.snowflakesSpent = new Decimal(0)
         },
         canComplete: function() {return player.points.gte(1e95)},
+        onComplete() {
+            if (player.st.shoppingMode) player.c.partnerStockingComplete = true
+        },
     },
     12: {
         name: "Snowplow Driver",
@@ -1711,6 +1743,9 @@ addLayer("c", {
         canComplete: function() {return player.points.gte("1e270")},
         unlocked() {
             return hasChallenge('c',11)
+        },
+        onComplete() {
+            if (player.st.shoppingMode) player.c.partnerStockingComplete = true
         },
     },
     21: {
@@ -1726,6 +1761,9 @@ addLayer("c", {
         canComplete: function() {return player.points.gte("1e72")},
         unlocked() {
             return getBuyableAmount('y',31).gte(1) && hasChallenge('c',12)
+        },
+        onComplete() {
+            if (player.st.shoppingMode) player.c.partnerStockingComplete = true
         },
     },
 }
@@ -1816,7 +1854,7 @@ addLayer("l", {
         "blank", 
         "blank", 
     ],
-        getResetGain() {
+    getResetGain() {
         if (!this.canBuyMax()) return new Decimal(1)
         return legacyTotalAt(player.points).sub(player[this.layer].points).max(1)
     },
@@ -2025,15 +2063,16 @@ addLayer("l", {
         },
         41: {
             fullDisplay() { 
-                req = new Decimal(10)
-                return "<b>Essence of ???</b><br><br>Boosts ??? by the Legacy Boost.<br><br>Requires ???/???" 
+                req = new Decimal(48)
+
+                return "<b>Essence of Curiosity</b><br><br>Boosts curiosity by the Legacy Boost.<br><br>Requires "+formatWhole(new Decimal(player.cu.upgrades.length))+"/"+formatWhole(req)+" hometown activities" 
             },
             cost: new Decimal(0),
             effect() {
                 return tmp.l.effect
             },
             canAfford() { 
-                return false
+                return player.cu.upgrades.length >= 48
             },
             unlocked() { 
                 return getBuyableAmount('y',32).gte(1)
@@ -2301,7 +2340,7 @@ addLayer("o", {
                 return ""
             }],
             ["display-text", function() {
-                if (getBuyableAmount('y',33).gte(1)) return "Icicle ornaments boost orb ornaments effect by +" + format(layers.o.threeBoostsOne()) + " each."
+                if (getBuyableAmount('y',33).gte(1)) return "Icicle ornaments boost orb ornaments effect )by +" + format(layers.o.threeBoostsOne()) + " each."
                 return ""
             }],
             "blank", 
@@ -2362,6 +2401,7 @@ addLayer("o", {
         base = layers.o.ornamentsBase()
         amt = base.times(player.o.points).sub(player.o.ornamentsSpent)
         if (hasUpgrade('li',13)) amt = amt.add(upgradeEffect('li',13).floor())
+        if (hasMilestone('cu',4)) amt = amt.add(3)
         amt = amt.add(player.o.prodOrnaments)
         return amt
     },
@@ -2369,6 +2409,7 @@ addLayer("o", {
         base = layers.o.ornamentsBase()
         amt = base.times(player.o.points)
         if (hasUpgrade('li',13)) amt = amt.add(upgradeEffect('li',13).floor())
+        if (hasMilestone('cu',4)) amt = amt.add(3)
         amt = amt.add(player.o.prodOrnaments)
         return amt
     },
@@ -2739,6 +2780,7 @@ function stockingStorageTotal() {
     if (hasMilestone('st',0)) total = total.add(50)
     if (hasMilestone('st',1)) total = total.add(50)
     if (hasMilestone('st',2)) total = total.add(50)
+    if (getBuyableAmount('y',42).gte(1)) total = total.add(50)
     return total
 }
 
@@ -3018,8 +3060,20 @@ addLayer("st", {
                 return player.st.shoppingMode && player.s.upgrades.length >= 12
             },
             effectDescription(){
-                return "Mom loves winter. A lot. It's her favourite season, and it's not close.<br>Reward: Stocking bonus boosts pinecones, snowflakes and Christmas magic. Currently: " + formatWhole(layers.st.momReward()) + "x"
+                return "Mom loves winter. A lot. It's her favourite season, and it's not close.<br>Reward: Stocking bonus boosts pinecones and snowflakes. Currently: " + formatWhole(layers.st.momReward()) + "x"
             },
+        },
+        3: {
+            requirementDescription: "Partner's Stocking: Complete a Side Hustle while Christmas Shopping",
+            done() {
+                return player.st.shoppingMode && player.c.partnerStockingComplete
+            },
+            effectDescription(){
+                return "One last delivery, and you'll have the cash in hand to get the things that they'd like most.<br>Reward: Knowledge that you did a good job. Eventually becomes trivial to complete (12+ stockings)."
+            },
+            unlocked() {
+                return hasUpgrade('w',42)
+            }
         },
     },
 })
@@ -3196,6 +3250,8 @@ addLayer("li", {
             if (hasUpgrade('w',61)) gain = gain.times(3)
             if(hasUpgrade('w',34)) gain = gain.times(upgradeEffect('w',34))
         }
+
+        if(hasMilestone('cu',6)) gain = gain.times(10)
 
         switch (colour) {
             case LIGHT_COLOUR.WHITE: return tmp.li.effect
@@ -3961,7 +4017,7 @@ addLayer("w", {
         "prestige-button",
         "blank",
         ["display-text", function() { return "You need door hangers to hang wreaths on the doors in you home." }],
-        ["display-text", function() { return "You can only choose one of the Upstairs or Donstairs to hang wreaths in first." }],
+        ["display-text", function() { return "You can only choose one of the Upstairs or Downstairs to hang wreaths in first." }],
         ["display-text", function() { return "Both will be decorated before the end of the day." }],
         ["display-text", function() { return "Decorating the boiler room door requires all other doors to be decorated." }],
         "buyables",
@@ -4262,11 +4318,12 @@ addLayer("w", {
             title: "Back Deck Door",
             cost: new Decimal(0),
             fullDisplay() {
-                return "<b>Back Deck Door</b><br><br>[placeholder effect]<br><br>Requires 1 door hanger"
+                return "<b>Back Deck Door</b><br><br>Sneak out and fill a stocking for your partner. OPTIONAL COMPLETION."
             },
             style() {
                 let owned = hasUpgrade(this.layer, this.id)
                 let can = canAffordUpgrade(this.layer, this.id)
+                let fire = getBuyableAmount('y',42).gte(1)
                 return {
                     width: "100px", height: "170px", fontSize: "11px", margin: "6px",
                     borderRadius: "50px 50px 4px 4px",
@@ -4278,14 +4335,12 @@ addLayer("w", {
                     backgroundSize: owned ? "65% 65%" : "",
                     backgroundPosition: owned ? "center" : "",
                     backgroundRepeat: owned ? "no-repeat" : "",
-                    visibility: "hidden", pointerEvents: "none"
+                    visibility: fire ? "" : "hidden", 
+                    pointerEvents: fire ? "" : "none", 
                 }
             },
             canAfford() {
-                return false
-            },
-            onPurchase() { 
-                player.w.doorHangersSpent = player.w.doorHangersSpent.add(1) 
+                return getBuyableAmount('y',42).gte(1)
             },
         },
         43: {
@@ -4441,7 +4496,7 @@ addLayer("w", {
     },
     buyables: {
         11: {
-            title: "Exchangesome  wreaths for a door hanger",
+            title: "Exchange some  wreaths for a door hanger",
             cost(x) { return new Decimal(player.w.costWreath[Math.min(x.toNumber(), 3)]) },
             display() {
                 let bought = getBuyableAmount('w', 11)
@@ -4513,4 +4568,290 @@ addLayer("w", {
             },
         },
     }
+})
+
+const CU_COST = [
+    [1, 30, 100, 400, 2e3, 6e12],
+    [10, 50, 2e17, 4e3, 1.25e8, 1e9],
+    [150, 250, 3e11, 7.5e4, 7e5, 2e11],
+    [1e5, 1.25e3, 3e4, 1e6, 4e7, 4e8],
+    [4e5, 1e4, 1.5e5, 3e6, 2e9, 1e10],
+    [7e7, 7e10, 7e6, 1e22, 2e15, 1.5e12],
+    [2e14, 1e12, 3e10, 1e21, 1e16, 2e13],
+    [5e17, 1e15, 5e12, 1e20, 1e19, 1e18],   
+]
+
+const CU_TITLE = [
+    ["Leave the house", "Head towards downtown", "Navigate winter driving", "Arrive at the mall", "Park your car", "Get a cookie"],
+    ["Head towards the park", "Hop in the car", "Build a snowman", "Head inside", "Look for some good hot chocolate", "Wait in line"],
+    ["See your neighbours' Christmas lights", "Trudge through the snow", "Roll a few sized snowballs", "Start by window shopping", "Get sidetracked", "Get some hot chocolate"],
+    ["Pet a dog", "Enter the park", "Head towards the lights", "Look at some books", "See the latest console releases ", "Buy some trading cards for yourself"],
+    ["Make snow angels", "See what the kids are doing", "Look at the lit up trees", "Add some books to your list", "Get directions to the right store", "Walk down some of the aisles"],
+    ["Help build a snowfort", "Get in a snowball fight", "Peruse an ice sculpture", "Buy the perfect gift", "Get hopelessly lost", "Become shocked by how high prices are"],
+    ["Head over to the pond", "Win a snowball fight", "Marvel at the giant light art", "Celebrate quietly", "Find a map of the mall", "Find a few trinkets for your friends"],
+    ["Go ice skating", "Sit in Santa's sleigh", "Find the North Pole diorama", "Realize it's on sale", "Anxiously check the price tag", "Find something your partner would love"],
+]
+
+
+const CU_TYPE = [
+    ["base", "mul", "mul", "mul", "mul", "mul"],
+    ["base", "mul", "flat", "mul", "mul", "mul"],
+    ["base", "base", "flat", "mul", "mul", "mul"],
+    ["base", "base", "flat", "mul", "mul", "mul"],
+    ["base", "base", "base", "mul", "mul", "mul"],
+    ["base", "base", "base", "mul", "mul", "mul"],
+    ["base", "base", "base", "mul", "mul", "mul"],
+    ["base", "base", "base", "mul", "mul", "mul"],
+]
+
+const CU_AMOUNT = [
+    [1, 1.25, 1.9, 2, 2.1, 5],
+    [2, 1.6, 2e16, 2.2, 2.7, 3],
+    [3, 4, 6e10, 2.3, 2.3, 4],
+    [50, 10, 2e3, 3, 2.4, 2.5],
+    [250, 50, 100, 4, 5, 5.1],
+    [750, 2e3, 500, 12.8, 6, 6.2],
+    [4e4, 4e3, 1e3, 11.7, 7, 7.3],
+    [1e6, 1e5, 2e3, 10.6, 9.5, 8.4],
+]
+
+const CU_REQ = [
+    [[  ],   [11],   [12],   [13],   [14],   [26]],
+    [[11],   [12],   [33],   [14],   [24],   [25]],
+    [[21],   [31],   [43],   [24],   [34],   [26]],
+    [[42],   [32],   [42],   [34],   [35],   [45]],
+    [[52],   [42],   [43],   [44],   [54],   [55]],
+    [[51],   [61],   [53],   [74],   [55],   [56]],
+    [[72],   [62],   [63],   [84],   [65],   [66]],
+    [[71],   [83],   [73],   [85],   [86],   [76]],
+]
+
+const CU_REQ_MODE = "any"
+
+function cuParentsMet(id) {
+    let parents = CU_REQ[Math.floor(id / 10) - 1][(id % 10) - 1]
+    if (parents.length == 0) return true
+    if (CU_REQ_MODE == "all") return parents.every(p => hasUpgrade('cu', p))
+    return parents.some(p => hasUpgrade('cu', p))
+}
+
+function cuBonus(type) {
+    let total = new Decimal(1)
+    for (let row = 1; row <= 8; row++) {
+        for (let col = 1; col <= 6; col++) {
+            if (CU_TYPE[row - 1][col - 1] === type && hasUpgrade('cu', row * 10 + col)) {
+                total = total.times(CU_AMOUNT[row - 1][col - 1])
+            }
+        }
+    }
+    return total
+}
+
+function cuBonusAdd(type) {
+    let total = new Decimal(0)
+    for (let row = 1; row <= 8; row++) {
+        for (let col = 1; col <= 6; col++) {
+            if (CU_TYPE[row - 1][col - 1] === type && hasUpgrade('cu', row * 10 + col)) {
+                total = total.add(CU_AMOUNT[row - 1][col - 1])
+            }
+        }
+    }
+    return total
+}
+
+function makeCuUpgrades() {
+    let ups = {}
+    for (let row = 1; row <= 8; row++) {
+        for (let col = 1; col <= 6; col++) {
+            let id = row * 10 + col
+            let r = row - 1
+            let c = col - 1
+            ups[id] = {
+                title: CU_TITLE[r][c],
+                description: "\n",
+                branches() { 
+                    if (cuParentsMet(id)) return CU_REQ[r][c] 
+                },
+                cost() { return new Decimal(CU_COST[r][c]) },
+                effect() { return new Decimal(CU_AMOUNT[r][c]) },
+                effectDisplay() {
+                    if (!CU_TYPE[r][c]) return ""
+                    mul = ""
+                    if (CU_TYPE[r][c] == "mul") mul = "x"
+                    add = ""
+                    if (CU_TYPE[r][c] == "base" || CU_TYPE[r][c] == "flat") add = "+"
+                    if (CU_TYPE[r][c] == "base") baseText = " base"
+                    return add + format(CU_AMOUNT[r][c]) + mul + baseText + " curiosity/sec"
+                },
+                style() {
+                    let owned = hasUpgrade('cu', id)
+                    let can = canAffordUpgrade('cu', id)
+                    let parents = cuParentsMet(id) 
+                    return {
+                        width: "110px", 
+                        height: "110px", 
+                        fontSize: "10px", 
+                        margin: "6px",
+                        visibility: parents ? "" : "hidden", 
+                        pointerEvents: parents ? "" : "none", 
+                    }
+                },
+            }
+        }
+    }
+    return ups
+}
+
+
+addLayer("cu", {
+    name: "curiosity", // This is optional, only used in a few places, If absent it just uses the layer id.
+    symbol: "CU", // This appears on the layer's node. Default is the id with the first letter capitalized
+    position: 0, // Horizontal position within a row. By default it uses the layer id and sorts in alphabetical order
+    startData() { return {
+        unlocked: false,
+		points: new Decimal(0),
+    }},
+    color: "#3ae224",
+    branches: [['o'],],
+    requires: new Decimal("1.1e6850"), // Can be a function that takes requirement increases into account
+	roundUpCost: true,
+    resource: "curiosity", // Name of prestige currency
+    baseResource: "Christmas cheer", // Name of resource prestige is based on
+    baseAmount() {return player.points}, // Get the current amount of baseResource
+    type: "normal", // normal: cost to gain currency depends on amount gained. static: cost depends on how much you already have
+    base: 2,
+    exponent: 0.05, // Prestige currency exponent
+    gainMult() { // Calculate the multiplier for main currency from bonuses
+        mult = new Decimal(1)
+        return mult
+    },
+    gainExp() { // Calculate the exponent on main currency from bonuses
+        return new Decimal(1)
+    },
+    getResetGain() {
+        mult = new Decimal(1)
+        mult = mult.times(cuBonusAdd("base"))
+        mult = mult.times(cuBonus("mul"))
+        mult = mult.add(cuBonusAdd("flat"))
+        if (hasUpgrade('l',41))  mult = mult.times(upgradeEffect('l',41))
+        if (mult.lte(0) && !hasUpgrade('cu',11)) return new Decimal(1)
+        return mult
+    },
+    prestigeButtonText() {
+        if (!hasUpgrade('cu', 11) && player.cu.points.lte(0)) return "Put on your winter clothes and gain 1 curiosity."
+
+        let rate = hasUpgrade('cu', 11) ? layers.cu.getResetGain() : 0
+
+        return format(rate) + " curiosity/sec"
+    },
+    effectDescription() {
+        return "which you can use to explore your hometown"
+    },
+    resetsNothing() {
+        return true
+    },
+    passiveGeneration() { return hasUpgrade('cu',11) ? 1 : 0 },
+    row: 4, // Row the layer is in on the tree (0 is the first row)
+    hotkeys: [
+        {key: "u", description: "U: Reset for curiosity", onPress(){if (canReset(this.layer)) doReset(this.layer)}},
+    ],
+    tabFormat: {
+        "Hometown": {
+            content: [
+                ["infobox","lore"],
+                "main-display",
+                "blank",
+                "prestige-button",
+                "blank",
+                ["display-text",
+                    function() {return "Curiosity is a self-contained layer, giving bonuses upon quest completion." },
+                        {}],
+                "blank",
+                "upgrades",
+                "blank", 
+                "blank", 
+                "blank", 
+                "blank", 
+                "blank", 
+            ]
+        },
+        "Quests": {
+            content: [
+                ["infobox","lore"],
+                "main-display",
+                "prestige-button",
+                "blank",
+                ["display-text",
+                    function() {return 'Completing quests will unlock bonuses for the first 10 layers.'},
+                        {}],
+                "blank",
+                "milestones",
+                "blank", 
+                "blank", 
+                "blank", 
+                "blank", 
+                "blank", 
+            ],
+            unlocked() {
+                return hasUpgrade('c',13)
+            }
+        }
+    },
+    infoboxes: {
+        lore: {
+            title: "Wholesome Hometown Fun",
+            body() {
+                return "The house is finally decorated! You walk through the house, and marvel at the ornaments, stockings, lights and wreaths. Everything is ready decoration-wise, which means it's time to have some fun! You decide to go out into the town today, and stop by the park and at the mall. You make a list of quests in mind you want to complete, and head downstairs to start getting ready. It's shaping up to be a great day!";
+            },
+        },
+    },
+    layerShown(){return player.w.unlocked},
+    upgrades: makeCuUpgrades(),
+    milestones: {
+        1: {
+            requirementDescription: "Pet a dog",
+            done() {
+                return hasUpgrade('cu',41)
+            },
+            effectDescription(){
+                return "Reward: 1000x Christmas cheer"
+            },
+        },
+        5: {
+            requirementDescription: "Get some hot chocolate",
+            done() {
+                return hasUpgrade('cu',36)
+            },
+            effectDescription(){
+                return "Snowflake gain is raised by ^1.01."
+            },
+        },
+        4: {
+            requirementDescription: "Sit in Santa's sleigh",
+            done() {
+                return hasUpgrade('cu',82)
+            },
+            effectDescription(){
+                return "Get 3 bonus ornaments."
+            },
+        },
+        6: {
+            requirementDescription: "Go ice skating",
+            done() {
+                return hasUpgrade('cu',81)
+            },
+            effectDescription(){
+                return "Boost all 6 coloured light types by 10x."
+            },
+        },
+        7: {
+            requirementDescription: "Buy the perfect gift",
+            done() {
+                return hasUpgrade('cu',64)
+            },
+            effectDescription(){
+                return "Reward: Total curiosity boosts Christmas magic gain. Currently:" + format(player.cu.points.add(1))
+            },
+        },
+    },
 })

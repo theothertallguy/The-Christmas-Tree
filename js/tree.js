@@ -8,19 +8,11 @@ var layoutInfo = {
     
 }
 
-
-// A "ghost" layer which offsets other layers in the tree
-addNode("blank", {
-    layerShown: "ghost",
-}, 
-)
-
-
 addLayer("tree-tab", {
     tabFormat: [
         ["tree", function() {return (layoutInfo.treeLayout ? layoutInfo.treeLayout : TREE_LAYERS)}],
         ["display-text", function() {
-            return "Day 10 Goal: 1.1e6850 Christmas cheer"
+            return "Day 1 Goal: 1.1e10600 Christmas cheer"
         }],
     ],
     previousTab: "",

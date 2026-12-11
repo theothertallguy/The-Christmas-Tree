@@ -12,11 +12,15 @@ let modInfo = {
 
 // Set your version in num and name
 let VERSION = {
-	num: "0.10.2",
-	name: "December 10th: Wreaths",
+	num: "0.11",
+	name: "December 11th: Curiosity",
 }
 
 let changelog = `<h1>Changelog:</h1><br>
+	<h3>v0.10</h3><br>
+		- Added curiosity.<br>
+		- Added the tenth fireplace for an optional puzzle challenge. <br>
+		- Fixed even more terrible spelling. <br>
 	<h3>v0.10.2</h3><br>
 		- Removed shoplifting (fixed a bug where bought currency while Christmas Shopping would retain).<br>
 		- Also ensured that a full layer still occurs when owning the last cyan light upgrade.
@@ -136,6 +140,7 @@ function getPointGen() {
 	if (hasUpgrade('m',22)) gain = gain.times(upgradeEffect('m',22))
 	if (hasUpgrade('m',33)) gain = gain.times(upgradeEffect('m',33))
 	if (hasUpgrade('li',27)) gain = gain.times(upgradeEffect('li',27))
+	if (hasMilestone('cu',1))gain = gain.times(1000)
 	if (hasChallenge('c',21) ) gain = gain.times(upgradeEffect('m',32).add(1))
 	gain = gain.times(buyableEffect('t',11))
 	gain = gain.times(buyableEffect('t',12))
@@ -169,7 +174,7 @@ var displayThings = [
 
 // Determines when the game "ends"
 function isEndgame() {
-	return player.points.gte(new Decimal("1.1e6850"))
+	return player.points.gte(new Decimal("1.2e10600"))
 }
 
 
