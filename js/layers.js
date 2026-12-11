@@ -4353,7 +4353,7 @@ addLayer("w", {
             cost: new Decimal(0),
             branches: [[43]],
             fullDisplay() {
-                return "<b>Office Door</b><br><br>xxx the effect of 'Build snow fences'.<br><br>Requires 1 door hanger"
+                return "<b>Office Door</b><br><br>Raise the effect of 'Build snow fences' ^5.<br><br>Requires 1 door hanger"
             },
             style() {
                 let owned = hasUpgrade(this.layer, this.id)
