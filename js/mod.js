@@ -116,7 +116,7 @@ let changelog = `<h1>Changelog:</h1><br>
 		- Added Christmas cheer.<br>
 		- Added Christmas magic.`
 
-let winText = `Congratulations! You have reached the goal for Day 10. Come back tomorrow for Day 11!`
+let winText = `Congratulations! You have reached the goal for Day 11. Come back tomorrow for Day 12!`
 
 // If you add new functions anywhere inside of a layer, and those functions have an effect when called, add them here.
 // (The ones here are examples, all official functions are already taken care of)
