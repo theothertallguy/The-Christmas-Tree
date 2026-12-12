@@ -4684,15 +4684,16 @@ function makeCuUpgrades() {
                 cost() { return new Decimal(CU_COST[r][c]) },
                 effect() { return new Decimal(CU_AMOUNT[r][c]) },
                 effectDisplay() {
-                    if (!CU_TYPE[r][c]) return ""
-                    mul = ""
-                    if (CU_TYPE[r][c] == "mul") mul = "x"
-                    add = ""
-                    if (CU_TYPE[r][c] == "base" || CU_TYPE[r][c] == "flat") add = "+"
-                    if (CU_TYPE[r][c] == "base") baseText = " base"
-                    return add + format(CU_AMOUNT[r][c]) + mul + baseText + " curiosity/sec"
+                    let type = CU_TYPE[r][c]
+                    let amount = format(CU_AMOUNT[r][c])
+
+                    if (type == "mul") return amount + "x curiosity/sec"
+                    if (type == "base") return "+" + amount + " base curiosity/sec"
+                    if (type == "flat") return "+" + amount + " curiosity/sec"
+
+                    return ""
                 },
-                style() {
+                                style() {
                     let owned = hasUpgrade('cu', id)
                     let can = canAffordUpgrade('cu', id)
                     let parents = cuParentsMet(id) 
