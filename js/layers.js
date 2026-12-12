@@ -1730,6 +1730,9 @@ addLayer("c", {
         onComplete() {
             if (player.st.shoppingMode) player.c.partnerStockingComplete = true
         },
+        completionLimit() {
+            return (hasUpgrade('w', 42) && player.st.shoppingMode) ? 2 : 1
+        },
     },
     12: {
         name: "Snowplow Driver",
@@ -1746,6 +1749,9 @@ addLayer("c", {
         },
         onComplete() {
             if (player.st.shoppingMode) player.c.partnerStockingComplete = true
+        },
+        completionLimit() {
+            return (hasUpgrade('w', 42) && player.st.shoppingMode) ? 2 : 1
         },
     },
     21: {
@@ -1764,6 +1770,9 @@ addLayer("c", {
         },
         onComplete() {
             if (player.st.shoppingMode) player.c.partnerStockingComplete = true
+        },
+        completionLimit() {
+            return (hasUpgrade('w', 42) && player.st.shoppingMode) ? 2 : 1
         },
     },
 }

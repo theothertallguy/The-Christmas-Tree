@@ -12,11 +12,13 @@ let modInfo = {
 
 // Set your version in num and name
 let VERSION = {
-	num: "0.11.1",
+	num: "0.11.2",
 	name: "December 11th: Curiosity",
 }
 
 let changelog = `<h1>Changelog:</h1><br>
+	<h3>v0.11.2</h3><br>
+		- Fixed completion tracking for the optional puzzle challenge. <br>
 	<h3>v0.11.1</h3><br>
 		- Fixed quests being out of order <br>
 		- Updated endgame for Day 10 to account for balancing being hard.<br>
