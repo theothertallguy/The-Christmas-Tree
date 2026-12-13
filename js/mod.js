@@ -12,11 +12,15 @@ let modInfo = {
 
 // Set your version in num and name
 let VERSION = {
-	num: "0.11.3",
-	name: "December 11th: Curiosity",
+	num: "0.12",
+	name: "December 12th: Joy",
 }
 
 let changelog = `<h1>Changelog:</h1><br>
+	<h3>v0.11</h3><br>
+		- Added joy.<br>
+		- Added the eleventh fireplace.<br>
+		- Added some clarifying text to reset buttons in row 5.<br>
 	<h3>v0.11.3</h3><br>
 		- Updated endgame for Day 1 to account for learning new things.<br>
 	<h3>v0.11.2</h3><br>
@@ -118,7 +122,7 @@ let changelog = `<h1>Changelog:</h1><br>
 		- Added Christmas cheer.<br>
 		- Added Christmas magic.`
 
-let winText = `Congratulations! You have reached the goal for Day 11. Come back tomorrow for Day 12!`
+let winText = `Congratulations! You have reached the goal for Day 12. Come back tomorrow for Day 13!`
 
 // If you add new functions anywhere inside of a layer, and those functions have an effect when called, add them here.
 // (The ones here are examples, all official functions are already taken care of)
@@ -155,6 +159,7 @@ function getPointGen() {
 	gain = gain.times(buyableEffect('t',14))
 	gain = gain.times(buyableEffect('o',31))
 	gain = gain.times(tmp.s.effect)
+	if (hasMilestone('j',10))gain = gain.times(player.j.points.pow(0.5).add(1))
 	
 	if (hasUpgrade('w',32)) gain = gain.pow(1.005)
 	if (hasUpgrade('w',33)) gain = gain.pow(upgradeEffect('w',33))
@@ -181,7 +186,7 @@ var displayThings = [
 
 // Determines when the game "ends"
 function isEndgame() {
-	return player.cu.points.gte(new Decimal("1.2e33"))
+	return player.j.points.gte(new Decimal("1.3e24"))
 }
 
 

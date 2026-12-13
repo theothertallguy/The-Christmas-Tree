@@ -89,6 +89,7 @@ addLayer("m", {
             title: "Check the calendar.",
             description: "Generate 1 Christmas cheer per layer unlocked.",
             effect() {
+                if (player['j'].unlocked) return new Decimal(12)
                 if (player['cu'].unlocked) return new Decimal(11)
                 if (player['w'].unlocked) return new Decimal(10)
                 if (player['li'].unlocked) return new Decimal(9)
@@ -102,6 +103,7 @@ addLayer("m", {
                 return new Decimal(1)
             },
             effectDisplay() { 
+                if (player['j'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['cu'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['w'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['li'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
@@ -1088,7 +1090,7 @@ addLayer("y", {
         || canBuyBuyable('y',34)
         || canBuyBuyable('y',41)
         || canBuyBuyable('y',42)
-        || canBuyBuyable('y',23)
+        || canBuyBuyable('y',43)
         || canBuyBuyable('y',24)
         || canBuyBuyable('y',21)
         || canBuyBuyable('y',22)
@@ -1245,7 +1247,7 @@ addLayer("y", {
                 setBuyableAmount("y", 34, new Decimal(0))
                 setBuyableAmount("y", 41, new Decimal(0))
                 setBuyableAmount("y", 42, new Decimal(0))
-                setBuyableAmount("y", 23, new Decimal(0))
+                setBuyableAmount("y", 43, new Decimal(0))
                 setBuyableAmount("y", 24, new Decimal(0))
                 setBuyableAmount("y", 21, new Decimal(0))
                 setBuyableAmount("y", 22, new Decimal(0))
@@ -1525,6 +1527,32 @@ addLayer("y", {
                 let data = tmp[this.layer].buyables[this.id]
                 let txt = ""
                 txt = txt + "\nWe were just kids back then. Oh, how life changes. \n\nReveal a door in the wreath tree, unlocking an optional stocking milestone. Gain +50 stocking storage.\n\n"
+                txt = txt + "Requires " + format(data.cost) + " Hearth Flames"
+                return txt
+            },
+            canAfford() {
+                return layers.y.hearthFlames().sub(player.y.hearthFlamesSpent).gte(this.cost()) &&
+                    getBuyableAmount(this.layer, this.id).lt(1)
+            },
+            buy() {
+                setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
+                player[this.layer].hearthFlamesSpent = player[this.layer].hearthFlamesSpent.add(this.cost())
+            },
+            style() {
+                return {
+                    backgroundColor: getBuyableAmount(this.layer, this.id).gte(1) ? "#eebe22":"#59452f",
+                }
+            },
+        },
+        
+        43: {
+            title: "With My Own Money",
+            cost() { return new Decimal(1) },
+            unlocked() { return player.cu.unlocked},
+            display() {
+                let data = tmp[this.layer].buyables[this.id]
+                let txt = ""
+                txt = txt + "\nEveryone really liked their gifts that year. I was so proud of myself. \n\nAdd 8 new steps in the curiosity adventure.\n\n"
                 txt = txt + "Requires " + format(data.cost) + " Hearth Flames"
                 return txt
             },
@@ -2074,7 +2102,7 @@ addLayer("l", {
             fullDisplay() { 
                 req = new Decimal(48)
 
-                return "<b>Essence of Curiosity</b><br><br>Boosts curiosity by the Legacy Boost.<br><br>Requires "+formatWhole(new Decimal(player.cu.upgrades.length))+"/"+formatWhole(req)+" hometown activities" 
+                return "<b>Essence of Curiosity</b><br>Boosts curiosity by the Legacy Boost.<br><br>Requires "+formatWhole(new Decimal(player.cu.upgrades.length))+"/"+formatWhole(req)+" hometown activities" 
             },
             cost: new Decimal(0),
             effect() {
@@ -2089,15 +2117,15 @@ addLayer("l", {
         },
         42: {
             fullDisplay() { 
-                req = new Decimal(10)
-                return "<b>Essence of ???</b><br><br>Boosts ??? by the Legacy Boost.<br><br>Requires ???/???" 
+                req = new Decimal(1e18)
+                return "<b>Essence of Joy</b><br>Boosts joy by the square root of the Legacy Boost.<br>Currently: " + formatWhole(upgradeEffect(this.layer, this.id))+"x<br><br>Requires "+formatWhole(player.j.points)+"/"+formatWhole(req)+" joy" 
             },
             cost: new Decimal(0),
             effect() {
-                return tmp.l.effect
+                return tmp.l.effect.pow(0.5).add(1)
             },
             canAfford() { 
-                return false
+                return player.j.points.gte(1e18)
             },
             unlocked() { 
                 return getBuyableAmount('y',32).gte(1)
@@ -4587,7 +4615,8 @@ const CU_COST = [
     [4e5, 1e4, 1.5e5, 3e6, 2e9, 1e10],
     [7e7, 7e10, 7e6, 1e22, 2e15, 1.5e12],
     [2e14, 1e12, 3e10, 1e21, 1e16, 2e13],
-    [5e17, 1e15, 5e12, 1e20, 1e19, 1e18],   
+    [5e17, 1e15, 5e12, 1e20, 1e19, 1e18],
+    [1.3e41, 1e40, 3e38, 1e37, 1e35, 1e33],
 ]
 
 const CU_TITLE = [
@@ -4599,6 +4628,7 @@ const CU_TITLE = [
     ["Help build a snowfort", "Get in a snowball fight", "Peruse an ice sculpture", "Buy the perfect gift", "Get hopelessly lost", "Become shocked by how high prices are"],
     ["Head over to the pond", "Win a snowball fight", "Marvel at the giant light art", "Celebrate quietly", "Find a map of the mall", "Find a few trinkets for your friends"],
     ["Go ice skating", "Sit in Santa's sleigh", "Find the North Pole diorama", "Realize it's on sale", "Anxiously check the price tag", "Find something your partner would love"],
+    ["Buy yourself something nice for once.", "Take the item to the counter", "Be proud of yourself", "Believe that you're doing a great job", "Wonder if you deserve it", "Find something you would love"],
 ]
 
 
@@ -4611,6 +4641,7 @@ const CU_TYPE = [
     ["base", "base", "base", "mul", "mul", "mul"],
     ["base", "base", "base", "mul", "mul", "mul"],
     ["base", "base", "base", "mul", "mul", "mul"],
+    ["mul", "mul", "mul", "mul", "mul", "mul"],
 ]
 
 const CU_AMOUNT = [
@@ -4622,6 +4653,7 @@ const CU_AMOUNT = [
     [750, 2e3, 500, 12.8, 6, 6.2],
     [4e4, 4e3, 1e3, 11.7, 7, 7.3],
     [1e6, 1e5, 2e3, 10.6, 9.5, 8.4],
+    [20, 19, 18, 17, 16, 15],
 ]
 
 const CU_REQ = [
@@ -4633,6 +4665,7 @@ const CU_REQ = [
     [[51],   [61],   [53],   [74],   [55],   [56]],
     [[72],   [62],   [63],   [84],   [65],   [66]],
     [[71],   [83],   [73],   [85],   [86],   [76]],
+    [[92],   [93],   [94],   [95],   [96],   [86]],
 ]
 
 const CU_REQ_MODE = "any"
@@ -4646,7 +4679,7 @@ function cuParentsMet(id) {
 
 function cuBonus(type) {
     let total = new Decimal(1)
-    for (let row = 1; row <= 8; row++) {
+    for (let row = 1; row <= 9; row++) {
         for (let col = 1; col <= 6; col++) {
             if (CU_TYPE[row - 1][col - 1] === type && hasUpgrade('cu', row * 10 + col)) {
                 total = total.times(CU_AMOUNT[row - 1][col - 1])
@@ -4658,7 +4691,7 @@ function cuBonus(type) {
 
 function cuBonusAdd(type) {
     let total = new Decimal(0)
-    for (let row = 1; row <= 8; row++) {
+    for (let row = 1; row <= 9; row++) {
         for (let col = 1; col <= 6; col++) {
             if (CU_TYPE[row - 1][col - 1] === type && hasUpgrade('cu', row * 10 + col)) {
                 total = total.add(CU_AMOUNT[row - 1][col - 1])
@@ -4670,7 +4703,7 @@ function cuBonusAdd(type) {
 
 function makeCuUpgrades() {
     let ups = {}
-    for (let row = 1; row <= 8; row++) {
+    for (let row = 1; row <= 9; row++) {
         for (let col = 1; col <= 6; col++) {
             let id = row * 10 + col
             let r = row - 1
@@ -4679,23 +4712,27 @@ function makeCuUpgrades() {
                 title: CU_TITLE[r][c],
                 description: "\n",
                 branches() { 
-                    if (cuParentsMet(id)) return CU_REQ[r][c] 
+                    if (cuParentsMet(id) && (id < 90 || getBuyableAmount('y',43).gte(1)) ) return CU_REQ[r][c] 
                 },
                 cost() { return new Decimal(CU_COST[r][c]) },
                 effect() { return new Decimal(CU_AMOUNT[r][c]) },
+                unlocked() { return id < 90 || getBuyableAmount('y',43).gte(1) },
                 effectDisplay() {
-                    if (!CU_TYPE[r][c]) return ""
-                    mul = ""
-                    if (CU_TYPE[r][c] == "mul") mul = "x"
-                    add = ""
-                    if (CU_TYPE[r][c] == "base" || CU_TYPE[r][c] == "flat") add = "+"
-                    if (CU_TYPE[r][c] == "base") baseText = " base"
-                    return add + format(CU_AMOUNT[r][c]) + mul + baseText + " curiosity/sec"
+                    let type = CU_TYPE[r][c]
+                    let amount = format(CU_AMOUNT[r][c])
+
+                    if (type == "mul") return amount + "x curiosity/sec"
+                    if (type == "base") return "+" + amount + " base curiosity/sec"
+                    if (type == "flat") return "+" + amount + " curiosity/sec"
+
+                    return ""
                 },
-                style() {
+                                style() {
                     let owned = hasUpgrade('cu', id)
                     let can = canAffordUpgrade('cu', id)
-                    let parents = cuParentsMet(id) 
+                    let yule = getBuyableAmount('y',43).gte(1)
+                    let last = id >= 90
+                    let parents = cuParentsMet(id) && (!last || yule)
                     return {
                         width: "110px", 
                         height: "110px", 
@@ -4722,7 +4759,7 @@ addLayer("cu", {
     }},
     color: "#3ae224",
     branches: [['o'],],
-    requires: new Decimal("1.1e6850"), // Can be a function that takes requirement increases into account
+    requires: new Decimal("1.1e6800"), // Can be a function that takes requirement increases into account
 	roundUpCost: true,
     resource: "curiosity", // Name of prestige currency
     baseResource: "Christmas cheer", // Name of resource prestige is based on
@@ -4747,11 +4784,11 @@ addLayer("cu", {
         return mult
     },
     prestigeButtonText() {
-        if (!hasUpgrade('cu', 11) && player.cu.points.lte(0)) return "Put on your winter clothes and gain 1 curiosity."
+        if (!hasUpgrade('cu', 11) && player.cu.points.lte(0)) return "Put on your winter clothes and gain 1 curiosity. Requires 1.1e6800 Christmas cheer"
 
         let rate = hasUpgrade('cu', 11) ? layers.cu.getResetGain() : 0
 
-        return format(rate) + " curiosity/sec"
+        return format(rate) + " curiosity/sec<br><br>Automatically produced (no resets)"
     },
     effectDescription() {
         return "which you can use to explore your hometown"
@@ -4862,6 +4899,1206 @@ addLayer("cu", {
             },
             effectDescription(){
                 return "Reward: Total curiosity boosts Christmas magic gain. Currently:" + format(player.cu.points.add(1))
+            },
+        },
+    },
+})
+
+const STATS = {
+    NAME: 0,
+    MULTGROWTH: 1,
+    MULTCOST: 2,
+    SPEED: 3,
+    SPEEDGROWTH: 4,
+    SPEEDCOST: 5,
+    COLOUR: 6,
+}
+
+const LEVELS = [0,1,100,1e4,5e5,5e7,5e8,1e11,1e12,5e16,1e18,]
+
+const CAROLERS = [
+    ["Sally Soprano",   1.66, 3, 10, 2, 1.6,"#a81313"],
+    ["Bart Baritone",   1.71, 3, 15, 3, 1.4,"#ebebeb"],
+    ["Jeff Singer",     1.73, 3, 2,  2, 1.3,"#1342a8"],
+    ["Maria Mezzo",     1.74, 3, 5,  1, 1.6,"#13a8a1"],
+    ["Salvadore Bass",  1.68, 3, 15, 5, 1.3,"#d6c915"],
+    ["Cassandra Alto",  1.75, 3, 10, 3, 1.5,"#ff00c8"],
+    ["Brennan Tenor",   1.70, 3, 9,  2, 1.8,"#d6580f"],
+    ["Tara Treble",     1.67, 3, 5,  5, 1.4,"#5a3cad"],
+    ["Javier Harmony",  2.02, 5, 3,  2, 1.5,"#30e682"],
+    ["Carol Bell",      1.66, 3, 10, 2, 1.6,"#91ff00"],
+]
+
+const CAROLS = [
+    ["Joy to the World","The quintessential carol. Always part of the lineup. No extra effect.","#eeff00"],
+    ["Deck the Halls", "Each caroler gets one free speed level per Caroling Level.","#00fff2"],
+    ["Jingle Bells","x1.75 joy gain.","#ff0000"],
+    ["O Christmas Tree", "Divide the cost of caroler multipliers based on their speed.","#00ff55"],
+    ["Carol of the Bells", "Gain 4x joy if Carol Bell is in your caroling troupe.","#ffa600"],
+    ["Here Comes Santa Claus", "Each caroler you have gives x1.2 multiplier.","#3539ff"],
+    ["Dashing Through the Snow", "Double the speed of your carolers.","#ff0095"],
+]
+
+function generateDraft(type) {
+    let owned = type == 1 ? player.j.carolers : player.j.songs
+    let start = type == 1 ? 20 : 30
+    let count = type == 1 ? CAROLERS.length : CAROLS.length
+    let pool = []
+
+    for (let i = 0; i < count; i++) {
+        let id = start + i
+        if (!owned.includes(id)) pool.push(id)
+    }
+
+    // Shuffle the available options
+    for (let i = pool.length - 1; i > 0; i--) {
+        let j = Math.floor(Math.random() * (i + 1))
+        ;[pool[i], pool[j]] = [pool[j], pool[i]]
+    }
+
+    player.j.offers = pool.slice(0, 3)
+    player.j.draftType = type
+}
+
+const SCALAR_EXPONENT = new Decimal(1.5)
+
+function buyCarolingBuyable(id) {
+    while (true) {
+        let cost = layers.j.buyables[id].cost(getBuyableAmount('j', id))
+
+        if (!player.j.points.gte(cost)) break
+
+        player.j.points = player.j.points.sub(cost)
+        addBuyables('j', id, 1)
+
+        if (!player.j.buyMax) break
+    }
+}
+
+addLayer("j", {
+    name: "joy", // This is optional, only used in a few places, If absent it just uses the layer id.
+    symbol: "J", // This appears on the layer's node. Default is the id with the first letter capitalized
+    position: 1, // Horizontal position within a row. By default it uses the layer id and sorts in alphabetical order
+    startData() { return {
+        unlocked: false,
+		points: new Decimal(0),
+        progress: new Decimal(0),
+        carolers: [20,11,11,11,11],
+        songs: [30,11,11,11,11],
+        selection:0,
+        offers: [],
+        draftType: 0,
+        draftedMilestones: [],
+        buyMax: false,
+    }},
+    color: "#745dc5",
+    branches: [['o'],['st']],
+    requires: new Decimal("1.2e33"), // Can be a function that takes requirement increases into account
+	roundUpCost: true,
+    prestigeButtonText() {
+        if (player.j.points.lte(0) && !hasMilestone('j',1)) return "Join up with yuour caroling troupe and gain 1 joy. Requires 1.2e33 curiosity"
+
+        let rate = layers.j.totalSpeed().div(2)
+            .times(layers.j.totalMult())
+            .times(layers.j.songMult())
+
+        return format(rate) + " joy/sec<br><br>Automatically produced (no resets)"
+    },
+    resource: "joy", // Name of prestige currency
+    baseResource: "curiosity", // Name of resource prestige is based on
+    baseAmount() {return player.cu.points}, // Get the current amount of baseResource
+    type: "static", // normal: cost to gain currency depends on amount gained. static: cost depends on how much you already have
+    base: 1e50,
+    exponent: 100, // Prestige currency exponent
+    gainMult() { // Calculate the multiplier for main currency from bonuses
+        mult = new Decimal(1)
+        return mult
+    },
+    gainExp() { // Calculate the exponent on main currency from bonuses
+        return new Decimal(1)
+    },
+    effectDescription() {
+        return "which you can use to inspire your caroling troupe."
+    },
+    update(diff) {
+        if (!player.j.unlocked) return
+        if (player.j.selection != 0) return
+
+        let progress = player.j.progress.add(
+            layers.j.totalSpeed().div(1.7).times(diff)
+        )
+
+        let completed = progress.floor()
+
+        if (completed.gt(0)) {
+            player.j.points = player.j.points.add(
+                new Decimal(layers.j.totalMult()).times(completed).times(layers.j.songMult())
+            )
+        }
+
+        player.j.progress = progress.sub(completed)
+    },
+    totalSpeed() {
+        let total = new Decimal(0)
+
+        let freeLevels = new Decimal(0)
+
+        if (player.j.songs.includes(31)) {
+            for (let i = 1; i < LEVELS.length; i++) {
+                if (player.j.points.gte(LEVELS[i])) {
+                    freeLevels = freeLevels.add(1)
+                }
+            }
+        }
+
+        for (let i = 0; i < 5; i++) {
+            let id = player.j.carolers[i]
+            if (id == 11) continue
+
+            let caroler = CAROLERS[id - 20]
+            let level = getBuyableAmount('j', 21 + i).add(freeLevels)
+
+            total = total.add(
+                new Decimal(caroler[STATS.SPEED]).add(
+                    new Decimal(caroler[STATS.SPEEDGROWTH]).times(level)
+                )
+            )
+        }
+
+        if (player.j.songs.includes(36)) {
+            total = total.times(2)
+        }
+
+        return total
+    },
+    totalMult() {
+        let total = new Decimal(1)
+
+        for (let i = 0; i < 5; i++) {
+            let id = player.j.carolers[i]
+            if (id == 11) continue
+
+            let caroler = CAROLERS[id - 20]
+            let level = getBuyableAmount('j', 11 + i)
+
+            total = total.times(
+                new Decimal(caroler[STATS.MULTGROWTH]).pow(level)
+            )
+        }
+
+        if (hasUpgrade('l',42) && hasMilestone('j',10)) total = total.times(upgradeEffect('l',42))
+
+        return total
+    },
+    songMult() {
+        let total = new Decimal(1)
+
+        // Jingle Bells
+        if (player.j.songs.includes(32)) {
+            total = total.times(1.75)
+        }
+
+        // Carol of the Bells
+        if (player.j.songs.includes(34) && player.j.carolers.includes(29)) {
+            total = total.times(4)
+        }
+
+        if (player.j.songs.includes(35)) {
+            let carolerCount = player.j.carolers.filter(id => id != 11).length
+            total = total.times(new Decimal(1.2).pow(carolerCount))
+        }
+
+        return total
+    },
+        resetsNothing() {
+        return true
+    },
+    canReset() {
+        return player.j.points.lte(0) && !hasMilestone('j',1)
+    },
+    row: 4, // Row the layer is in on the tree (0 is the first row)
+    hotkeys: [
+        {key: "j", description: "J: Reset for joy (only if you have none)", onPress(){if (canReset(this.layer)) doReset(this.layer)}},
+    ],
+    tabFormat() {
+        let content = []
+
+        content.push(
+                ["infobox","lore"],
+                "blank", 
+                "main-display",
+                "prestige-button",
+                "blank",
+        )
+
+        if (player.j.selection != 0) {
+            content.push(
+                "blank", 
+                ["display-text", "Draft something new to add to your caroling troupe."],
+                "blank", 
+                "blank", 
+                ["row", [
+                    ["clickable", player.j.offers[0]],
+                    ["clickable", player.j.offers[1]],
+                    ["clickable", player.j.offers[2]],
+                ]],
+                "blank", 
+            )
+        }
+
+        content.push(
+                "blank", 
+                ["row", [
+                    ["clickable", player.j.carolers[0]],
+                    ["clickable", player.j.carolers[1]],
+                    ["clickable", player.j.carolers[2]],
+                    ["clickable", player.j.carolers[3]],
+                    ["clickable", player.j.carolers[4]],
+                ]],
+                ["row", [
+                    ["column", [
+                        ["buyable", 11],
+                        ["buyable", 21],
+                    ]],
+                    ["column", [
+                        ["buyable", 12],
+                        ["buyable", 22],
+                    ]],
+                    ["column", [
+                        ["buyable", 13],
+                        ["buyable", 23],
+                    ]],
+                    ["column", [
+                        ["buyable", 14],
+                        ["buyable", 24],
+                    ]],
+                    ["column", [
+                        ["buyable", 15],
+                        ["buyable", 25],
+                    ]],
+                ]],
+                ["row", [
+                    ["clickable", player.j.songs[0]],
+                    ["clickable", player.j.songs[1]],
+                    ["clickable", player.j.songs[2]],
+                    ["clickable", player.j.songs[3]],
+                    ["clickable", player.j.songs[4]],
+                ]],
+                "blank",
+                "blank",
+                ["clickable", 12],
+                "blank", 
+                "blank",
+                "milestones",
+                "blank", 
+                "blank", 
+                "blank", 
+                "blank", 
+                "blank"
+        )
+
+        return content
+    },
+    infoboxes: {
+        lore: {
+            title: "Peace and Harmony for All",
+            body() {
+                return "You look at your schedule for the week and realize that tonight is the night that you agreed to go ";
+            },
+        },
+    },
+    layerShown(){return player.cu.unlocked},
+    clickables: {
+        11: {
+            title: "Empty Slot",
+            display: "Level up to fill this slot",
+            canClick() { return true },
+            onClick() {},
+            style() {
+                return {
+                    width: "120px",
+                    height: "100px",
+                }
+            },
+        },
+        12: {
+            title: "Buy Max",
+            display() {
+                return player.j.buyMax ? "ON" : "OFF"
+            },
+            canClick() { return true },
+            onClick() {
+                player.j.buyMax = !player.j.buyMax
+            },
+            style() {
+                return {
+                    width: "120px",
+                    height: "50px",
+                }
+            },
+        },
+        20: {
+            title: CAROLERS[0][STATS.NAME],
+            display() {
+                let caroler = CAROLERS[0]
+                return `
+                    Mult Growth: x${format(caroler[STATS.MULTGROWTH])}
+                    Mult Cost: x${format(caroler[STATS.MULTCOST])}
+                    Speed: ${format(caroler[STATS.SPEED])}
+                    Speed Growth: x${format(caroler[STATS.SPEEDGROWTH])}
+                    Speed Cost: x${format(caroler[STATS.SPEEDCOST])}
+                `
+            },
+            style: { width: "120px", height: "100px", backgroundColor: CAROLERS[0][6] },
+            canClick() {
+                return player.j.selection == 1 && player.j.carolers.includes(11) && player.j.offers.includes(20)
+            },
+            onClick() {
+                if (player.j.selection != 1) return
+                if (!player.j.offers.includes(20)) return
+
+                let slot = player.j.carolers.indexOf(11)
+                if (slot == -1) return
+
+                player.j.carolers[slot] = 20
+                player.j.offers = []
+                player.j.selection = 0
+            },
+        },
+        21: {
+            title: CAROLERS[1][STATS.NAME],
+            display() {
+                let caroler = CAROLERS[1]
+                return `
+                    Mult Growth: x${format(caroler[STATS.MULTGROWTH])}
+                    Mult Cost: x${format(caroler[STATS.MULTCOST])}
+                    Speed: ${format(caroler[STATS.SPEED])}
+                    Speed Growth: x${format(caroler[STATS.SPEEDGROWTH])}
+                    Speed Cost: x${format(caroler[STATS.SPEEDCOST])}
+                `
+            },
+            style: { width: "120px", height: "100px", backgroundColor: CAROLERS[1][6] },
+            canClick() {
+                return player.j.selection == 1 && player.j.carolers.includes(11) && player.j.offers.includes(21)
+            },
+            onClick() {
+                if (player.j.selection != 1) return
+                if (!player.j.offers.includes(21)) return
+
+                let slot = player.j.carolers.indexOf(11)
+                if (slot == -1) return
+
+                player.j.carolers[slot] = 21
+                player.j.offers = []
+                player.j.selection = 0
+            },
+        },
+        22: {
+            title: CAROLERS[2][STATS.NAME],
+            display() {
+                let caroler = CAROLERS[2]
+                return `
+                    Mult Growth: x${format(caroler[STATS.MULTGROWTH])}
+                    Mult Cost: x${format(caroler[STATS.MULTCOST])}
+                    Speed: ${format(caroler[STATS.SPEED])}
+                    Speed Growth: x${format(caroler[STATS.SPEEDGROWTH])}
+                    Speed Cost: x${format(caroler[STATS.SPEEDCOST])}
+                `
+            },
+            style: { width: "120px", height: "100px", backgroundColor: CAROLERS[2][6] },
+            canClick() {
+                return player.j.selection == 1 && player.j.carolers.includes(11) && player.j.offers.includes(22)
+            },
+            onClick() {
+                if (player.j.selection != 1) return
+                if (!player.j.offers.includes(22)) return
+
+                let slot = player.j.carolers.indexOf(11)
+                if (slot == -1) return
+
+                player.j.carolers[slot] = 22
+                player.j.offers = []
+                player.j.selection = 0
+            },
+        },
+        23: {
+            title: CAROLERS[3][STATS.NAME],
+            display() {
+                let caroler = CAROLERS[3]
+                return `
+                    Mult Growth: x${format(caroler[STATS.MULTGROWTH])}
+                    Mult Cost: x${format(caroler[STATS.MULTCOST])}
+                    Speed: ${format(caroler[STATS.SPEED])}
+                    Speed Growth: x${format(caroler[STATS.SPEEDGROWTH])}
+                    Speed Cost: x${format(caroler[STATS.SPEEDCOST])}
+                `
+            },
+            style: { width: "120px", height: "100px", backgroundColor: CAROLERS[3][6] },
+            canClick() {
+                return player.j.selection == 1 && player.j.carolers.includes(11) && player.j.offers.includes(23)
+            },
+            onClick() {
+                if (player.j.selection != 1) return
+                if (!player.j.offers.includes(23)) return
+
+                let slot = player.j.carolers.indexOf(11)
+                if (slot == -1) return
+
+                player.j.carolers[slot] = 23
+                player.j.offers = []
+                player.j.selection = 0
+            },
+        },
+        24: {
+            title: CAROLERS[4][STATS.NAME],
+            display() {
+                let caroler = CAROLERS[4]
+                return `
+                    Mult Growth: x${format(caroler[STATS.MULTGROWTH])}
+                    Mult Cost: x${format(caroler[STATS.MULTCOST])}
+                    Speed: ${format(caroler[STATS.SPEED])}
+                    Speed Growth: x${format(caroler[STATS.SPEEDGROWTH])}
+                    Speed Cost: x${format(caroler[STATS.SPEEDCOST])}
+                `
+            },
+            style: { width: "120px", height: "100px", backgroundColor: CAROLERS[4][6] },
+            canClick() {
+                return player.j.selection == 1 && player.j.carolers.includes(11) && player.j.offers.includes(24)
+            },
+            onClick() {
+                if (player.j.selection != 1) return
+                if (!player.j.offers.includes(24)) return
+
+                let slot = player.j.carolers.indexOf(11)
+                if (slot == -1) return
+
+                player.j.carolers[slot] = 24
+                player.j.offers = []
+                player.j.selection = 0
+            },
+        },
+        25: {
+            title: CAROLERS[5][STATS.NAME],
+            display() {
+                let caroler = CAROLERS[5]
+                return `
+                    Mult Growth: x${format(caroler[STATS.MULTGROWTH])}
+                    Mult Cost: x${format(caroler[STATS.MULTCOST])}
+                    Speed: ${format(caroler[STATS.SPEED])}
+                    Speed Growth: x${format(caroler[STATS.SPEEDGROWTH])}
+                    Speed Cost: x${format(caroler[STATS.SPEEDCOST])}
+                `
+            },
+            style: { width: "120px", height: "100px", backgroundColor: CAROLERS[5][6] },
+            canClick() {
+                return player.j.selection == 1 && player.j.carolers.includes(11) && player.j.offers.includes(25)
+            },
+            onClick() {
+                if (player.j.selection != 1) return
+                if (!player.j.offers.includes(25)) return
+
+                let slot = player.j.carolers.indexOf(11)
+                if (slot == -1) return
+
+                player.j.carolers[slot] = 25
+                player.j.offers = []
+                player.j.selection = 0
+            },
+        },
+        26: {
+            title: CAROLERS[6][STATS.NAME],
+            display() {
+                let caroler = CAROLERS[6]
+                return `
+                    Mult Growth: x${format(caroler[STATS.MULTGROWTH])}
+                    Mult Cost: x${format(caroler[STATS.MULTCOST])}
+                    Speed: ${format(caroler[STATS.SPEED])}
+                    Speed Growth: x${format(caroler[STATS.SPEEDGROWTH])}
+                    Speed Cost: x${format(caroler[STATS.SPEEDCOST])}
+                `
+            },
+            style: { width: "120px", height: "100px", backgroundColor: CAROLERS[6][6] },
+            canClick() {
+                return player.j.selection == 1 && player.j.carolers.includes(11) && player.j.offers.includes(26)
+            },
+            onClick() {
+                if (player.j.selection != 1) return
+                if (!player.j.offers.includes(26)) return
+
+                let slot = player.j.carolers.indexOf(11)
+                if (slot == -1) return
+
+                player.j.carolers[slot] = 26
+                player.j.offers = []
+                player.j.selection = 0
+            },
+        },
+        27: {
+            title: CAROLERS[7][STATS.NAME],
+            display() {
+                let caroler = CAROLERS[7]
+                return `
+                    Mult Growth: x${format(caroler[STATS.MULTGROWTH])}
+                    Mult Cost: x${format(caroler[STATS.MULTCOST])}
+                    Speed: ${format(caroler[STATS.SPEED])}
+                    Speed Growth: x${format(caroler[STATS.SPEEDGROWTH])}
+                    Speed Cost: x${format(caroler[STATS.SPEEDCOST])}
+                `
+            },
+            style: { width: "120px", height: "100px", backgroundColor: CAROLERS[7][6] },
+            canClick() {
+                return player.j.selection == 1 && player.j.carolers.includes(11) && player.j.offers.includes(27)
+            },
+            onClick() {
+                if (player.j.selection != 1) return
+                if (!player.j.offers.includes(27)) return
+
+                let slot = player.j.carolers.indexOf(11)
+                if (slot == -1) return
+
+                player.j.carolers[slot] = 27
+                player.j.offers = []
+                player.j.selection = 0
+            },
+        },
+        28: {
+            title: CAROLERS[8][STATS.NAME],
+            display() {
+                let caroler = CAROLERS[8]
+                return `
+                    Mult Growth: x${format(caroler[STATS.MULTGROWTH])}
+                    Mult Cost: x${format(caroler[STATS.MULTCOST])}
+                    Speed: ${format(caroler[STATS.SPEED])}
+                    Speed Growth: x${format(caroler[STATS.SPEEDGROWTH])}
+                    Speed Cost: x${format(caroler[STATS.SPEEDCOST])}
+                `
+            },
+            style: { width: "120px", height: "100px", backgroundColor: CAROLERS[8][6] },
+            canClick() {
+                return player.j.selection == 1 && player.j.carolers.includes(11) && player.j.offers.includes(28)
+            },
+            onClick() {
+                if (player.j.selection != 1) return
+                if (!player.j.offers.includes(28)) return
+
+                let slot = player.j.carolers.indexOf(11)
+                if (slot == -1) return
+
+                player.j.carolers[slot] = 28
+                player.j.offers = []
+                player.j.selection = 0
+            },
+        },
+        29: {
+            title: CAROLERS[9][STATS.NAME],
+            display() {
+                let caroler = CAROLERS[9]
+                return `
+                    Mult Growth: x${format(caroler[STATS.MULTGROWTH])}
+                    Mult Cost: x${format(caroler[STATS.MULTCOST])}
+                    Speed: ${format(caroler[STATS.SPEED])}
+                    Speed Growth: x${format(caroler[STATS.SPEEDGROWTH])}
+                    Speed Cost: x${format(caroler[STATS.SPEEDCOST])}
+                `
+            },
+            style: { width: "120px", height: "100px", backgroundColor: CAROLERS[9][6] },
+            canClick() {
+                return player.j.selection == 1 && player.j.carolers.includes(11) && player.j.offers.includes(29)
+            },
+            onClick() {
+                if (player.j.selection != 1) return
+                if (!player.j.offers.includes(29)) return
+
+                let slot = player.j.carolers.indexOf(11)
+                if (slot == -1) return
+
+                player.j.carolers[slot] = 29
+                player.j.offers = []
+                player.j.selection = 0
+            },
+        },
+        30: {
+            title: CAROLS[0][0],
+            display: CAROLS[0][1],
+            style: { width: "120px", height: "100px", backgroundColor: CAROLS[0][2] },
+            canClick() {
+                return player.j.selection == 2 && player.j.songs.includes(11) && player.j.offers.includes(30)
+            },
+            onClick() {
+                if (player.j.selection != 2) return
+                if (!player.j.offers.includes(30)) return
+
+                let slot = player.j.songs.indexOf(11)
+                if (slot == -1) return
+
+                player.j.songs[slot] = 30
+                player.j.offers = []
+                player.j.selection = 0
+            },
+        },
+        31: {
+            title: CAROLS[1][0],
+            display: CAROLS[1][1],
+            style: { width: "120px", height: "100px", backgroundColor: CAROLS[1][2] },
+            canClick() {
+                return player.j.selection == 2 && player.j.songs.includes(11) && player.j.offers.includes(31)
+            },
+            onClick() {
+                if (player.j.selection != 2) return
+                if (!player.j.offers.includes(31)) return
+
+                let slot = player.j.songs.indexOf(11)
+                if (slot == -1) return
+
+                player.j.songs[slot] = 31
+                player.j.offers = []
+                player.j.selection = 0
+            },
+        },
+        32: {
+            title: CAROLS[2][0],
+            display: CAROLS[2][1],
+            style: { width: "120px", height: "100px", backgroundColor: CAROLS[2][2] },
+            canClick() {
+                return player.j.selection == 2 && player.j.songs.includes(11) && player.j.offers.includes(32)
+            },
+            onClick() {
+                if (player.j.selection != 2) return
+                if (!player.j.offers.includes(32)) return
+
+                let slot = player.j.songs.indexOf(11)
+                if (slot == -1) return
+
+                player.j.songs[slot] = 32
+                player.j.offers = []
+                player.j.selection = 0
+            },
+        },
+        33: {
+            title: CAROLS[3][0],
+            display: CAROLS[3][1],
+            style: { width: "120px", height: "100px", backgroundColor: CAROLS[3][2] },
+            canClick() {
+                return player.j.selection == 2 && player.j.songs.includes(11) && player.j.offers.includes(33)
+            },
+            onClick() {
+                if (player.j.selection != 2) return
+                if (!player.j.offers.includes(33)) return
+
+                let slot = player.j.songs.indexOf(11)
+                if (slot == -1) return
+
+                player.j.songs[slot] = 33
+                player.j.offers = []
+                player.j.selection = 0
+            },
+        },
+        34: {
+            title: CAROLS[4][0],
+            display: CAROLS[4][1],
+            style: { width: "120px", height: "100px", backgroundColor: CAROLS[4][2] },
+            canClick() {
+                return player.j.selection == 2 && player.j.songs.includes(11) && player.j.offers.includes(34)
+            },
+            onClick() {
+                if (player.j.selection != 2) return
+                if (!player.j.offers.includes(34)) return
+
+                let slot = player.j.songs.indexOf(11)
+                if (slot == -1) return
+
+                player.j.songs[slot] = 34
+                player.j.offers = []
+                player.j.selection = 0
+            },
+        },
+        35: {
+            title: CAROLS[5][0],
+            display: CAROLS[5][1],
+            style: { width: "120px", height: "100px", backgroundColor: CAROLS[5][2] },
+            canClick() {
+                return player.j.selection == 2 && player.j.songs.includes(11) && player.j.offers.includes(35)
+            },
+            onClick() {
+                if (player.j.selection != 2) return
+                if (!player.j.offers.includes(35)) return
+
+                let slot = player.j.songs.indexOf(11)
+                if (slot == -1) return
+
+                player.j.songs[slot] = 35
+                player.j.offers = []
+                player.j.selection = 0
+            },
+        },
+        36: {
+            title: CAROLS[6][0],
+            display: CAROLS[6][1],
+            style: { width: "120px", height: "100px", backgroundColor: CAROLS[6][2] },
+            canClick() {
+                return player.j.selection == 2 && player.j.songs.includes(11) && player.j.offers.includes(36)
+            },
+            onClick() {
+                if (player.j.selection != 2) return
+                if (!player.j.offers.includes(36)) return
+
+                let slot = player.j.songs.indexOf(11)
+                if (slot == -1) return
+
+                player.j.songs[slot] = 36
+                player.j.offers = []
+                player.j.selection = 0
+            },
+        },
+    },
+
+    buyables: {
+        21: {
+            title: "Speed",
+            cost(x) {
+                if (player.j.carolers[0] == 11) return new Decimal(0)
+                let caroler = CAROLERS[player.j.carolers[0] - 20]
+                return new Decimal(caroler[STATS.SPEEDCOST]).pow(x.pow(SCALAR_EXPONENT))
+            },
+            display() {
+                if (player.j.carolers[0] == 11) return "No caroler equipped"
+
+                let x = getBuyableAmount('j', 21)
+                let caroler = CAROLERS[player.j.carolers[0] - 20]
+                let freeLevels = player.j.songs.includes(31) ? player.j.points.gte(LEVELS[1]) ? LEVELS.filter(level => player.j.points.gte(level)).length - 1 : 0 : 0
+                let speedLevel = x + freeLevels
+                return `Speed: ${format(new Decimal(caroler[STATS.SPEED]).add(new Decimal(caroler[STATS.SPEEDGROWTH]).times(speedLevel)))}<br>Level: ${formatWhole(x)} (+${formatWhole(freeLevels)} free)<br>Cost: ${format(tmp.j.buyables[21].cost)} Joy`
+            },
+            canAfford() {
+                if (player.j.carolers[0] == 11) return false
+                return player.j.points.gte(tmp.j.buyables[21].cost)
+            },
+            buy() { buyCarolingBuyable(21) },
+            style() {
+                return {
+                    width: "120px",
+                    height: "75px",
+                }
+            },
+        },
+        22: {
+            title: "Speed",
+            cost(x) {
+                if (player.j.carolers[1] == 11) return new Decimal(0)
+                let caroler = CAROLERS[player.j.carolers[1] - 20]
+                return new Decimal(caroler[STATS.SPEEDCOST]).pow(x.pow(SCALAR_EXPONENT))
+            },
+            display() {
+                if (player.j.carolers[1] == 11) return "No caroler equipped"
+
+                let x = getBuyableAmount('j', 22)
+                let caroler = CAROLERS[player.j.carolers[1] - 20]
+                let freeLevels = player.j.songs.includes(31) ? LEVELS.filter(level => player.j.points.gte(level)).length - 1 : 0
+                let speedLevel = x + freeLevels
+                return `Speed: ${format(new Decimal(caroler[STATS.SPEED]).add(new Decimal(caroler[STATS.SPEEDGROWTH]).times(speedLevel)))}<br>Level: ${formatWhole(x)} (+${formatWhole(freeLevels)} free)<br>Cost: ${format(tmp.j.buyables[22].cost)} Joy`
+            },
+            canAfford() {
+                if (player.j.carolers[1] == 11) return false
+                return player.j.points.gte(tmp.j.buyables[22].cost)
+            },
+            buy() { buyCarolingBuyable(22) },
+            style() {
+                return {
+                    width: "120px",
+                    height: "75px",
+                }
+            },
+        },
+        23: {
+            title: "Speed",
+            cost(x) {
+                if (player.j.carolers[2] == 11) return new Decimal(0)
+                let caroler = CAROLERS[player.j.carolers[2] - 20]
+                return new Decimal(caroler[STATS.SPEEDCOST]).pow(x.pow(SCALAR_EXPONENT))
+            },
+            display() {
+                if (player.j.carolers[2] == 11) return "No caroler equipped"
+
+                let x = getBuyableAmount('j', 23)
+                let caroler = CAROLERS[player.j.carolers[2] - 20]
+                let freeLevels = player.j.songs.includes(31) ? LEVELS.filter(level => player.j.points.gte(level)).length - 1 : 0
+                let speedLevel = x + freeLevels
+                return `Speed: ${format(new Decimal(caroler[STATS.SPEED]).add(new Decimal(caroler[STATS.SPEEDGROWTH]).times(speedLevel)))}<br>Level: ${formatWhole(x)} (+${formatWhole(freeLevels)} free)<br>Cost: ${format(tmp.j.buyables[23].cost)} Joy`
+            },
+            canAfford() {
+                if (player.j.carolers[2] == 11) return false
+                return player.j.points.gte(tmp.j.buyables[23].cost)
+            },
+            buy() { buyCarolingBuyable(23) },
+            style() {
+                return {
+                    width: "120px",
+                    height: "75px",
+                }
+            },
+        },
+        24: {
+            title: "Speed",
+            cost(x) {
+                if (player.j.carolers[3] == 11) return new Decimal(0)
+                let caroler = CAROLERS[player.j.carolers[3] - 20]
+                return new Decimal(caroler[STATS.SPEEDCOST]).pow(x.pow(SCALAR_EXPONENT))
+            },
+            display() {
+                if (player.j.carolers[3] == 11) return "No caroler equipped"
+
+                let x = getBuyableAmount('j', 24)
+                let caroler = CAROLERS[player.j.carolers[3] - 20]
+                let freeLevels = player.j.songs.includes(31) ? LEVELS.filter(level => player.j.points.gte(level)).length - 1 : 0
+                let speedLevel = x + freeLevels
+                return `Speed: ${format(new Decimal(caroler[STATS.SPEED]).add(new Decimal(caroler[STATS.SPEEDGROWTH]).times(speedLevel)))}<br>Level: ${formatWhole(x)} (+${formatWhole(freeLevels)} free)<br>Cost: ${format(tmp.j.buyables[24].cost)} Joy`
+            },
+            canAfford() {
+                if (player.j.carolers[3] == 11) return false
+                return player.j.points.gte(tmp.j.buyables[24].cost)
+            },
+            buy() { buyCarolingBuyable(24) },
+            style() {
+                return {
+                    width: "120px",
+                    height: "75px",
+                }
+            },
+        },
+        25: {
+            title: "Speed",
+            cost(x) {
+                if (player.j.carolers[4] == 11) return new Decimal(0)
+                let caroler = CAROLERS[player.j.carolers[4] - 20]
+                return new Decimal(caroler[STATS.SPEEDCOST]).pow(x.pow(SCALAR_EXPONENT))
+            },
+            display() {
+                if (player.j.carolers[4] == 11) return "No caroler equipped"
+
+                let x = getBuyableAmount('j', 25)
+                let caroler = CAROLERS[player.j.carolers[4] - 20]
+                let freeLevels = player.j.songs.includes(31) ? LEVELS.filter(level => player.j.points.gte(level)).length - 1 : 0
+                let speedLevel = x + freeLevels
+                return `Speed: ${format(new Decimal(caroler[STATS.SPEED]).add(new Decimal(caroler[STATS.SPEEDGROWTH]).times(speedLevel)))}<br>Level: ${formatWhole(x)} (+${formatWhole(freeLevels)} free)<br>Cost: ${format(tmp.j.buyables[25].cost)} Joy`
+            },
+            canAfford() {
+                if (player.j.carolers[4] == 11) return false
+                return player.j.points.gte(tmp.j.buyables[25].cost)
+            },
+            buy() { buyCarolingBuyable(25) },
+            style() {
+                return {
+                    width: "120px",
+                    height: "75px",
+                }
+            },
+        },
+
+        11: {
+            title: "Multiplier",
+            cost(x) {
+                if (player.j.carolers[0] == 11) return new Decimal(0)
+                let caroler = CAROLERS[player.j.carolers[0] - 20]
+                let cost = new Decimal(caroler[STATS.MULTCOST]).pow(x.pow(SCALAR_EXPONENT))
+
+                if (player.j.songs.includes(33)) {
+                    let speed = new Decimal(caroler[STATS.SPEED]).add(
+                        new Decimal(caroler[STATS.SPEEDGROWTH]).times(getBuyableAmount('j', 21))
+                    )
+                    cost = cost.div(speed)
+                }
+
+                return cost
+            },
+            display() {
+                if (player.j.carolers[0] == 11) return "No caroler equipped"
+
+                let x = getBuyableAmount('j', 11)
+                let caroler = CAROLERS[player.j.carolers[0] - 20]
+                return `Multiplier: x${format(new Decimal(caroler[STATS.MULTGROWTH]).pow(x))}<br>Level: ${formatWhole(x)}<br>Cost: ${format(tmp.j.buyables[11].cost)} Joy`
+            },
+            canAfford() {
+                if (player.j.carolers[0] == 11) return false
+                return player.j.points.gte(tmp.j.buyables[11].cost)
+            },
+            buy() { buyCarolingBuyable(11) },
+            style() {
+                return {
+                    width: "120px",
+                    height: "75px",
+                }
+            },
+        },
+        12: {
+            title: "Multiplier",
+            cost(x) {
+                if (player.j.carolers[1] == 11) return new Decimal(0)
+                let caroler = CAROLERS[player.j.carolers[1] - 20]
+                let cost = new Decimal(caroler[STATS.MULTCOST]).pow(x.pow(SCALAR_EXPONENT))
+
+                if (player.j.songs.includes(33)) {
+                    let speed = new Decimal(caroler[STATS.SPEED]).add(
+                        new Decimal(caroler[STATS.SPEEDGROWTH]).times(getBuyableAmount('j', 22))
+                    )
+                    cost = cost.div(speed)
+                }
+
+                return cost
+            },
+            display() {
+                if (player.j.carolers[1] == 11) return "No caroler equipped"
+
+                let x = getBuyableAmount('j', 12)
+                let caroler = CAROLERS[player.j.carolers[1] - 20]
+                return `Multiplier: x${format(new Decimal(caroler[STATS.MULTGROWTH]).pow(x))}<br>Level: ${formatWhole(x)}<br>Cost: ${format(tmp.j.buyables[12].cost)} Joy`
+            },
+            canAfford() {
+                if (player.j.carolers[1] == 11) return false
+                return player.j.points.gte(tmp.j.buyables[12].cost)
+            },
+            buy() { buyCarolingBuyable(12) },
+            style() {
+                return {
+                    width: "120px",
+                    height: "75px",
+                }
+            },
+        },
+        13: {
+            title: "Multiplier",
+            cost(x) {
+                if (player.j.carolers[2] == 11) return new Decimal(0)
+                let caroler = CAROLERS[player.j.carolers[2] - 20]
+                let cost = new Decimal(caroler[STATS.MULTCOST]).pow(x.pow(SCALAR_EXPONENT))
+
+                if (player.j.songs.includes(33)) {
+                    let speed = new Decimal(caroler[STATS.SPEED]).add(
+                        new Decimal(caroler[STATS.SPEEDGROWTH]).times(getBuyableAmount('j', 23))
+                    )
+                    cost = cost.div(speed)
+                }
+
+                return cost
+            },
+            display() {
+                if (player.j.carolers[2] == 11) return "No caroler equipped"
+
+                let x = getBuyableAmount('j', 13)
+                let caroler = CAROLERS[player.j.carolers[2] - 20]
+                return `Multiplier: x${format(new Decimal(caroler[STATS.MULTGROWTH]).pow(x))}<br>Level: ${formatWhole(x)}<br>Cost: ${format(tmp.j.buyables[13].cost)} Joy`
+            },
+            canAfford() {
+                if (player.j.carolers[2] == 11) return false
+                return player.j.points.gte(tmp.j.buyables[13].cost)
+            },
+            buy() { buyCarolingBuyable(13) },
+            style() {
+                return {
+                    width: "120px",
+                    height: "75px",
+                }
+            },
+        },
+        14: {
+            title: "Multiplier",
+            cost(x) {
+                if (player.j.carolers[3] == 11) return new Decimal(0)
+                let caroler = CAROLERS[player.j.carolers[3] - 20]
+                let cost = new Decimal(caroler[STATS.MULTCOST]).pow(x.pow(SCALAR_EXPONENT))
+
+                if (player.j.songs.includes(33)) {
+                    let speed = new Decimal(caroler[STATS.SPEED]).add(
+                        new Decimal(caroler[STATS.SPEEDGROWTH]).times(getBuyableAmount('j', 24))
+                    )
+                    cost = cost.div(speed)
+                }
+
+                return cost
+            },
+            display() {
+                if (player.j.carolers[3] == 11) return "No caroler equipped"
+
+                let x = getBuyableAmount('j', 14)
+                let caroler = CAROLERS[player.j.carolers[3] - 20]
+                return `Multiplier: x${format(new Decimal(caroler[STATS.MULTGROWTH]).pow(x))}<br>Level: ${formatWhole(x)}<br>Cost: ${format(tmp.j.buyables[14].cost)} Joy`
+            },
+            canAfford() {
+                if (player.j.carolers[3] == 11) return false
+                return player.j.points.gte(tmp.j.buyables[14].cost)
+            },
+            buy() { buyCarolingBuyable(14) },
+            style() {
+                return {
+                    width: "120px",
+                    height: "75px",
+                }
+            },
+        },
+        15: {
+            title: "Multiplier",
+            cost(x) {
+                if (player.j.carolers[4] == 11) return new Decimal(0)
+                let caroler = CAROLERS[player.j.carolers[4] - 20]
+                let cost = new Decimal(caroler[STATS.MULTCOST]).pow(x.pow(SCALAR_EXPONENT))
+
+                if (player.j.songs.includes(33)) {
+                    let speed = new Decimal(caroler[STATS.SPEED]).add(
+                        new Decimal(caroler[STATS.SPEEDGROWTH]).times(getBuyableAmount('j', 25))
+                    )
+                    cost = cost.div(speed)
+                }
+
+                return cost
+            },
+            display() {
+                if (player.j.carolers[4] == 11) return "No caroler equipped"
+
+                let x = getBuyableAmount('j', 15)
+                let caroler = CAROLERS[player.j.carolers[4] - 20]
+                return `Multiplier: x${format(new Decimal(caroler[STATS.MULTGROWTH]).pow(x))}<br>Level: ${formatWhole(x)}<br>Cost: ${format(tmp.j.buyables[15].cost)} Joy`
+            },
+            canAfford() {
+                if (player.j.carolers[4] == 11) return false
+                return player.j.points.gte(tmp.j.buyables[15].cost)
+            },
+            buy() { buyCarolingBuyable(15) },
+            style() {
+                return {
+                    width: "120px",
+                    height: "75px",
+                }
+            },
+        },
+    },
+    milestones: {
+        1: {
+            requirementDescription: "Level 1: Reach " + formatWhole(LEVELS[1]) + " total joy",
+            done() {
+                return player.j.points.gte(LEVELS[1])
+            },
+            effectDescription() {
+                return "Reward: Start carolling with your troupe."
+            },
+        },
+        2: {
+            requirementDescription: "Level 2: Reach " + formatWhole(LEVELS[2]) + " total joy",
+            done() {
+                return player.j.points.gte(LEVELS[2])
+            },
+            effectDescription() {
+                return "Reward: Select a new caroler to add to your troupe."
+            },
+            onComplete() {
+                generateDraft(1) // Carolers
+                player.j.draftedMilestones.push(2)
+                player.j.selection = 1
+            },
+        },
+        3: {
+            requirementDescription: "Level 3: Reach " + formatWhole(LEVELS[3]) + " total joy",
+            done() {
+                return player.j.points.gte(LEVELS[3])
+            },
+            effectDescription() {
+                return "Reward: Select a new carol to add to your repertoire."
+            },
+            onComplete() {
+                generateDraft(2) // Songs
+                player.j.draftedMilestones.push(3)
+                player.j.selection = 2
+            },
+        },
+        4: {
+            requirementDescription: "Level 4: Reach " + formatWhole(LEVELS[4]) + " total joy",
+            done() {
+                return player.j.points.gte(LEVELS[4])
+            },
+            effectDescription() {
+                return "Reward: Select a new caroler to add to your troupe."
+            },
+            onComplete() {
+                generateDraft(1) // Carolers
+                player.j.draftedMilestones.push(4)
+                player.j.selection = 1
+            },
+        },
+        5: {
+            requirementDescription: "Level 5: Reach " + formatWhole(LEVELS[5]) + " total joy",
+            done() {
+                return player.j.points.gte(LEVELS[5])
+            },
+            effectDescription() {
+                return "Reward: Select a new carol to add to your repertoire."
+            },
+            onComplete() {
+                generateDraft(2) // Songs
+                player.j.draftedMilestones.push(5)
+                player.j.selection = 2
+            },
+        },
+        6: {
+            requirementDescription: "Level 6: Reach " + formatWhole(LEVELS[6]) + " total joy",
+            done() {
+                return player.j.points.gte(LEVELS[6])
+            },
+            effectDescription() {
+                return "Reward: Select a new caroler to add to your troupe."
+            },
+            onComplete() {
+                generateDraft(1) // Carolers
+                player.j.draftedMilestones.push(6)
+                player.j.selection = 1
+            },
+        },
+        7: {
+            requirementDescription: "Level 7: Reach " + formatWhole(LEVELS[7]) + " total joy",
+            done() {
+                return player.j.points.gte(LEVELS[7])
+            },
+            effectDescription() {
+                return "Reward: Select a new carol to add to your repertoire."
+            },
+            onComplete() {
+                generateDraft(2) // Songs
+                player.j.draftedMilestones.push(7)
+                player.j.selection = 2
+            },
+        },
+        8: {
+            requirementDescription: "Level 8: Reach " + formatWhole(LEVELS[8]) + " total joy",
+            done() {
+                return player.j.points.gte(LEVELS[8])
+            },
+            effectDescription() {
+                return "Reward: Select a new caroler to add to your troupe."
+            },
+            onComplete() {
+                generateDraft(1) // Carolers
+                player.j.draftedMilestones.push(8)
+                player.j.selection = 1
+            },
+        },
+        9: {
+            requirementDescription: "Level 9: Reach " + formatWhole(LEVELS[9]) + " total joy",
+            done() {
+                return player.j.points.gte(LEVELS[9])
+            },
+            effectDescription() {
+                return "Reward: Select a new carol to add to your repertoire."
+            },
+            onComplete() {
+                generateDraft(2) // Songs
+                player.j.draftedMilestones.push(9)
+                player.j.selection = 2
+            },
+        },
+        10: {
+            requirementDescription: "Level 10: Reach " + formatWhole(LEVELS[10]) + " total joy",
+            done() {
+                return player.j.points.gte(LEVELS[10])
+            },
+            effectDescription() {
+                return "Reward: Complete your caroling route, and multiply<br>Christmas cheer by the square root of your joy.<br> Currently: " + format(player.j.points.pow(0.5).add(1))
             },
         },
     },

@@ -12,8 +12,11 @@ addLayer("tree-tab", {
     tabFormat: [
         ["tree", function() {return (layoutInfo.treeLayout ? layoutInfo.treeLayout : TREE_LAYERS)}],
         ["display-text", function() {
-            return "Day 11 Goal: 1.2e33 curiosity"
+            return "Day 12 Goal: 1.3e24 joy"
         }],
+        "blank",
+        "blank",
+        "blank",
     ],
     previousTab: "",
     leftTab: true,
