@@ -5973,7 +5973,7 @@ addLayer("j", {
     },
     milestones: {
         1: {
-            requirementDescription: "Level 1: Reach " + formatWhole(LEVELS[1]) + " total joy",
+            requirementDescription: "Level 1: Reach " + formatWhole(LEVELS[1]) + " joy",
             done() {
                 return player.j.points.gte(LEVELS[1])
             },
@@ -5982,7 +5982,7 @@ addLayer("j", {
             },
         },
         2: {
-            requirementDescription: "Level 2: Reach " + formatWhole(LEVELS[2]) + " total joy",
+            requirementDescription: "Level 2: Reach " + formatWhole(LEVELS[2]) + " joy",
             done() {
                 return player.j.points.gte(LEVELS[2])
             },
@@ -5996,7 +5996,7 @@ addLayer("j", {
             },
         },
         3: {
-            requirementDescription: "Level 3: Reach " + formatWhole(LEVELS[3]) + " total joy",
+            requirementDescription: "Level 3: Reach " + formatWhole(LEVELS[3]) + " joy",
             done() {
                 return player.j.points.gte(LEVELS[3])
             },
@@ -6010,7 +6010,7 @@ addLayer("j", {
             },
         },
         4: {
-            requirementDescription: "Level 4: Reach " + formatWhole(LEVELS[4]) + " total joy",
+            requirementDescription: "Level 4: Reach " + formatWhole(LEVELS[4]) + " joy",
             done() {
                 return player.j.points.gte(LEVELS[4])
             },
@@ -6024,7 +6024,7 @@ addLayer("j", {
             },
         },
         5: {
-            requirementDescription: "Level 5: Reach " + formatWhole(LEVELS[5]) + " total joy",
+            requirementDescription: "Level 5: Reach " + formatWhole(LEVELS[5]) + " joy",
             done() {
                 return player.j.points.gte(LEVELS[5])
             },
@@ -6038,7 +6038,7 @@ addLayer("j", {
             },
         },
         6: {
-            requirementDescription: "Level 6: Reach " + formatWhole(LEVELS[6]) + " total joy",
+            requirementDescription: "Level 6: Reach " + formatWhole(LEVELS[6]) + " joy",
             done() {
                 return player.j.points.gte(LEVELS[6])
             },
@@ -6052,7 +6052,7 @@ addLayer("j", {
             },
         },
         7: {
-            requirementDescription: "Level 7: Reach " + formatWhole(LEVELS[7]) + " total joy",
+            requirementDescription: "Level 7: Reach " + formatWhole(LEVELS[7]) + " joy",
             done() {
                 return player.j.points.gte(LEVELS[7])
             },
@@ -6066,7 +6066,7 @@ addLayer("j", {
             },
         },
         8: {
-            requirementDescription: "Level 8: Reach " + formatWhole(LEVELS[8]) + " total joy",
+            requirementDescription: "Level 8: Reach " + formatWhole(LEVELS[8]) + " joy",
             done() {
                 return player.j.points.gte(LEVELS[8])
             },
@@ -6080,7 +6080,7 @@ addLayer("j", {
             },
         },
         9: {
-            requirementDescription: "Level 9: Reach " + formatWhole(LEVELS[9]) + " total joy",
+            requirementDescription: "Level 9: Reach " + formatWhole(LEVELS[9]) + " joy",
             done() {
                 return player.j.points.gte(LEVELS[9])
             },
@@ -6094,7 +6094,7 @@ addLayer("j", {
             },
         },
         10: {
-            requirementDescription: "Level 10: Reach " + formatWhole(LEVELS[10]) + " total joy",
+            requirementDescription: "Level 10: Reach " + formatWhole(LEVELS[10]) + " joy",
             done() {
                 return player.j.points.gte(LEVELS[10])
             },
