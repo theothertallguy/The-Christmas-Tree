@@ -5203,7 +5203,7 @@ addLayer("j", {
         lore: {
             title: "Peace and Harmony for All",
             body() {
-                return "You look at your schedule for the week and realize that tonight is the night that you agreed to go ";
+                return "You look at your schedule for the week and realize that tonight is the night that you agreed to go carolling with your friends. You're not exactly sure who is going yet or what is being sung, but you decide that you will go all the same. After all, you're quite certain tonight is going to be a great night, and you've never let uncertainty stop you before.";
             },
         },
     },
