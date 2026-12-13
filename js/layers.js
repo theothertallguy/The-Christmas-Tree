@@ -4915,7 +4915,7 @@ const STATS = {
     COLOUR: 6,
 }
 
-const LEVELS = [0,1,100,2e4,1e6,1e8,2e9,3e11,5e12,1e17,1e18,]
+const LEVELS = [0,1,100,1e4,1e6,2e8,3e9,4e11,5e12,6e16,1e18,]
 
 const CAROLERS = [
     ["Sally Soprano",   1.66, 3, 10, 2, 1.6,"#a81313"],
