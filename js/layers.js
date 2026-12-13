@@ -4991,6 +4991,8 @@ addLayer("j", {
         draftType: 0,
         draftedMilestones: [],
         buyMax: false,
+        autoBuying: false,
+        resetImminent: false,
     }},
     color: "#745dc5",
     branches: [['o'],['st']],
@@ -5130,6 +5132,10 @@ addLayer("j", {
                 "main-display",
                 "prestige-button",
                 "blank",
+                ["display-text", "There are 10 levels to attain. Production starts at Level 1."],
+                ["display-text", "Each time you level up, you will draft one of three carolers, or one of three Christmas carols (they alternate)."],
+                ["display-text", "You will end Day 12 with 5 out of the 10 carolers and 5 out of the 7 Christmas carols.."],
+                "blank",
         )
 
         if (player.j.selection != 0) {
@@ -5192,7 +5198,11 @@ addLayer("j", {
                 "blank",
                 "milestones",
                 "blank", 
+                ["display-text", "<b>WARNING: THIS WILL RESET THE WHOLE LAYER.</b>"],
+                ["display-text", "Lets you reset if you'd like to draft again or if you feel stuck."],
+                ["display-text", "'Essence of Joy' won't kick in until you beat Level 10."],
                 "blank", 
+                ["clickable", 13],
                 "blank", 
                 "blank", 
                 "blank"
@@ -5236,6 +5246,41 @@ addLayer("j", {
                     width: "120px",
                     height: "50px",
                 }
+            },
+        },
+        13: {
+            title: "Reset Caroling back to Level 1 and start over",
+            canClick() {
+                return true;
+            },
+            onClick() {
+                // Reset Caroling progress
+                player.j.points = new Decimal(1);
+                player.j.progress = new Decimal(0);
+
+                player.j.carolers = [20, 11, 11, 11, 11];
+                player.j.songs = [30, 11, 11, 11, 11];
+
+                player.j.selection = 0;
+                player.j.offers = [];
+                player.j.draftType = 0;
+                player.j.draftedMilestones = [];
+
+                // Reset all Caroling buyables
+                for (let id = 11; id <= 15; id++) {
+                    setBuyableAmount('j', id, 0);
+                }
+                for (let id = 21; id <= 25; id++) {
+                    setBuyableAmount('j', id, 0);
+                }
+
+                player.j.milestones = [];
+            },
+            style() {
+                return {
+                    width: "180px",
+                    height: "60px",
+                };
             },
         },
         20: {

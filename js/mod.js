@@ -12,11 +12,14 @@ let modInfo = {
 
 // Set your version in num and name
 let VERSION = {
-	num: "0.12",
+	num: "0.12.1",
 	name: "December 12th: Joy",
 }
 
 let changelog = `<h1>Changelog:</h1><br>
+	<h3>v0.12.1</h3><br>
+		- Added a reset button to try different things or just in general play again.<br>
+		- Added some more remider/informational text.<br>
 	<h3>v0.12</h3><br>
 		- Added joy.<br>
 		- Added the eleventh fireplace.<br>
