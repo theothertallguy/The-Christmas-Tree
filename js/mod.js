@@ -17,7 +17,7 @@ let VERSION = {
 }
 
 let changelog = `<h1>Changelog:</h1><br>
-	<h3>v0.11</h3><br>
+	<h3>v0.12</h3><br>
 		- Added joy.<br>
 		- Added the eleventh fireplace.<br>
 		- Added some clarifying text to reset buttons in row 5.<br>
