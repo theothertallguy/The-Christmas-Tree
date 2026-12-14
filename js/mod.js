@@ -12,11 +12,16 @@ let modInfo = {
 
 // Set your version in num and name
 let VERSION = {
-	num: "0.12.1",
-	name: "December 12th: Joy",
+	num: "0.13",
+	name: "December 13th: Sled",
 }
 
 let changelog = `<h1>Changelog:</h1><br>
+	<h3>v0.13</h3><br>
+		- Added a sled<br>
+		- Added the sledding courses<br>
+		- Added the twelfth fireplace<br>
+		- Tweaked the colour of ornaments node to make it a touch more green.<br>
 	<h3>v0.12.1</h3><br>
 		- Added a reset button to try different things or just in general play again.<br>
 		- Added some more remider/informational text.<br>
@@ -125,7 +130,7 @@ let changelog = `<h1>Changelog:</h1><br>
 		- Added Christmas cheer.<br>
 		- Added Christmas magic.`
 
-let winText = `Congratulations! You have reached the goal for Day 12. Come back tomorrow for Day 13!`
+let winText = `Congratulations! You have reached the goal for Day 13. Come back tomorrow for Day 14!`
 
 // If you add new functions anywhere inside of a layer, and those functions have an effect when called, add them here.
 // (The ones here are examples, all official functions are already taken care of)
@@ -189,7 +194,7 @@ var displayThings = [
 
 // Determines when the game "ends"
 function isEndgame() {
-	return player.j.points.gte(new Decimal("1.3e24"))
+	return player.sled.wallet.gte(1400) && hasMilestone('sled',3)
 }
 
 

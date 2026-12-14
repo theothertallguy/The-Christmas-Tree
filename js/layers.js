@@ -89,6 +89,7 @@ addLayer("m", {
             title: "Check the calendar.",
             description: "Generate 1 Christmas cheer per layer unlocked.",
             effect() {
+                if (player['sled'].unlocked) return new Decimal(12)
                 if (player['j'].unlocked) return new Decimal(12)
                 if (player['cu'].unlocked) return new Decimal(11)
                 if (player['w'].unlocked) return new Decimal(10)
@@ -103,6 +104,7 @@ addLayer("m", {
                 return new Decimal(1)
             },
             effectDisplay() { 
+                if (player['sled'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['j'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['cu'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['w'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
@@ -587,6 +589,12 @@ addLayer("s", {
     passiveGeneration() { 
         return hasUpgrade('c',22) ? 1 : 0 
     },
+    snowstormExponent() {
+        exStormment = SNOWSTORM_EFFECT
+        exStormment = exStormment.add(layers.li.blueEffect())
+        if (hasUpgrade('s',24)) exStormment = exStormment.add(upgradeEffect('s',24))
+        return exStormment
+    },
     doReset(resettingLayer) {
         if (layers[resettingLayer].row > this.row) {
             let keep = []
@@ -615,16 +623,11 @@ addLayer("s", {
         if (hasUpgrade('li',34)) snowstorm = snowstorm.times(upgradeEffect('li',34))
         snowstorm = snowstorm.times(buyableEffect('o',33))
 
-
-        exStormment = SNOWSTORM_EFFECT
-        exStormment = exStormment.add(layers.li.blueEffect())
-        if (hasUpgrade('s',24)) exStormment = exStormment.add(upgradeEffect('s',24))
-
-        if (inChallenge('c', 12)) return Decimal.max(1, player[this.layer].points.pow(exStormment))
+        if (inChallenge('c', 12)) return Decimal.max(1, player[this.layer].points.pow(layers.s.snowstormExponent()))
 
         if (player[this.layer].points.lte(snowdrift)) return player[this.layer].points.add(new Decimal(2))
         if (player[this.layer].points.lte(snowstorm)) return player[this.layer].points.add(new Decimal(2)).sub(snowdrift).pow(exSnownent).add(snowdrift)
-        return player[this.layer].points.add(new Decimal(2)).sub(snowstorm).pow(exStormment).add(snowstorm).sub(snowdrift).pow(exSnownent).add(snowdrift)
+        return player[this.layer].points.add(new Decimal(2)).sub(snowstorm).pow(layers.s.snowstormExponent()).add(snowstorm).sub(snowdrift).pow(exSnownent).add(snowdrift)
     },
     effectDescription() {
         return "which are multiplying Christmas cheer by " + format(tmp.s.effect) + "x"
@@ -675,11 +678,8 @@ addLayer("s", {
                 if (hasUpgrade('l',23)) snowBase = snowBase.times(upgradeEffect('l',23))
                 if (hasUpgrade('li',34)) snowBase = snowBase.times(upgradeEffect('li',34))
                 snowBase = snowBase.times(buyableEffect('o',33))
-                exStormment = SNOWSTORM_EFFECT
-                exStormment = exStormment.add(layers.li.blueEffect())
-                if (hasUpgrade('s',24)) exStormment = exStormment.add(upgradeEffect('s',24))
-                if (inChallenge('c', 12)) return 'Snowflakes have their bonus raised to the power of ' + format(exStormment)
-                return 'Snowflakes above ' + format(snowBase) + ' have their bonus raised to the power of ' + format(exStormment)
+                if (inChallenge('c', 12)) return 'Snowflakes have their bonus raised to the power of ' + format(layers.s.snowstormExponent())
+                return 'Snowflakes above ' + format(snowBase) + ' have their bonus raised to the power of ' + format(layers.s.snowstormExponent())
             },
 				{}],
 		"blank",
@@ -807,6 +807,7 @@ addLayer("s", {
                 player.s.snowflakesSpent = player.s.snowflakesSpent.plus(tmp.s.upgrades[this.id].cost)
             },
             effect() {
+                if (hasMilestone('sled',0)) return tmp.s.effect.pow(2.1)
                 return tmp.s.effect.pow(2)
             },
             effectDisplay() { return format(upgradeEffect(this.layer, this.id))+"x" },
@@ -887,6 +888,7 @@ addLayer("s", {
                 base = new Decimal(6.25)
                 ups = base.pow(ups)
                 if (hasChallenge('c',12)) ups = ups.pow(2)
+                if (hasMilestone('sled',1)) ups = ups.pow(2)
                 return ups
             },
             effectDisplay() { return format(upgradeEffect(this.layer, this.id))+"x" },
@@ -965,6 +967,7 @@ addLayer("s", {
             effect() {
                 eff = new Decimal(0.1)
                 if (hasMilestone('st',1)) eff = eff.add(layers.st.dadReward())
+                if (hasMilestone('sled',2)) eff = eff.add(0.0018)
                 return eff
             },
             effectDisplay() { return format(upgradeEffect(this.layer, this.id))+"x" },
@@ -983,10 +986,7 @@ addLayer("s", {
                 player.s.snowflakesSpent = player.s.snowflakesSpent.plus(tmp.s.upgrades[this.id].cost)
             },
             effect() {
-                exStormment = SNOWSTORM_EFFECT
-                exStormment = exStormment.add(layers.li.blueEffect())
-                if (hasUpgrade('s',24)) exStormment = exStormment.add(upgradeEffect('s',24))
-                return exStormment.add(new Decimal(1))
+                return layers.s.snowstormExponent().add(new Decimal(1))
             },
             effectDisplay() { return "^"+format(upgradeEffect(this.layer, this.id)) },
             unlocked() {
@@ -1548,11 +1548,37 @@ addLayer("y", {
         43: {
             title: "With My Own Money",
             cost() { return new Decimal(1) },
-            unlocked() { return player.cu.unlocked},
+            unlocked() { return player.j.unlocked},
             display() {
                 let data = tmp[this.layer].buyables[this.id]
                 let txt = ""
-                txt = txt + "\nEveryone really liked their gifts that year. I was so proud of myself. \n\nAdd 8 new steps in the curiosity adventure.\n\n"
+                txt = txt + "\nEveryone really liked their gifts that year. I was so proud of myself. \n\nAdd 6 new steps in the curiosity adventure.\n\n"
+                txt = txt + "Requires " + format(data.cost) + " Hearth Flames"
+                return txt
+            },
+            canAfford() {
+                return layers.y.hearthFlames().sub(player.y.hearthFlamesSpent).gte(this.cost()) &&
+                    getBuyableAmount(this.layer, this.id).lt(1)
+            },
+            buy() {
+                setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
+                player[this.layer].hearthFlamesSpent = player[this.layer].hearthFlamesSpent.add(this.cost())
+            },
+            style() {
+                return {
+                    backgroundColor: getBuyableAmount(this.layer, this.id).gte(1) ? "#eebe22":"#59452f",
+                }
+            },
+        },
+        
+        44: {
+            title: "A New Song And Dance",
+            cost() { return new Decimal(1) },
+            unlocked() { return player.sled.unlocked},
+            display() {
+                let data = tmp[this.layer].buyables[this.id]
+                let txt = ""
+                txt = txt + "\nI got the lead in the Christmas concert! It was so much fun.. \n\nAdd slots for the other 5 carolers and other 2 songs once you reach Level 10.\n\n"
                 txt = txt + "Requires " + format(data.cost) + " Hearth Flames"
                 return txt
             },
@@ -2133,15 +2159,15 @@ addLayer("l", {
         },
         43: {
             fullDisplay() { 
-                req = new Decimal(10)
-                return "<b>Essence of ???</b><br><br>Boosts ??? by the Legacy Boost.<br><br>Requires ???/???" 
+                req = new Decimal(20)
+                return "<b>Essence of Sledding</b><br>The legacy boost boosts sledding success chance by +10%. <br><br>Requires "+formatWhole(new Decimal(player.sled.bestEvents))+"/"+formatWhole(req)+" best sledding events completed." 
             },
             cost: new Decimal(0),
             effect() {
-                return tmp.l.effect
+                return tmp.l.effect.add(1).log(10).div(100)
             },
             canAfford() { 
-                return false
+                return player.sled.bestEvents.gte(20)
             },
             unlocked() { 
                 return getBuyableAmount('y',32).gte(1)
@@ -2352,7 +2378,7 @@ addLayer("o", {
         ornamentsSpent: new Decimal(0),
         prodOrnaments: new Decimal(0)
     }},
-    color: "#9dffb2",
+    color: "#5fdb7a",
     requires: new Decimal("6e675"), // Can be a function that takes requirement increases into account
     resource: "ornament boxes", // Name of prestige currency
     baseResource: "Christmas cheer", // Name of resource prestige is based on
@@ -3219,8 +3245,10 @@ addLayer("li", {
     blueEffect() {
         let x = player.li.blueLight.add(1).log(10)
         let delay = 50
+        let cap = new Decimal(0.1)
+        if (hasMilestone('sled',3)) cap = new Decimal(0.12)
         if (hasUpgrade('w',43)) delay = 25
-        return new Decimal(0.1).times(x.div(x.add(delay)))
+        return new Decimal(cap).times(x.div(x.add(delay)))
     },
     cyanEffect() {
 
@@ -4976,6 +5004,128 @@ function buyCarolingBuyable(id) {
     }
 }
 
+
+// ---- Hearth Flame 44 ("A New Song And Dance") support ----
+const J_BASE_CAROLER_SLOTS = 5
+const J_BASE_SONG_SLOTS = 5
+
+function joyExpanded() {
+    return getBuyableAmount('y', 44).gte(1) && hasMilestone('j', 10)
+}
+
+function joyCarolerSlots() {
+    return player.j.carolers.length
+}
+
+function joyFreeSpeedLevels() {
+    if (!player.j.songs.includes(31)) return new Decimal(0)
+    let n = 0
+    for (let i = 1; i < LEVELS.length; i++) {
+        if (player.j.points.gte(LEVELS[i])) n++
+    }
+    return new Decimal(n)
+}
+
+// Pads the troupe up to the full roster and fills empty slots with whatever hasn't been drafted
+function expandJoyRoster() {
+    let fill = (arr, start, count, slots) => {
+        while (arr.length < slots) arr.push(11)
+        let remaining = []
+        for (let i = 0; i < count; i++) {
+            if (!arr.includes(start + i)) remaining.push(start + i)
+        }
+        for (let i = 0; i < arr.length && remaining.length > 0; i++) {
+            if (arr[i] == 11) arr[i] = remaining.shift()
+        }
+    }
+    fill(player.j.carolers, 20, CAROLERS.length, CAROLERS.length)
+    fill(player.j.songs, 30, CAROLS.length, CAROLS.length)
+}
+
+// Multiplier (16-20) and Speed (26-30) buyables for caroler slots 6-10
+function makeExtraJoyBuyables() {
+    let b = {}
+    for (let s = 5; s < 10; s++) {
+        let multId = 11 + s
+        let speedId = 21 + s
+        b[multId] = {
+            title: "Multiplier",
+            cost(x) {
+                if (player.j.carolers[s] === undefined || player.j.carolers[s] == 11) return new Decimal(0)
+                let caroler = CAROLERS[player.j.carolers[s] - 20]
+                let cost = new Decimal(caroler[STATS.MULTCOST]).pow(x.pow(SCALAR_EXPONENT))
+                if (player.j.songs.includes(33)) {
+                    let speed = new Decimal(caroler[STATS.SPEED]).add(
+                        new Decimal(caroler[STATS.SPEEDGROWTH]).times(getBuyableAmount('j', speedId))
+                    )
+                    cost = cost.div(speed)
+                }
+                return cost
+            },
+            display() {
+                if (player.j.carolers[s] === undefined || player.j.carolers[s] == 11) return "No caroler equipped"
+                let x = getBuyableAmount('j', multId)
+                let caroler = CAROLERS[player.j.carolers[s] - 20]
+                return `Multiplier: x${format(new Decimal(caroler[STATS.MULTGROWTH]).pow(x))}<br>Level: ${formatWhole(x)}<br>Cost: ${format(tmp.j.buyables[multId].cost)} Joy`
+            },
+            canAfford() {
+                if (player.j.carolers[s] === undefined || player.j.carolers[s] == 11) return false
+                return player.j.points.gte(tmp.j.buyables[multId].cost)
+            },
+            buy() { buyCarolingBuyable(multId) },
+            unlocked() { return player.j.carolers.length > s },
+            style() { return { width: "120px", height: "75px" } },
+        }
+        b[speedId] = {
+            title: "Speed",
+            cost(x) {
+                if (player.j.carolers[s] === undefined || player.j.carolers[s] == 11) return new Decimal(0)
+                let caroler = CAROLERS[player.j.carolers[s] - 20]
+                return new Decimal(caroler[STATS.SPEEDCOST]).pow(x.pow(SCALAR_EXPONENT))
+            },
+            display() {
+                if (player.j.carolers[s] === undefined || player.j.carolers[s] == 11) return "No caroler equipped"
+                let x = getBuyableAmount('j', speedId)
+                let caroler = CAROLERS[player.j.carolers[s] - 20]
+                let free = joyFreeSpeedLevels()
+                let speedLevel = x.add(free)
+                return `Speed: ${format(new Decimal(caroler[STATS.SPEED]).add(new Decimal(caroler[STATS.SPEEDGROWTH]).times(speedLevel)))}<br>Level: ${formatWhole(x)} (+${formatWhole(free)} free)<br>Cost: ${format(tmp.j.buyables[speedId].cost)} Joy`
+            },
+            canAfford() {
+                if (player.j.carolers[s] === undefined || player.j.carolers[s] == 11) return false
+                return player.j.points.gte(tmp.j.buyables[speedId].cost)
+            },
+            buy() { buyCarolingBuyable(speedId) },
+            unlocked() { return player.j.carolers.length > s },
+            style() { return { width: "120px", height: "75px" } },
+        }
+    }
+    return b
+}
+
+
+function joyTroupeRows() {
+    let rows = []
+    let troupeSet = (cFrom, cTo, sFrom, sTo) => {
+        let cards = [], cols = []
+        for (let i = cFrom; i < cTo; i++) {
+            cards.push(["clickable", player.j.carolers[i]])
+            cols.push(["column", [["buyable", 11 + i], ["buyable", 21 + i]]])
+        }
+        rows.push(["row", cards])
+        rows.push(["row", cols])
+        let songs = player.j.songs.slice(sFrom, sTo).map(id => ["clickable", id])
+        rows.push(["row", songs])
+    }
+    troupeSet(0, 5, 0, 5)
+    if (player.j.carolers.length > 5) {
+        rows.push("blank")
+        rows.push(["display-text", "Hey look! Your other friends went caroling in their own troupe, and were singing two extra songs!"],)
+        rows.push("blank")
+        troupeSet(5, player.j.carolers.length, 5, player.j.songs.length)
+    }
+    return rows
+}
 addLayer("j", {
     name: "joy", // This is optional, only used in a few places, If absent it just uses the layer id.
     symbol: "J", // This appears on the layer's node. Default is the id with the first letter capitalized
@@ -4999,7 +5149,7 @@ addLayer("j", {
     requires: new Decimal("1.2e33"), // Can be a function that takes requirement increases into account
 	roundUpCost: true,
     prestigeButtonText() {
-        if (player.j.points.lte(0) && !hasMilestone('j',1)) return "Join up with yuour caroling troupe and gain 1 joy. Requires 1.2e33 curiosity"
+        if (player.j.points.lte(0) && !hasMilestone('j',1)) return "Join up with your caroling troupe and gain 1 joy. Requires 1.2e33 curiosity"
 
         let rate = layers.j.totalSpeed().div(2)
             .times(layers.j.totalMult())
@@ -5025,6 +5175,9 @@ addLayer("j", {
     },
     update(diff) {
         if (!player.j.unlocked) return
+        if (joyExpanded() && (player.j.carolers.length < CAROLERS.length || player.j.songs.length < CAROLS.length || player.j.carolers.includes(11) || player.j.songs.includes(11))) {
+            expandJoyRoster()
+        }
         if (player.j.selection != 0) return
 
         let progress = player.j.progress.add(
@@ -5054,7 +5207,7 @@ addLayer("j", {
             }
         }
 
-        for (let i = 0; i < 5; i++) {
+        for (let i = 0; i < player.j.carolers.length; i++) {
             let id = player.j.carolers[i]
             if (id == 11) continue
 
@@ -5077,7 +5230,7 @@ addLayer("j", {
     totalMult() {
         let total = new Decimal(1)
 
-        for (let i = 0; i < 5; i++) {
+        for (let i = 0; i < player.j.carolers.length; i++) {
             let id = player.j.carolers[i]
             if (id == 11) continue
 
@@ -5134,7 +5287,9 @@ addLayer("j", {
                 "blank",
                 ["display-text", "There are 10 levels to attain. Production starts at Level 1."],
                 ["display-text", "Each time you level up, you will draft one of three carolers, or one of three Christmas carols (they alternate)."],
-                ["display-text", "You will end Day 12 with 5 out of the 10 carolers and 5 out of the 7 Christmas carols.."],
+                ["display-text", getBuyableAmount('y', 44).gte(1)
+                    ? "Thanks to your memory of A New Song And Dance, you start Day 13 with all 10 carolers and all 7 Christmas carols."
+                    : "You will end Day 12 with 5 out of the 10 carolers and 5 out of the 7 Christmas carols.."],
                 "blank",
         )
 
@@ -5155,42 +5310,7 @@ addLayer("j", {
 
         content.push(
                 "blank", 
-                ["row", [
-                    ["clickable", player.j.carolers[0]],
-                    ["clickable", player.j.carolers[1]],
-                    ["clickable", player.j.carolers[2]],
-                    ["clickable", player.j.carolers[3]],
-                    ["clickable", player.j.carolers[4]],
-                ]],
-                ["row", [
-                    ["column", [
-                        ["buyable", 11],
-                        ["buyable", 21],
-                    ]],
-                    ["column", [
-                        ["buyable", 12],
-                        ["buyable", 22],
-                    ]],
-                    ["column", [
-                        ["buyable", 13],
-                        ["buyable", 23],
-                    ]],
-                    ["column", [
-                        ["buyable", 14],
-                        ["buyable", 24],
-                    ]],
-                    ["column", [
-                        ["buyable", 15],
-                        ["buyable", 25],
-                    ]],
-                ]],
-                ["row", [
-                    ["clickable", player.j.songs[0]],
-                    ["clickable", player.j.songs[1]],
-                    ["clickable", player.j.songs[2]],
-                    ["clickable", player.j.songs[3]],
-                    ["clickable", player.j.songs[4]],
-                ]],
+                ...joyTroupeRows(),
                 "blank",
                 "blank",
                 ["clickable", 12],
@@ -5267,10 +5387,10 @@ addLayer("j", {
                 player.j.draftedMilestones = [];
 
                 // Reset all Caroling buyables
-                for (let id = 11; id <= 15; id++) {
+                for (let id = 11; id <= 20; id++) {
                     setBuyableAmount('j', id, 0);
                 }
-                for (let id = 21; id <= 25; id++) {
+                for (let id = 21; id <= 30; id++) {
                     setBuyableAmount('j', id, 0);
                 }
 
@@ -5699,6 +5819,7 @@ addLayer("j", {
     },
 
     buyables: {
+        ...makeExtraJoyBuyables(),
         21: {
             title: "Speed",
             cost(x) {
@@ -6145,6 +6266,486 @@ addLayer("j", {
             },
             effectDescription() {
                 return "Reward: Complete your caroling route, and multiply<br>Christmas cheer by the square root of your joy.<br> Currently: " + format(player.j.points.pow(0.5).add(1))
+            },
+        },
+    },
+})
+
+
+const EVENT = {
+    BASE_CHANCE: 0,
+    EVENT_TITLE: 1,
+    EVENT_DESC: 2,
+    EVENT_POINT_GAIN: 3,
+    EVENT_POINT_MULT: 4,
+}
+
+const EVENT_COOLDOWN = 0.25
+const CHANCE_CAP = 1
+
+const RUN_LENGTH = 30         
+const L43_CHANCE_BONUS = 0.1   
+
+const GREEN_CIRCLE_SAFE = [
+    [1.00, "Gentle Slope", "Nice and simple. You know how to do this.", 2, 1],
+    [0.95, "Flat Section", "Hey, you're slowing down. This is too easy.", 2.5, 1],
+    [0.90, "Slight Turn", "Have to make sure the reflexes still work.", 3, 1],
+    [0.85, "Long Stretch", "You just get to build up a bit of speed. Nothing more.", 3.5, 1],
+    [0.80, "Fluffy Snow", "Hey, you've kicked up a tiny cloud! So many snowflakes!", 4, 1],
+]
+
+const GREEN_CIRCLE_DANGEROUS = [
+    [0.75, "Small Pile", "You'll be fine if you brace through it.", 6, 1.05],
+    [0.70, "Snowdrift", "You really don't like these.", 7, 1.05],
+    [0.65, "Bumpy Bit", "You're a lot older than you were back in the day.", 8, 1.05],
+    [0.60, "A Rock Appears", "Best veer to the side, so as not to fly off.", 9, 1.05],
+    [0.55, "Lone Tree", "You could probably avoid it with enough effort.", 10, 1.05],
+]
+
+const BLUE_SQUARE_SAFE = [
+    [0.50, "Straightaway", "Gotta go fast.", 10, 1.02],
+    [0.45, "Set Path", "Just stick to the plan. Ignore at your peril.", 12, 1.02],
+    [0.40, "Forest Chute", "Someone else made this, and you love them.", 14, 1.02],
+    [0.35, "Known Detour", "Hastily made signage and all. What jpy!", 16, 1.02],
+    [0.30, "Big Turn", "Surprisingly easy to control if you steel yourself.", 18, 1.02],
+]
+
+const BLUE_SQUARE_DANGEROUS = [
+    [0.25, "Tiny Ramp", "Finally, some air time! Hopefully, you'll be fine.", 20, 1.10],
+    [0.20, "Three Rocks", "Just don't try to solve this one head on.", 24, 1.10],
+    [0.15, "Copse Of Trees", "Aim true and there will be no issue.", 28, 1.10],
+    [0.10, "Small Rut", "You'd get over it with enough speed.", 32, 1.10],
+    [0.05, "Grassy Spot", "Avoid at all costs. Summer's revenge.", 36, 1.10],
+]
+
+const BLACK_DIAMOND_SAFE = [
+    [0.00, "The Beaten Path", "Oh boy. Very beaten, it seems.", 40, 1.04],
+    [-0.05, "Warning Sign", "You'll have to interpret it on the fly.", 48, 1.04],
+    [-0.10, "Steep Incline", "Now this, is fast. Almost too fast. Hmmmm...", 56, 1.04],
+    [-0.15, "Forested Section", "Lots of trees, so little reaction time.", 64, 1.04],
+    [-0.20, "Massive Boulder", "Look at the size of that thing! But not for too long.", 72, 1.04],
+]
+
+const BLACK_DIAMOND_DANGEROUS = [
+    [-0.25, "Big Jump", "Proper air time is always welcome.", 80, 1.15],
+    [-0.30, "Hidden Stump", "You notice at the last second. Let's see if you have what it takes.", 96, 1.15],
+    [-0.35, "Windy Curves", "You're almost certain this is insanity.", 112, 1.15],
+    [-0.40, "Weird Splotch", "You don't know what that is, so best to avoid it.", 128, 1.15],
+    [-0.45, "Sudden Detour", "Well, that's bad. Time to pivot.", 144, 1.15],
+]
+
+const DOUBLE_BLACK_DIAMOND_SAFE = [
+    [-0.50, "Boulder Path", "A rolling stone gathers good sledding.", 160, 1.06],
+    [-0.55, "Avalanche Watch", "Well, here's hoping you're not unlucky.", 192, 1.06],
+    [-0.60, "Cliff's Edge", "You'd be in awe if you weren't holding on for dear life.", 224, 1.06],
+    [-0.65, "Somehow Backwards", "You have no idea how, but best fix it, and fast.", 256, 1.06],
+    [-0.70, "Sudden Drop", "I love gravity. No, really! It makes sledding possible.", 288, 1.06],
+]
+
+const DOUBLE_BLACK_DIAMOND_DANGEROUS = [
+    [-0.75, "10 Metre Flight", "Straight in the air, but the landing is somehow manageable.", 320, 1.20],
+    [-0.80, "Untamed Forest", "At the mercy of Mother Nature with this one.", 384, 1.20],
+    [-0.85, "Gorge Leap", "It's a huge drop if you miss your shot.", 448, 1.20],
+    [-0.90, "Spiky Rocks", "You don't want to end up on a skewer, do you?", 512, 1.20],
+    [-0.95, "Blind Cave", "Oh no. Best hope there's no bears this time.", 576, 1.20],
+]
+
+const EVENT_POOLS = [
+    [GREEN_CIRCLE_SAFE, GREEN_CIRCLE_DANGEROUS],
+    [BLUE_SQUARE_SAFE, BLUE_SQUARE_DANGEROUS],
+    [BLACK_DIAMOND_SAFE, BLACK_DIAMOND_DANGEROUS],
+    [DOUBLE_BLACK_DIAMOND_SAFE, DOUBLE_BLACK_DIAMOND_DANGEROUS],
+]
+
+
+function getDifficulty(events) {
+    if (events.gte(20)) return 3
+    if (events.gte(10)) return 2
+    if (events.gte(5)) return 1
+    return 0
+}
+
+function drawEvents(events) {
+    let difficulty = getDifficulty(events)
+    let pools = EVENT_POOLS[difficulty]
+
+    let safePool = pools[0]
+    let dangerousPool = pools[1]
+
+    let safeEvent = safePool[Math.floor(Math.random() * safePool.length)]
+    let dangerousEvent = dangerousPool[Math.floor(Math.random() * dangerousPool.length)]
+
+    return [safeEvent, dangerousEvent]
+}
+
+
+function effChance(event, dangerous) {
+    let c = event[EVENT.BASE_CHANCE]
+        + buyableEffect("sled", 11)
+        + buyableEffect("sled", dangerous ? 13 : 12)
+        + (hasUpgrade("l", 43) ? L43_CHANCE_BONUS : 0)
+    return Math.min(CHANCE_CAP, Math.max(0, c))
+}
+
+
+function endRun(completed) {
+    player.sled.totalScore = player.sled.totalScore.add(player.sled.currentScore)
+    player.sled.wallet = player.sled.wallet.add(player.sled.currentScore)
+    player.sled.inRun = false
+    player.sled.hasRun = true
+    player.sled.lastResult = completed ? "You made it to the bottom!" : "Wiped out!"
+    player.sled.safeEvent = []
+    player.sled.dangerousEvent = []
+}
+
+function resolveSledEvent(event, dangerous) {
+    if (Math.random() <= effChance(event, dangerous)) {
+        player.sled.currentScore = player.sled.currentScore
+            .add(event[EVENT.EVENT_POINT_GAIN])
+            .mul(event[EVENT.EVENT_POINT_MULT])
+
+        player.sled.currentEvents = player.sled.currentEvents.add(1)
+
+        if (player.sled.currentScore.gt(player.sled.bestScore)) {
+            player.sled.bestScore = player.sled.currentScore
+        }
+
+        if (player.sled.currentEvents.gt(player.sled.bestEvents)) {
+            player.sled.bestEvents = player.sled.currentEvents
+        }
+
+        if (player.sled.currentEvents.gte(RUN_LENGTH)) {
+            endRun(true)
+            return
+        }
+
+        let events = drawEvents(player.sled.currentEvents)
+        player.sled.safeEvent = events[0]
+        player.sled.dangerousEvent = events[1]
+    } else {
+        endRun(false)
+    }
+}
+
+function startSledRun() {
+    player.sled.inRun = true
+    player.sled.currentScore = new Decimal(0)
+    player.sled.currentEvents = new Decimal(0)
+
+    let events = drawEvents(player.sled.currentEvents)
+    player.sled.safeEvent = events[0]
+    player.sled.dangerousEvent = events[1]
+}
+
+function clickSafe() {
+    if (player.sled.eventCooldown > 0) return
+
+    if (!player.sled.inRun) {
+        startSledRun()
+        return
+    }
+    if (player.sled.safeEvent.length > 0) {
+        resolveSledEvent(player.sled.safeEvent, false)
+        player.sled.eventCooldown = EVENT_COOLDOWN
+    }
+}
+
+function clickDangerous() {
+    if (player.sled.inRun && player.sled.eventCooldown <= 0 && player.sled.dangerousEvent.length > 0) {
+        resolveSledEvent(player.sled.dangerousEvent, true)
+        player.sled.eventCooldown = EVENT_COOLDOWN
+    }
+}
+
+function chanceBuyable(title, desc, perLevel, baseCost, growth, max) {
+    return {
+        title: title,
+        cost(x) {
+            if (x === undefined) x = getBuyableAmount(this.layer, this.id)
+            return new Decimal(baseCost).mul(Decimal.pow(growth, x))
+        },
+        effect(x) {
+            if (x === undefined) x = getBuyableAmount(this.layer, this.id)
+            return new Decimal(x).mul(perLevel).toNumber()
+        },
+        display() {
+            let amt = getBuyableAmount(this.layer, this.id)
+            return desc
+                + "<br>Level " + formatWhole(amt) + "/" + max
+                + "<br>Currently: +" + this.effect(amt).toFixed(2) * 100 + "% to the base chance (some encounters have negative bases)"
+                + "<br>Cost: " + format(this.cost()) + " Skill Points"
+        },
+        canAfford() {
+            return getBuyableAmount(this.layer, this.id).lt(max)
+                && player.sled.wallet.gte(this.cost())
+        },
+        buy() {
+            player.sled.wallet = player.sled.wallet.sub(this.cost())
+            setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
+        },
+        purchaseLimit: new Decimal(max),
+    }
+}
+
+const COURSE_NAMES = ["Green Circle Hill", "Square Blue Sledding Resort", "Diamondblack Mountain", "Double Black Diamond Course"]
+
+function eventRewardText(event) {
+    let text = "+" + event[EVENT.EVENT_POINT_GAIN] + " Skill Points"
+    if (event[EVENT.EVENT_POINT_MULT] != 1) {
+        text += ", then multiply current score by x" + event[EVENT.EVENT_POINT_MULT]
+    }
+    return text
+}
+
+addLayer("sled", {
+    name: "sled", // This is optional, only used in a few places, If absent it just uses the layer id.
+    symbol: "SL", // This appears on the layer's node. Default is the id with the first letter capitalized
+    position: 2, // Horizontal position within a row. By default it uses the layer id and sorts in alphabetical order
+    startData() { return {
+        unlocked: false,
+        points: new Decimal(0),
+        bestScore: new Decimal(0),
+        currentScore: new Decimal(0),
+        currentEvents: new Decimal(0),
+        bestEvents: new Decimal(0),
+        inRun: false,
+        currentEvent: [],
+        safeEvent: [],
+        dangerousEvent: [],
+        lastResult: "",
+        hasRun: false,
+        eventCooldown: 0,
+        totalScore: new Decimal(0),
+        wallet: new Decimal(0),
+    }},
+    color: "#33610e",
+    branches: [['st'],['li']],
+    requires: new Decimal("1.3e24"), // Can be a function that takes requirement increases into account
+    roundUpCost: true,
+    resource: "sled", // Name of prestige currency
+    baseResource: "joy", // Name of resource prestige is based on
+    baseAmount() {return player.j.points}, // Get the current amount of baseResource
+    type: "static", // normal: cost to gain currency depends on amount gained. static: cost depends on how much you already have
+    base: 2,
+    exponent: 0.05, // Prestige currency exponent
+    gainMult() { // Calculate the multiplier for main currency from bonuses
+        mult = new Decimal(1)
+        return mult
+    },
+    gainExp() { // Calculate the exponent on main currency from bonuses
+        return new Decimal(1)
+    },
+    update(diff) {
+        if (player.sled.eventCooldown > 0) {
+            player.sled.eventCooldown = Math.max(
+                0,
+                player.sled.eventCooldown - diff
+            )
+        }
+    },
+    prestigeButtonText() {
+        if (player.sled.points.lte(0)) return "Head into your garage and pick up 1 sled. Requires 1.3e24 joy"
+
+        return "You have a sled! Time to go sledding."
+    },
+    effectDescription() {
+        return "which you can use to go sledding!"
+    },
+    resetsNothing() {
+        return true
+    },
+    canReset() {
+        return player.sled.points.lte(0)
+    },
+    row: 4, // Row the layer is in on the tree (0 is the first row)
+    hotkeys: [
+        {key: "d", description: "D: Reset for a sled (only if you have not yet retrieved it)", onPress(){if (canReset(this.layer)) doReset(this.layer)}},
+    ],
+    tabFormat: {
+        "Hometown": {
+            content: [
+                ["infobox","lore"],
+                "main-display",
+                "blank",
+                "prestige-button",
+                "blank",
+                ["display-text",
+                    function() {return "Complete all four sledding runs in a row to make it to the end." },
+                        {}],
+                "blank",
+                ["display-text",
+                    function() {
+                        if (!player.sled.inRun) return ""
+                        return COURSE_NAMES[getDifficulty(player.sled.currentEvents)]
+                        + "<br>Current score: " + format(player.sled.currentScore)
+                        + "<br>Encounters: " + formatWhole(player.sled.currentEvents) + "/" + RUN_LENGTH
+                    },
+                        {}],
+                "blank",
+                'clickables',
+                "blank",
+                ["display-text",
+                    function() {return "Skill Points: " + format(player.sled.wallet) },
+                        {}],
+                "blank",
+                "buyables",
+                "upgrades",
+                "blank",
+                "blank",
+                "blank",
+                "blank",
+                "blank",
+            ]
+        },
+        "Courses": {
+            content: [
+                ["infobox","lore"],
+                "main-display",
+                "prestige-button",
+                "blank",
+                ["display-text",
+                    function() {return 'Complete each sledding course after completing the previous one to unlock improvements to your snowflakes.'},
+                        {}],
+                "blank",
+                "milestones",
+                "blank",
+                "blank",
+                "blank",
+                "blank",
+                "blank",
+            ],
+            unlocked() {
+                return hasUpgrade('c',13)
+            }
+        }
+    },
+    infoboxes: {
+        lore: {
+            title: "A Ride Most Dashing",
+            body() {
+                return "You've most definitely earned a day off! What better way to take the day for yourself and relax than by conquering the four big sledding courses in your local area? You leave early in the morning, kissing your partner on the cheek and leaving a hot, fresh breakfast for them on the counter. Your first stop is the Green Circle Hill park, to warm up your sledding instincts and prepare you for the day ahead. Your goal today? Complete all four courses in a row without crashing even once. So exciting";
+            },
+        },
+    },
+    layerShown(){return player.j.unlocked},
+    milestones: {
+        0: {
+            requirementDescription: "Beginner (Green Circle Hill)",
+            done() {
+                return player.sled.bestEvents.gte(5)
+            },
+            effectDescription() {
+                return "Complete 5 sledding checks in a row.<br>Reward: Add 0.1 to the exponent of 'Go for a walk and enjoy the weather."
+            },
+        },
+        1: {
+            requirementDescription: "Intermediate (Square Blue Sledding Resort)",
+            done() {
+                return player.sled.bestEvents.gte(10)
+            },
+            effectDescription() {
+                return "Complete the Beginner course and 5 more sledding checks in a row.<br>Reward: Square the effect of 'Buy a snowblower' again."
+            },
+        },
+        2: {
+            requirementDescription: "Advanced (Diamondblack Mountain Premium Slopes)",
+            done() {
+                return player.sled.bestEvents.gte(20)
+            },
+            effectDescription() {
+                return "Complete the Intermediate course and 10 more sledding checks in a row.<br>Reward: Add 0.018 to the effect of 'Shake the snow off of a tree'."
+            },
+        },
+        3: {
+            requirementDescription: "Extreme (Double Black Diamond Ultimate Downhill Course)",
+            done() {
+                return player.sled.bestEvents.gte(30)
+            },
+            effectDescription() {
+                return "Complete the Advanced course and 10 more sledding checks in a row.<br>Reward: Add to the hardcap of the blue light boost (0.1->0.12)."
+            },
+        },
+    },
+    buyables: {
+        11: chanceBuyable("Attentiveness", "+3% chance on all encounters", 0.03, 8, 1.25, 20),
+        12: chanceBuyable("Steady Hands", "+6% chance on safe encounters", 0.06, 12, 1.25, 20),
+        13: chanceBuyable("Sturdy Bones", "+6% chance on dangerous encounters", 0.06, 16, 1.25, 20),
+    },
+    clickables: {
+        11: {
+            title() {
+                if (!player.sled.inRun) return "Start Run"
+                return player.sled.safeEvent[EVENT.EVENT_TITLE]
+            },
+            display() {
+                if (player.sled.inRun) {
+                    if (player.sled.safeEvent.length == 0) return ""
+                    return player.sled.safeEvent[EVENT.EVENT_DESC]
+                        + "<br>" + eventRewardText(player.sled.safeEvent)
+                        + "<br>Chance: " + (effChance(player.sled.safeEvent, false) * 100).toFixed(0) + "%"
+                }
+
+                if (player.sled.hasRun) {
+                    return player.sled.lastResult
+                        + "<br>Last Run Score: " + format(player.sled.currentScore)
+                        + "<br>Last Run: " + formatWhole(player.sled.currentEvents) + " encounters"
+                        + "<br><br>Start another sledding run!"
+                }
+
+                return "Ready to go sledding? Start your first run!"
+            },
+            canClick() {
+                return !player.sled.inRun || player.sled.safeEvent.length > 0
+            },
+            onClick() {
+                clickSafe()
+            },
+            onHold() {
+                clickSafe()
+            },
+            unlocked() {
+                return true
+            },
+            style: {
+                "width": "200px", 
+                "min-width": "200px", 
+                "height": "140px", 
+                "min-height": "140px"
+            },
+        },
+        12: {
+            title() {
+                if (!player.sled.inRun) return "Personal Bests"
+                return player.sled.dangerousEvent[EVENT.EVENT_TITLE]
+            },
+            display() {
+                if (!player.sled.inRun) {
+                    return "Best Score: " + format(player.sled.bestScore)
+                        + "<br>Furthest Run: " + formatWhole(player.sled.bestEvents) + " encounters"
+                }
+
+                if (player.sled.dangerousEvent.length == 0) return ""
+                return player.sled.dangerousEvent[EVENT.EVENT_DESC]
+                    + "<br>" + eventRewardText(player.sled.dangerousEvent)
+                    + "<br>Chance: " + (effChance(player.sled.dangerousEvent, true) * 100).toFixed(0) + "%"
+            },
+            canClick() {
+                return player.sled.inRun && player.sled.dangerousEvent.length > 0
+            },
+            onClick() {
+                clickDangerous()
+            },
+            onHold() {
+                clickDangerous()
+            },
+            unlocked() {
+                return true
+            },
+            style: {
+                "width": "200px", 
+                "min-width": "200px", 
+                "height": "140px", 
+                "min-height": "140px"
             },
         },
     },
