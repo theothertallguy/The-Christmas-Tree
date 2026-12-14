@@ -43,6 +43,7 @@ addLayer("m", {
         if (hasUpgrade('li',15)) mult = mult.times(upgradeEffect('li',15))
 	    if (hasMilestone('cu',1)) mult = mult.times(player.cu.points.add(1))
 	    mult = mult.times(buyableEffect('o',31))
+	    mult = mult.times(buyableEffect('g',11))
         
         return mult
     },
@@ -89,7 +90,8 @@ addLayer("m", {
             title: "Check the calendar.",
             description: "Generate 1 Christmas cheer per layer unlocked.",
             effect() {
-                if (player['sled'].unlocked) return new Decimal(12)
+                if (player['g'].unlocked) return new Decimal(13)
+                if (player['sled'].unlocked) return new Decimal(13)
                 if (player['j'].unlocked) return new Decimal(12)
                 if (player['cu'].unlocked) return new Decimal(11)
                 if (player['w'].unlocked) return new Decimal(10)
@@ -104,6 +106,7 @@ addLayer("m", {
                 return new Decimal(1)
             },
             effectDisplay() { 
+                if (player['g'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['sled'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['j'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['cu'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
@@ -1091,8 +1094,8 @@ addLayer("y", {
         || canBuyBuyable('y',41)
         || canBuyBuyable('y',42)
         || canBuyBuyable('y',43)
-        || canBuyBuyable('y',24)
-        || canBuyBuyable('y',21)
+        || canBuyBuyable('y',44)
+        || canBuyBuyable('y',51)
         || canBuyBuyable('y',22)
         || canBuyBuyable('y',23)
         || canBuyBuyable('y',24)
@@ -1248,12 +1251,8 @@ addLayer("y", {
                 setBuyableAmount("y", 41, new Decimal(0))
                 setBuyableAmount("y", 42, new Decimal(0))
                 setBuyableAmount("y", 43, new Decimal(0))
-                setBuyableAmount("y", 24, new Decimal(0))
-                setBuyableAmount("y", 21, new Decimal(0))
-                setBuyableAmount("y", 22, new Decimal(0))
-                setBuyableAmount("y", 23, new Decimal(0))
-                setBuyableAmount("y", 24, new Decimal(0))
-                setBuyableAmount("y", 21, new Decimal(0))
+                setBuyableAmount("y", 44, new Decimal(0))
+                setBuyableAmount("y", 51, new Decimal(0))
                 setBuyableAmount("y", 22, new Decimal(0))
                 setBuyableAmount("y", 23, new Decimal(0))
                 setBuyableAmount("y", 24, new Decimal(0))
@@ -1578,7 +1577,33 @@ addLayer("y", {
             display() {
                 let data = tmp[this.layer].buyables[this.id]
                 let txt = ""
-                txt = txt + "\nI got the lead in the Christmas concert! It was so much fun.. \n\nAdd slots for the other 5 carolers and other 2 songs once you reach Level 10.\n\n"
+                txt = txt + "\nI got the lead in the Christmas concert! It was so much fun. \n\nAdd slots for the other 5 carolers and other 2 songs once you reach Level 10.\n\n"
+                txt = txt + "Requires " + format(data.cost) + " Hearth Flames"
+                return txt
+            },
+            canAfford() {
+                return layers.y.hearthFlames().sub(player.y.hearthFlamesSpent).gte(this.cost()) &&
+                    getBuyableAmount(this.layer, this.id).lt(1)
+            },
+            buy() {
+                setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
+                player[this.layer].hearthFlamesSpent = player[this.layer].hearthFlamesSpent.add(this.cost())
+            },
+            style() {
+                return {
+                    backgroundColor: getBuyableAmount(this.layer, this.id).gte(1) ? "#eebe22":"#59452f",
+                }
+            },
+        },
+        
+        51: {
+            title: "Snow Week!",
+            cost() { return new Decimal(1) },
+            unlocked() { return player.sled.unlocked},
+            display() {
+                let data = tmp[this.layer].buyables[this.id]
+                let txt = ""
+                txt = txt + "\nWe had four snow days in a row! Mom even let us stay home on Friday. So much sledding. \n\nUnlock an endless mode for sledding, to see how far you can go.\n\n"
                 txt = txt + "Requires " + format(data.cost) + " Hearth Flames"
                 return txt
             },
@@ -1627,7 +1652,9 @@ addLayer("c", {
         return mult
     },
     gainExp() { // Calculate the exponent on main currency from bonuses
-        return new Decimal(1)
+        exp = new Decimal(1)
+        exp = exp.times(buyableEffect('g',12))
+        return exp
     },
     doReset(resettingLayer) {
         if (layers[resettingLayer].row > this.row) {
@@ -2160,7 +2187,7 @@ addLayer("l", {
         43: {
             fullDisplay() { 
                 req = new Decimal(20)
-                return "<b>Essence of Sledding</b><br>The legacy boost boosts sledding success chance by +10%. <br><br>Requires "+formatWhole(new Decimal(player.sled.bestEvents))+"/"+formatWhole(req)+" best sledding events completed." 
+                return "<b>Essence of Sledding</b><br>The legacy boost boosts sledding success chance by +10%. <br><br>Requires "+formatWhole(new Decimal(player.sled.bestEvents))+"/"+formatWhole(req)+" best sledding encounters." 
             },
             cost: new Decimal(0),
             effect() {
@@ -2175,15 +2202,15 @@ addLayer("l", {
         },
         44: {
             fullDisplay() { 
-                req = new Decimal(10)
-                return "<b>Essence of ???</b><br><br>Boosts ??? by the Legacy Boost.<br><br>Requires ???/???" 
+                req = new Decimal(5000)
+                return "<b>Essence of Gingerbread</b><br>The Legacy Boost adds to the cookie match base.<br>Currently: " + format(upgradeEffect(this.layer, this.id))+"<br><br>Requires "+formatWhole(player.g.points)+"/"+formatWhole(req)+" gingerbread" 
             },
             cost: new Decimal(0),
             effect() {
-                return tmp.l.effect
+                return tmp.l.effect.add(1).log(10000)
             },
             canAfford() { 
-                return false
+                return player.g.points.gte(5000)
             },
             unlocked() { 
                 return getBuyableAmount('y',32).gte(1)
@@ -2465,6 +2492,7 @@ addLayer("o", {
         amt = base.times(player.o.points).sub(player.o.ornamentsSpent)
         if (hasUpgrade('li',13)) amt = amt.add(upgradeEffect('li',13).floor())
         if (hasMilestone('cu',4)) amt = amt.add(3)
+        amt = amt.add(buyableEffect('g',13))
         amt = amt.add(player.o.prodOrnaments)
         return amt
     },
@@ -5126,6 +5154,7 @@ function joyTroupeRows() {
     }
     return rows
 }
+
 addLayer("j", {
     name: "joy", // This is optional, only used in a few places, If absent it just uses the layer id.
     symbol: "J", // This appears on the layer's node. Default is the id with the first letter capitalized
@@ -6285,6 +6314,7 @@ const CHANCE_CAP = 1
 
 const RUN_LENGTH = 30         
 const L43_CHANCE_BONUS = 0.1   
+const ENDLESS_PENALTY = 0.01   // chance lost per encounter past the finish line in endless mode
 
 const GREEN_CIRCLE_SAFE = [
     [1.00, "Gentle Slope", "Nice and simple. You know how to do this.", 2, 1],
@@ -6357,7 +6387,6 @@ const EVENT_POOLS = [
     [DOUBLE_BLACK_DIAMOND_SAFE, DOUBLE_BLACK_DIAMOND_DANGEROUS],
 ]
 
-
 function getDifficulty(events) {
     if (events.gte(20)) return 3
     if (events.gte(10)) return 2
@@ -6378,19 +6407,38 @@ function drawEvents(events) {
     return [safeEvent, dangerousEvent]
 }
 
+// Endless mode is enabled by buyable 51 in the Y layer.
+function endlessUnlocked() {
+    return getBuyableAmount("y", 51).gte(1)
+}
+
+// Endless only counts as on if the player chose it AND still has it unlocked.
+function isEndless() {
+    return player.sled.endless && endlessUnlocked()
+}
+
+// In endless mode, every encounter past the end of the last course costs chance.
+function depthPenalty() {
+    if (!isEndless()) return 0
+    let over = player.sled.currentEvents.toNumber() - (RUN_LENGTH - 1)
+    return over > 0 ? over * ENDLESS_PENALTY : 0
+}
 
 function effChance(event, dangerous) {
     let c = event[EVENT.BASE_CHANCE]
         + buyableEffect("sled", 11)
         + buyableEffect("sled", dangerous ? 13 : 12)
         + (hasUpgrade("l", 43) ? L43_CHANCE_BONUS : 0)
+        - depthPenalty()
     return Math.min(CHANCE_CAP, Math.max(0, c))
 }
 
-
 function endRun(completed) {
-    player.sled.totalScore = player.sled.totalScore.add(player.sled.currentScore)
-    player.sled.wallet = player.sled.wallet.add(player.sled.currentScore)
+    // Endless runs only count toward the endless record, not skill points.
+    if (!isEndless()) {
+        player.sled.totalScore = player.sled.totalScore.add(player.sled.currentScore)
+        player.sled.wallet = player.sled.wallet.add(player.sled.currentScore)
+    }
     player.sled.inRun = false
     player.sled.hasRun = true
     player.sled.lastResult = completed ? "You made it to the bottom!" : "Wiped out!"
@@ -6406,17 +6454,24 @@ function resolveSledEvent(event, dangerous) {
 
         player.sled.currentEvents = player.sled.currentEvents.add(1)
 
-        if (player.sled.currentScore.gt(player.sled.bestScore)) {
-            player.sled.bestScore = player.sled.currentScore
-        }
+        if (isEndless()) {
+            if (player.sled.currentEvents.gt(player.sled.bestEndless)) {
+                player.sled.bestEndless = player.sled.currentEvents
+            }
+        } else {
+            if (player.sled.currentScore.gt(player.sled.bestScore)) {
+                player.sled.bestScore = player.sled.currentScore
+            }
 
-        if (player.sled.currentEvents.gt(player.sled.bestEvents)) {
-            player.sled.bestEvents = player.sled.currentEvents
-        }
+            if (player.sled.currentEvents.gt(player.sled.bestEvents)) {
+                player.sled.bestEvents = player.sled.currentEvents
+            }
 
-        if (player.sled.currentEvents.gte(RUN_LENGTH)) {
-            endRun(true)
-            return
+            // Finish line (normal mode only)
+            if (player.sled.currentEvents.gte(RUN_LENGTH)) {
+                endRun(true)
+                return
+            }
         }
 
         let events = drawEvents(player.sled.currentEvents)
@@ -6472,7 +6527,7 @@ function chanceBuyable(title, desc, perLevel, baseCost, growth, max) {
             let amt = getBuyableAmount(this.layer, this.id)
             return desc
                 + "<br>Level " + formatWhole(amt) + "/" + max
-                + "<br>Currently: +" + this.effect(amt).toFixed(2) * 100 + "% to the base chance (some encounters have negative bases)"
+                + "<br>Currently: +" + Math.round(this.effect(amt) * 100) + "% to the base chance (some encounters have negative bases)"
                 + "<br>Cost: " + format(this.cost()) + " Skill Points"
         },
         canAfford() {
@@ -6517,6 +6572,8 @@ addLayer("sled", {
         eventCooldown: 0,
         totalScore: new Decimal(0),
         wallet: new Decimal(0),
+        endless: false,
+        bestEndless: new Decimal(0),
     }},
     color: "#33610e",
     branches: [['st'],['li']],
@@ -6578,7 +6635,8 @@ addLayer("sled", {
                         if (!player.sled.inRun) return ""
                         return COURSE_NAMES[getDifficulty(player.sled.currentEvents)]
                         + "<br>Current score: " + format(player.sled.currentScore)
-                        + "<br>Encounters: " + formatWhole(player.sled.currentEvents) + "/" + RUN_LENGTH
+                        + "<br>Encounters: " + formatWhole(player.sled.currentEvents)
+                        + (isEndless() ? "" : "/" + RUN_LENGTH)
                     },
                         {}],
                 "blank",
@@ -6672,6 +6730,8 @@ addLayer("sled", {
         13: chanceBuyable("Sturdy Bones", "+6% chance on dangerous encounters", 0.06, 16, 1.25, 20),
     },
     clickables: {
+        rows: 2,
+        cols: 2,
         11: {
             title() {
                 if (!player.sled.inRun) return "Start Run"
@@ -6722,6 +6782,7 @@ addLayer("sled", {
                 if (!player.sled.inRun) {
                     return "Best Score: " + format(player.sled.bestScore)
                         + "<br>Furthest Run: " + formatWhole(player.sled.bestEvents) + " encounters"
+                        + (endlessUnlocked() ? "<br>Furthest Endless Run: " + formatWhole(player.sled.bestEndless) + " encounters" : "")
                 }
 
                 if (player.sled.dangerousEvent.length == 0) return ""
@@ -6746,6 +6807,578 @@ addLayer("sled", {
                 "min-width": "200px", 
                 "height": "140px", 
                 "min-height": "140px"
+            },
+        },
+        21: {
+            title() {
+                return "Mode: " + (isEndless() ? "Endless" : "Normal")
+            },
+            display() {
+                if (player.sled.inRun) return "Finish your run first."
+                if (isEndless()) return  "Chance drops after encounter " + RUN_LENGTH + ", and you stay on the Extreme course.<br>Click for Normal."
+                if (!isEndless()) return "Try to complete all four sledding courses in a row.<br>Click for Endless."
+            },
+            canClick() {
+                return !player.sled.inRun
+            },
+            onClick() {
+                player.sled.endless = !player.sled.endless
+            },
+            unlocked() {
+                return endlessUnlocked()
+            },
+            style: {
+                "width": "200px", 
+                "min-width": "200px", 
+                "height": "100px", 
+                "min-height": "100px"
+            },
+        },
+    },
+})
+
+
+const COOKIES = [
+    "",
+    "Gingerbread Man",
+    "Star",
+    "Christmas Tree",
+    "Snowflake",
+    "Candy Cane",
+];
+
+const ICING = [
+    "#c75000",
+    "#94795f",
+    "#d8c412",
+    "#20bd01",
+    "#4584e2",
+    "#d33737",
+]
+
+const SIZE = 7;
+
+let cookieBusy = false;
+let cookieShuffling = false;
+
+function boardIndex(row, col) {
+    return row * SIZE + col;
+}
+
+function clickableId(i) {
+    return (Math.floor(i / SIZE) + 1) * 10 + (i % SIZE) + 1;
+}
+
+function findMatches(board) {
+    let matches = new Set();
+
+    // Horizontal matches
+    for (let row = 0; row < SIZE; row++) {
+        for (let col = 0; col < SIZE; col++) {
+            let cookie = board[boardIndex(row, col)];
+            if (cookie === 0) continue;
+
+            let end = col + 1;
+            while (end < SIZE && board[boardIndex(row, end)] === cookie) end++;
+
+            if (end - col >= 3) {
+                for (let c = col; c < end; c++) matches.add(boardIndex(row, c));
+            }
+
+            col = end - 1;
+        }
+    }
+
+    // Vertical matches
+    for (let col = 0; col < SIZE; col++) {
+        for (let row = 0; row < SIZE; row++) {
+            let cookie = board[boardIndex(row, col)];
+            if (cookie === 0) continue;
+
+            let end = row + 1;
+            while (end < SIZE && board[boardIndex(end, col)] === cookie) end++;
+
+            if (end - row >= 3) {
+                for (let r = row; r < end; r++) matches.add(boardIndex(r, col));
+            }
+
+            row = end - 1;
+        }
+    }
+
+    return [...matches];
+}
+
+function hasPossibleMoves(board) {
+    for (let i = 0; i < 49; i++) {
+        let neighbors = [];
+
+        if (i % SIZE !== SIZE - 1) neighbors.push(i + 1);
+        if (i < 42) neighbors.push(i + SIZE);
+
+        for (let neighbor of neighbors) {
+            let testBoard = board.slice();
+            [testBoard[i], testBoard[neighbor]] = [testBoard[neighbor], testBoard[i]];
+
+            if (findMatches(testBoard).length > 0) return true;
+        }
+    }
+
+    return false;
+}
+
+function generateBoard() {
+    for (let attempt = 0; attempt < 1000; attempt++) {
+        let board = Array(49).fill(0);
+
+        for (let i = 0; i < 49; i++) {
+            let row = Math.floor(i / SIZE);
+            let col = i % SIZE;
+
+            let options = [1, 2, 3, 4, 5].filter(cookie => {
+                if (col >= 2 && board[i - 1] === cookie && board[i - 2] === cookie) return false;
+                if (row >= 2 && board[i - 7] === cookie && board[i - 14] === cookie) return false;
+                return true;
+            });
+
+            board[i] = options[Math.floor(Math.random() * options.length)];
+        }
+
+        if (hasPossibleMoves(board)) return board;
+    }
+
+    return generateBoard();
+}
+
+function swapCookies(a, b) {
+    let board = player.g.board.slice();
+    [board[a], board[b]] = [board[b], board[a]];
+    player.g.board = board; // assign a new array so Vue notices the change
+}
+
+function removeMatches(matches, combo) {
+    let board = player.g.board.slice();
+    let collections = player.g.collections.slice();
+
+    let reward = layers.g.gingerbreadReward(matches.length, combo);
+
+    for (let index of matches) {
+        let cookie = board[index];
+        if (cookie === 0) continue;
+
+        collections[cookie]++;
+        board[index] = 0;
+    }
+
+    player.g.points = player.g.points.add(reward);
+
+    player.g.board = board;
+    player.g.collections = collections;
+}
+
+function applyGravity() {
+    let board = player.g.board.slice();
+
+    for (let col = 0; col < SIZE; col++) {
+        let cookies = [];
+
+        for (let row = SIZE - 1; row >= 0; row--) {
+            let cookie = board[boardIndex(row, col)];
+            if (cookie !== 0) cookies.push(cookie);
+        }
+
+        for (let row = SIZE - 1; row >= 0; row--) {
+            board[boardIndex(row, col)] = cookies[SIZE - 1 - row] || 0;
+        }
+    }
+
+    player.g.board = board;
+}
+
+function refillBoard() {
+    let board = player.g.board.slice();
+
+    for (let i = 0; i < 49; i++) {
+        if (board[i] === 0) board[i] = Math.floor(Math.random() * 5) + 1;
+    }
+
+    player.g.board = board;
+}
+
+function shuffleBoard() {
+    let original = player.g.board.slice();
+
+    for (let attempt = 0; attempt < 1000; attempt++) {
+        let board = original.slice();
+
+        for (let i = board.length - 1; i > 0; i--) {
+            let j = Math.floor(Math.random() * (i + 1));
+            [board[i], board[j]] = [board[j], board[i]];
+        }
+
+        if (findMatches(board).length === 0 && hasPossibleMoves(board)) {
+            player.g.board = board;
+            player.g.selected = -1;
+            return;
+        }
+    }
+
+    player.g.board = generateBoard();
+    player.g.selected = -1;
+}
+
+function resolveBoard(combo = 0) {
+    let matches = findMatches(player.g.board);
+
+    if (matches.length > 0) {
+        setTimeout(() => {
+            removeMatches(matches, combo);
+            applyGravity();
+            refillBoard();
+
+            setTimeout(() => resolveBoard(combo + 1), 400);
+        }, 400);
+        return;
+    }
+
+    if (!hasPossibleMoves(player.g.board)) {
+        cookieShuffling = true;
+
+        setTimeout(() => {
+            shuffleBoard();
+            cookieShuffling = false;
+            player.g.selected = -1;
+            cookieBusy = false;
+        }, 1000);
+
+        return;
+    }
+
+    player.g.selected = -1;
+    cookieBusy = false;
+}
+
+function attemptSwap(a, b) {
+    if (cookieBusy) return;
+
+    swapCookies(a, b);
+
+    if (findMatches(player.g.board).length === 0) {
+        swapCookies(a, b);
+        player.g.selected = -1;
+        return;
+    }
+
+    cookieBusy = true;
+    resolveBoard();
+}
+
+function selectCookie(index) {
+    if (cookieBusy) return;
+
+    let selected = player.g.selected;
+
+    if (selected === -1) {
+        player.g.selected = index;
+        return;
+    }
+
+    if (selected === index) {
+        player.g.selected = -1;
+        return;
+    }
+
+    let distance = Math.abs(selected - index);
+    let adjacent =
+        (distance === 1 && Math.floor(selected / SIZE) === Math.floor(index / SIZE)) ||
+        distance === SIZE;
+
+    if (adjacent) attemptSwap(selected, index);
+    else player.g.selected = index;
+}
+
+function generateCookieClickables() {
+    let clickables = {
+        rows: SIZE,
+        cols: SIZE,
+    };
+
+    // Manual shuffle button (id 91 is outside the 7x7 grid, rendered separately)
+    clickables[91] = {
+        title: "Shuffle Board",
+        display: "Shuffle the cookies",
+        unlocked() { return true },
+        canClick() { return !cookieBusy },
+        onClick() {
+            if (cookieBusy) return;
+            cookieBusy = true;
+            shuffleBoard();
+            cookieBusy = false;
+        },
+        style: { width: "160px", height: "40px", minHeight: "40px" },
+    };
+
+    // 49 cookie clickables
+    for (let i = 0; i < 49; i++) {
+        clickables[clickableId(i)] = {
+            title() { return "" },
+            display() { return COOKIES[player.g.board[i]] },
+            unlocked() { return true },
+            canClick() { return !cookieBusy },
+            onClick() { selectCookie(i) },
+            style() {
+                return {
+                    width: "75px",
+                    height: "60px",
+                    minHeight: "60px",
+                    margin: "2px",
+                    backgroundColor: ICING[player.g.board[i]],
+                    fontSize: "11px",
+                };
+            },
+        };
+    }
+
+    return clickables;
+}
+
+addLayer("g", {
+    name: "gingerbread",
+    symbol: "G",
+    position: 3,
+    startData() { return {
+        unlocked: false,
+        points: new Decimal(0),
+        board: generateBoard(),
+        selected: -1,
+        collections: [0, 0, 0, 0, 0, 0],
+    }},
+    color: "#c75000",
+    branches: [['li'], ['w']],
+    requires: new Decimal("1.4e4"),
+    roundUpCost: true,
+    resource: "gingerbread",
+    baseResource: "Skill Points",
+    baseAmount() { return player.sled.wallet },
+    type: "static",
+    base: 2,
+    exponent: 0.05,
+    gainMult() {
+        let mult = new Decimal(1)
+        return mult
+    },
+    gainExp() {
+        return new Decimal(1)
+    },
+    prestigeButtonText() {
+        if (player.g.points.lte(0)) return "Stop by the store and pick up 1 piece of gingerbread. Requires 14000 skill points"
+
+        return "Delicious! You get " 
+            + format(new Decimal(1).add(layers.g.gingerbreadBase().add(layers.g.manEffect()).times(layers.g.snowEffect())))
+            + " gingerbread per cookie matched.";
+    },
+    effectDescription() {
+        return "which you can earn more of by matching cookies below!"
+    },
+    resetsNothing() {
+        return true
+    },
+    canReset() {
+        return player.g.points.lte(0)
+    },
+    manEffect() {
+        eff = new Decimal(player.g.collections[1])
+        eff = eff.pow(0.3)
+        return Decimal.max(eff,0)
+    },
+    starEffect() {
+        eff = new Decimal(player.g.collections[2])
+        eff = eff.add(1).log(2).times(0.1).add(1)
+        return eff
+    },
+    treeEffect() {
+        eff = new Decimal(player.g.collections[3])
+        eff = eff.add(1).log(3).times(0.1).add(1)
+        return eff
+    },
+    snowEffect() {
+        eff = new Decimal(player.g.collections[4])
+        eff = eff.pow(0.2)
+        return Decimal.max(eff,1)
+    },
+    caneEffect() {
+        eff = new Decimal(player.g.collections[5])
+        eff = eff.sqrt()
+        return Decimal.min(eff,10)
+    },
+    gingerbreadBase() {
+        if (hasUpgrade("l", 44)) {
+            return new Decimal(1).add(upgradeEffect("l", 44));
+        }
+        return new Decimal(1);
+    },
+
+    gingerbreadReward(matchSize, combo) {
+        let baseReward = this.gingerbreadBase().add(this.manEffect());
+
+        let batchBonus = new Decimal(1.2).add(
+            this.starEffect().sub(1).times(Math.max(0, matchSize - 3))
+        );
+
+        let comboBonus = new Decimal(1.1).add(
+            this.treeEffect().sub(1).times(combo)
+        );
+
+        return baseReward
+            .times(batchBonus)
+            .times(comboBonus)
+            .times(this.snowEffect())
+            .times(matchSize);
+    },
+    row: 4,
+    hotkeys: [
+        {
+            key: "g",
+            description: "G: Reset for gingerbread (only if you have not yet gained any)",
+            onPress() {
+                if (canReset(this.layer)) doReset(this.layer)
+            }
+        },
+    ],
+
+    tabFormat: [
+        ["infobox", "lore"],
+        "main-display",
+        "blank",
+        "prestige-button",
+        "blank",
+
+        ["display-text", function() {
+            return "Match 3 or more cookies by swapping adjacent ones to sell them and gain gingerbread.<br>"
+                + "<br>You have <b><span style='color:#94795f'>" + formatWhole(player.g.collections[1]) + "</span></b> Gingerbread Men, improving base gingerbread per match by <b>+<span style='color:#94795f'>" + format(layers.g.manEffect()) + "</span></b>"
+                + "<br>You have <b><span style='color:#d8c412'>" + formatWhole(player.g.collections[2]) + "</b> Stars, improving the Big Batch Bonus by <b><span style='color:#d8c412'>" + format(layers.g.starEffect()) + "</span>x</b>"
+                + "<br>You have <b><span style='color:#20bd01'>" + formatWhole(player.g.collections[3]) + "</b> Trees, improving the Consecutive Cookie Combo multiplier by +<b><span style='color:#20bd01'>" + format(layers.g.treeEffect()) + "</span>x</b>"
+                + "<br>You have <b><span style='color:#4584e2'>" + formatWhole(player.g.collections[4]) + "</b> Snowflakes, multiplying your gingerbread gain by <b><span style='color:#4584e2'>" + format(layers.g.snowEffect()) + "</span>x</b>"
+                + "<br>You have <b><span style='color:#d33737'>" + formatWhole(player.g.collections[5]) + "</b> Candy Canes, increasing the limit of each Gingerbread House by <b><span style='color:#d33737'>" + format(layers.g.caneEffect()) + "</span></b> (max 10)"
+                + "<br><br> The Big Batch Bonus multiplies gingerbread gain by <b>" + format(new Decimal(1.2).add(layers.g.starEffect().sub(1))) + "x</b> per cookie in the match above 3."
+                + "<br> The Consecutive Cookie Combo multiplies gingerbread gain by <b>" + format(new Decimal(1.1).add(layers.g.treeEffect().sub(1))) + "x</b> per additional match after the first."
+        }, {}],
+        
+        "blank",
+
+        ["clickable", 91],
+        "blank",
+
+        "clickables",
+
+        ["display-text", function() {
+            return cookieShuffling
+                ? "<b>You can't match any cookies! You begin to shuffle the tin.</b>"
+                : "   <br>";
+        }, {}],
+
+        "blank",
+        "buyables",
+        
+        "blank",
+        
+        "blank",
+        
+        "blank",
+        
+        "blank",
+        
+        "blank",
+    ],
+    infoboxes: {
+        lore: {
+            title: "Gingerbread Days",
+            body() {
+                return "Your partner has asked you to join them at their stall at the Christmas market, selling their famous Christmas cookies, each with a different shape and colour of icing. They ask you to speak with everyone and collect the cookies they want from the display. Sell enough cookies, and you'll get enough word of mouth to get more customers. Your personal goal is to collect enough sales to complete your three gingerbread houses for this year. This day is going to be delightfully delicious.";
+            },
+        },
+    },
+    layerShown() {
+        return player.sled.unlocked
+    },
+    clickables: generateCookieClickables(),
+    buyables: {
+        11: {
+            title: "Gingerbread Bungalow",
+            cost(x) { return new Decimal(2).pow(x).times(4) },
+            unlocked() { return true },
+            purchaseLimit() {
+                return 0 + layers.g.caneEffect().floor().toNumber()
+            },
+            canAfford() {
+                return player.g.points.gte(this.cost())
+                    && player.g.buyables[this.id] < this.purchaseLimit()
+            },
+            buy() {
+                if (!this.canAfford()) return;
+                player.g.points = player.g.points.sub(this.cost())
+                addBuyables("g", this.id, 1)
+            },
+            effect(x) {
+                return new Decimal(1e5).pow(x)
+            },
+            display() {
+                return "Multiplies Christmas magic gain by " + this.effect() + "x"
+                    + "<br>Owned: " + getBuyableAmount("g", this.id)
+                    + "/" + this.purchaseLimit()
+                    + "<br>Cost: " + formatWhole(this.cost()) + " gingerbread"
+            },
+        },
+        12: {
+            title: "Gingerbread Manor",
+            cost(x) { return new Decimal(2.3).pow(x).floor() },
+            unlocked() { return true },
+            purchaseLimit() {
+                return 0 + layers.g.caneEffect().floor().toNumber()
+            },
+            canAfford() {
+                return player.g.points.gte(this.cost())
+                    && player.g.buyables[this.id] < this.purchaseLimit()
+            },
+            buy() {
+                if (!this.canAfford()) return;
+                player.g.points = player.g.points.sub(this.cost())
+                addBuyables("g", this.id, 1)
+            },
+            effect(x) {
+                return new Decimal(0.025).times(x).add(1)
+            },
+            display() {
+                return "Raise cash gain by ^" + this.effect()
+                    + "<br>Owned: " + getBuyableAmount("g", this.id)
+                    + " / " + this.purchaseLimit()
+                    + "<br>Cost: " + formatWhole(this.cost()) + " gingerbread"
+            },
+        },
+        13: {
+            title: "Gingerbread Apartment Complex",
+            cost(x) { return new Decimal(100).times(x).add(100) },
+            unlocked() { return true },
+            purchaseLimit() {
+                return 0 + layers.g.caneEffect().floor().toNumber()
+            },
+            canAfford() {
+                return player.g.points.gte(this.cost())
+                    && player.g.buyables[this.id] < this.purchaseLimit()
+            },
+            buy() {
+                if (!this.canAfford()) return;
+                player.g.points = player.g.points.sub(this.cost())
+                addBuyables("g", this.id, 1)
+            },
+            effect(x) {
+                return new Decimal(2).times(x)
+            },
+            display() {
+                return "Get " + this.effect() + " extra ornaments."
+                    + "<br>Owned: " + getBuyableAmount("g", this.id)
+                    + " / " + this.purchaseLimit()
+                    + "<br>Cost: " + formatWhole(this.cost()) + " gingerbread"
             },
         },
     },
