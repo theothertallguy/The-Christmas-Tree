@@ -12,11 +12,13 @@ let modInfo = {
 
 // Set your version in num and name
 let VERSION = {
-	num: "0.13",
+	num: "0.13.1",
 	name: "December 13th: Sledding",
 }
 
 let changelog = `<h1>Changelog:</h1><br>
+	<h3>v0.13.1</h3><br>
+		- Updated endgame for Day 13 to avoid abruptness.<br>
 	<h3>v0.13</h3><br>
 		- Added a sled<br>
 		- Added the sledding courses<br>
@@ -30,7 +32,7 @@ let changelog = `<h1>Changelog:</h1><br>
 		- Added the eleventh fireplace.<br>
 		- Added some clarifying text to reset buttons in row 5.<br>
 	<h3>v0.11.3</h3><br>
-		- Updated endgame for Day 1 to account for learning new things.<br>
+		- Updated endgame for Day 11 to account for learning new things.<br>
 	<h3>v0.11.2</h3><br>
 		- Fixed completion tracking for the optional puzzle challenge. <br>
 	<h3>v0.11.1</h3><br>
@@ -194,7 +196,7 @@ var displayThings = [
 
 // Determines when the game "ends"
 function isEndgame() {
-	return player.sled.wallet.gte(1400) && hasMilestone('sled',3)
+	return player.sled.wallet.gte(14000) && hasMilestone('sled',3)
 }
 
 
