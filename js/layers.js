@@ -90,7 +90,8 @@ addLayer("m", {
             title: "Check the calendar.",
             description: "Generate 1 Christmas cheer per layer unlocked.",
             effect() {
-                if (player['g'].unlocked) return new Decimal(13)
+                if (player['le'].unlocked) return new Decimal(15)
+                if (player['g'].unlocked) return new Decimal(14)
                 if (player['sled'].unlocked) return new Decimal(13)
                 if (player['j'].unlocked) return new Decimal(12)
                 if (player['cu'].unlocked) return new Decimal(11)
@@ -106,6 +107,7 @@ addLayer("m", {
                 return new Decimal(1)
             },
             effectDisplay() { 
+                if (player['le'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['g'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['sled'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['j'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
@@ -1621,6 +1623,32 @@ addLayer("y", {
                 }
             },
         },
+        
+        52: {
+            title: "Cookie Club",
+            cost() { return new Decimal(1) },
+            unlocked() { return player.le.unlocked},
+            display() {
+                let data = tmp[this.layer].buyables[this.id]
+                let txt = ""
+                txt = txt + "\nI only really joined because they were so excited for it. I'm glad I went that day. \n\nUnlock two powerups for the gingerbread game, the Basket Blast and the Seamless Sweep.\n\n"
+                txt = txt + "Requires " + format(data.cost) + " Hearth Flames"
+                return txt
+            },
+            canAfford() {
+                return layers.y.hearthFlames().sub(player.y.hearthFlamesSpent).gte(this.cost()) &&
+                    getBuyableAmount(this.layer, this.id).lt(1)
+            },
+            buy() {
+                setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
+                player[this.layer].hearthFlamesSpent = player[this.layer].hearthFlamesSpent.add(this.cost())
+            },
+            style() {
+                return {
+                    backgroundColor: getBuyableAmount(this.layer, this.id).gte(1) ? "#eebe22":"#59452f",
+                }
+            },
+        },
     },
     layerShown(){return player.s.unlocked},
 })
@@ -2218,15 +2246,15 @@ addLayer("l", {
         },
         45: {
             fullDisplay() { 
-                req = new Decimal(10)
-                return "<b>Essence of ???</b><br><br>Boosts ??? by the Legacy Boost.<br><br>Requires ???/???" 
+                req = new Decimal(1e6)
+                return "<b>Essence of Letters</b><br>Boosts Christmas spirit by the fourth root of the Legacy Boost.<br>Currently: " + format(upgradeEffect(this.layer, this.id))+"<br><br>Requires "+formatWhole(player.le.spirit)+"/"+formatWhole(req)+" Christmas spirit" 
             },
             cost: new Decimal(0),
             effect() {
-                return tmp.l.effect
+                return tmp.l.effect.pow(0.25)
             },
             canAfford() { 
-                return false
+                return player.le.spirit.gte(1e6)
             },
             unlocked() { 
                 return getBuyableAmount('y',32).gte(1)
@@ -6847,8 +6875,10 @@ const COOKIES = [
     "Candy Cane",
 ];
 
+const COOKIE_LETTERS = ["", "G", "S", "T", "F", "C"];
+
 const ICING = [
-    "#c75000",
+    "#2a1f14",
     "#94795f",
     "#d8c412",
     "#20bd01",
@@ -6857,6 +6887,10 @@ const ICING = [
 ]
 
 const SIZE = 7;
+
+const BLAST_COST = 40;
+const SWEEP_COST = 60;
+const EMPTY_DELAY = 500;
 
 let cookieBusy = false;
 let cookieShuffling = false;
@@ -6867,6 +6901,10 @@ function boardIndex(row, col) {
 
 function clickableId(i) {
     return (Math.floor(i / SIZE) + 1) * 10 + (i % SIZE) + 1;
+}
+
+function hasCookiePowerups() {
+    return getBuyableAmount("y", 52).gte(1);
 }
 
 function findMatches(board) {
@@ -6956,11 +6994,86 @@ function swapCookies(a, b) {
     player.g.board = board; // assign a new array so Vue notices the change
 }
 
-function removeMatches(matches, combo) {
+// ---------- Powerups ----------
+
+// 5x5 area centered on the cookie, with the 4 corners cut out
+function blastTargets(index) {
+    let row = Math.floor(index / SIZE);
+    let col = index % SIZE;
+    let targets = [];
+
+    for (let dr = -2; dr <= 2; dr++) {
+        for (let dc = -2; dc <= 2; dc++) {
+            if (Math.abs(dr) === 2 && Math.abs(dc) === 2) continue; // cut corners
+            let r = row + dr;
+            let c = col + dc;
+            if (r < 0 || r >= SIZE || c < 0 || c >= SIZE) continue;
+            targets.push(boardIndex(r, c));
+        }
+    }
+    return targets;
+}
+
+// the whole row and whole column of the cookie
+function sweepTargets(index) {
+    let row = Math.floor(index / SIZE);
+    let col = index % SIZE;
+    let targets = new Set();
+
+    for (let i = 0; i < SIZE; i++) {
+        targets.add(boardIndex(row, i));
+        targets.add(boardIndex(i, col));
+    }
+    return [...targets];
+}
+
+function powerupCost(type) {
+    return type === "blast" ? BLAST_COST : SWEEP_COST;
+}
+
+function chargeKey(type) {
+    return type + "Charge";
+}
+
+function powerupReady(type) {
+    return player.g[chargeKey(type)] >= powerupCost(type);
+}
+
+function addPowerupCharge(amount) {
+    for (let type of ["blast", "sweep"]) {
+        let key = chargeKey(type);
+        player.g[key] = Math.min(powerupCost(type), player.g[key] + amount);
+    }
+}
+
+function togglePowerup(type) {
+    if (cookieBusy) return;
+    player.g.selected = -1;
+    player.g.armed = player.g.armed === type ? "" : type;
+}
+
+function firePowerup(index) {
+    let type = player.g.armed;
+    let targets = type === "blast" ? blastTargets(index) : sweepTargets(index);
+
+    cookieBusy = true;
+    player.g.armed = "";
+    player.g.selected = -1;
+    player.g[chargeKey(type)] = 0;
+
+    setTimeout(() => {
+        clearAndRefill(targets, 0, true, () => resolveBoard(1));
+    }, 300);
+}
+
+// ---------- Board resolution ----------
+
+function removeMatches(matches, combo, fromPowerup = false) {
     let board = player.g.board.slice();
     let collections = player.g.collections.slice();
 
-    let reward = layers.g.gingerbreadReward(matches.length, combo);
+    let reward = layers.g.gingerbreadReward(matches.length, combo, fromPowerup);
+    let cleared = 0;
 
     for (let index of matches) {
         let cookie = board[index];
@@ -6968,9 +7081,11 @@ function removeMatches(matches, combo) {
 
         collections[cookie]++;
         board[index] = 0;
+        cleared++;
     }
 
     player.g.points = player.g.points.add(reward);
+    if (!fromPowerup && hasCookiePowerups()) addPowerupCharge(cleared);
 
     player.g.board = board;
     player.g.collections = collections;
@@ -7005,6 +7120,17 @@ function refillBoard() {
     player.g.board = board;
 }
 
+// clear cookies, show empty slots, then drop and refill
+function clearAndRefill(targets, combo, fromPowerup, next) {
+    removeMatches(targets, combo, fromPowerup);
+
+    setTimeout(() => {
+        applyGravity();
+        refillBoard();
+        setTimeout(next, 400);
+    }, EMPTY_DELAY);
+}
+
 function shuffleBoard() {
     let original = player.g.board.slice();
 
@@ -7032,11 +7158,7 @@ function resolveBoard(combo = 0) {
 
     if (matches.length > 0) {
         setTimeout(() => {
-            removeMatches(matches, combo);
-            applyGravity();
-            refillBoard();
-
-            setTimeout(() => resolveBoard(combo + 1), 400);
+            clearAndRefill(matches, combo, false, () => resolveBoard(combo + 1));
         }, 400);
         return;
     }
@@ -7070,11 +7192,19 @@ function attemptSwap(a, b) {
     }
 
     cookieBusy = true;
+    player.g.selected = -1;   // <-- new: drop the highlight once the swap is done
     resolveBoard();
 }
 
 function selectCookie(index) {
     if (cookieBusy) return;
+
+    // an armed powerup fires on the clicked cookie instead of selecting it
+    if (player.g.armed !== "") {
+        if (powerupReady(player.g.armed)) firePowerup(index);
+        else player.g.armed = "";
+        return;
+    }
 
     let selected = player.g.selected;
 
@@ -7103,7 +7233,7 @@ function generateCookieClickables() {
         cols: SIZE,
     };
 
-    // Manual shuffle button (id 91 is outside the 7x7 grid, rendered separately)
+    // Manual shuffle button (ids 91-94 are outside the 7x7 grid, rendered separately)
     clickables[91] = {
         title: "Shuffle Board",
         display: "Shuffle the cookies",
@@ -7118,22 +7248,69 @@ function generateCookieClickables() {
         style: { width: "160px", height: "40px", minHeight: "40px" },
     };
 
+    // Powerup buttons
+    for (let [id, type, name] of [[92, "blast", "Basket Blast"], [93, "sweep", "Seamless Sweep"]]) {
+        clickables[id] = {
+            title() { return name },
+            display() {
+                if (player.g.armed === type) return "Ready! Click a cookie (click again to cancel)";
+                if (powerupReady(type)) return "Ready!";
+                return "Charging: " + player.g[chargeKey(type)] + " / " + powerupCost(type);
+            },
+            unlocked() { return hasCookiePowerups() },
+            canClick() {
+                return !cookieBusy && (player.g.armed === type || powerupReady(type));
+            },
+            onClick() { togglePowerup(type) },
+            style() {
+                return {
+                    width: "160px",
+                    height: "60px",
+                    minHeight: "60px",
+                    backgroundColor: player.g.armed === type ? "#eebe22" : "",
+                };
+            },
+        };
+    }
+
+    // Compact board toggle
+    clickables[94] = {
+        title: "Compact Board",
+        display() { return player.g.compact ? "Switch to large cookies" : "Switch to small cookies" },
+        unlocked() { return true },
+        canClick() { return true },
+        onClick() { player.g.compact = !player.g.compact },
+        style: { width: "160px", height: "40px", minHeight: "40px" },
+    };
+
     // 49 cookie clickables
     for (let i = 0; i < 49; i++) {
         clickables[clickableId(i)] = {
             title() { return "" },
-            display() { return COOKIES[player.g.board[i]] },
+            display() {
+                return player.g.compact
+                    ? COOKIE_LETTERS[player.g.board[i]]
+                    : COOKIES[player.g.board[i]];
+            },
             unlocked() { return true },
             canClick() { return !cookieBusy },
             onClick() { selectCookie(i) },
             style() {
+                let compact = player.g.compact;
+                let selected = player.g.selected === i;
                 return {
-                    width: "75px",
-                    height: "60px",
-                    minHeight: "60px",
-                    margin: "2px",
+                    width: compact ? "40px" : "75px",
+                    height: compact ? "40px" : "60px",
+                    minHeight: compact ? "40px" : "60px",
+                    margin: "0px",
                     backgroundColor: ICING[player.g.board[i]],
-                    fontSize: "11px",
+                    fontSize: compact ? "18px" : "11px",
+                    fontWeight: compact ? "bold" : "normal",
+                    border: selected ? "3px solid #ffffff" : "",
+                    boxShadow: selected ? "0 0 10px 3px #ffffff, inset 0 0 8px #ffffff" : "",
+                    filter: selected ? "brightness(1.25)" : "",
+                    zIndex: selected ? 2 : "",
+                    position: "relative",
                 };
             },
         };
@@ -7152,10 +7329,14 @@ addLayer("g", {
         board: generateBoard(),
         selected: -1,
         collections: [0, 0, 0, 0, 0, 0],
+        armed: "",
+        blastCharge: 0,
+        sweepCharge: 0,
+        compact: false,
     }},
     color: "#c75000",
     branches: [['li'], ['w']],
-    requires: new Decimal("1.4e4"),
+    requires: new Decimal("1.3e4"),
     roundUpCost: true,
     resource: "gingerbread",
     baseResource: "Skill Points",
@@ -7218,12 +7399,14 @@ addLayer("g", {
         return new Decimal(1);
     },
 
-    gingerbreadReward(matchSize, combo) {
+    gingerbreadReward(matchSize, combo, noBatch = false) {
         let baseReward = this.gingerbreadBase().add(this.manEffect());
 
-        let batchBonus = new Decimal(1.2).add(
-            this.starEffect().sub(1).times(Math.max(0, matchSize - 3))
-        );
+        let batchBonus = noBatch
+            ? new Decimal(1)
+            : new Decimal(1.2).add(
+                this.starEffect().sub(1).times(Math.max(0, matchSize - 3))
+            );
 
         let comboBonus = new Decimal(1.1).add(
             this.treeEffect().sub(1).times(combo)
@@ -7255,6 +7438,7 @@ addLayer("g", {
 
         ["display-text", function() {
             return "Match 3 or more cookies by swapping adjacent ones to sell them and gain gingerbread.<br>"
+                + "Click on a cookie, and an orthogonally adjacent cookie to swap them. <br>Valid swaps create a match of at least size 3, horizontally or vertically.<br>"
                 + "<br>You have <b><span style='color:#94795f'>" + formatWhole(player.g.collections[1]) + "</span></b> Gingerbread Men, improving base gingerbread per match by <b>+<span style='color:#94795f'>" + format(layers.g.manEffect()) + "</span></b>"
                 + "<br>You have <b><span style='color:#d8c412'>" + formatWhole(player.g.collections[2]) + "</b> Stars, improving the Big Batch Bonus by <b><span style='color:#d8c412'>" + format(layers.g.starEffect()) + "</span>x</b>"
                 + "<br>You have <b><span style='color:#20bd01'>" + formatWhole(player.g.collections[3]) + "</b> Trees, improving the Consecutive Cookie Combo multiplier by +<b><span style='color:#20bd01'>" + format(layers.g.treeEffect()) + "</span>x</b>"
@@ -7266,7 +7450,12 @@ addLayer("g", {
         
         "blank",
 
-        ["clickable", 91],
+        ["row", [["clickable", 91], ["clickable", 94]]],
+        ["row", [["clickable", 92], ["clickable", 93]]],
+        ["display-text", function() {
+            if (!hasCookiePowerups()) return "";
+            return "Basket Blast fills a basket of cookies centred at the chosen cookie.<br>Seamless Sweep gives the customer the chosen cookie's whole row and column.";
+        }, {}],
         "blank",
 
         "clickables",
@@ -7380,6 +7569,1621 @@ addLayer("g", {
                     + " / " + this.purchaseLimit()
                     + "<br>Cost: " + formatWhole(this.cost()) + " gingerbread"
             },
+        },
+    },
+})
+
+const names = [
+    "Arya Conrad",
+    "Dilan Turner",
+    "Brooklyn Harrison",
+    "Gavin Alvarez",
+    "Leilani Hale",
+    "Ezequiel Blevins",
+    "Aila Curtis",
+    "Muhammad Nichols",
+    "Aliyah Proctor",
+    "Vance Bennett",
+    "Josephine Parrish",
+    "Karsyn Erickson",
+    "Sabrina Dixon",
+    "Camden Galvan",
+    "Dallas English",
+    "Junior Herring",
+    "Denver Pena",
+    "Marcus Garza",
+    "River Davidson",
+    "Dante Luna",
+    "Journey Thornton",
+    "Malik Melendez",
+    "Bethany Horne",
+    "Zev Lambert",
+    "Nina Manning",
+    "Seth Preston",
+    "Indie Johnson",
+    "Noah Travis",
+    "Mazikee Lawson",
+    "Lane Gordon",
+    "Taylor Pena",
+    "Marcus Potts",
+    "Ellison Baker",
+    "Ezra Solomon",
+    "Mylah Goodwin",
+    "Kaison Sanford",
+    "Emerald Flynn",
+    "Kannon Tyler",
+    "Helena Goodwin",
+    "Kaison Mora",
+    "Jemma Hendrix",
+    "Korbyn Salgado",
+    "Avalynn Bautista",
+    "Raul Avery",
+    "Meghan Terrell",
+    "Jaxen Cannon",
+    "Noa Compton",
+    "Abner Barton",
+    "Danna Clayton",
+    "Boston Flowers",
+    "Ariya Hood",
+    "Brixton Blake",
+    "Amanda Adkins",
+    "Kylo Owen",
+    "Mikayla Stevenson",
+    "Callan Lim",
+    "Giavanna Maldonado",
+    "Javier Vo",
+    "Artemis Morrison",
+    "Maximus Griffin",
+    "Charlie Graham",
+    "Giovanni Young",
+    "Zoey Hoover",
+    "Jaziel Lim",
+    "Giavanna Wallace",
+    "Chase Patrick",
+    "Lyra Herman",
+    "Juelz Bass",
+    "Zahra Thompson",
+    "Theodore Austin",
+    "Alivia Hudson",
+    "Peter Spencer",
+    "Alyssa Morton",
+    "Roland Martinez",
+    "Harper Garner",
+    "Sage Arnold",
+    "Finley Costa",
+    "Kenji Combs",
+    "Irene Pearson",
+    "Gunner Ponce",
+    "Aileen Cohen",
+    "Killian Meadows",
+    "Pearl Horton",
+    "Garrett Ramos",
+    "Alice Bullock",
+    "Ben Ballard",
+    "Alejandra Gentry",
+    "Magnus Fuller",
+    "Oakley Anderson",
+    "Jacob Dejesus",
+    "Julissa Sims",
+    "Brian Pitts",
+    "Nala Shannon",
+    "Eliel Davila",
+    "Rayne Oliver",
+    "Karson Cook",
+    "Aaliyah Wagner",
+    "Enzo Holloway",
+    "Mae Booth",
+    "Chaim Bruce",
+    "Marilyn Bowman",
+    "Francisco Gates",
+    "Melina Salgado",
+    "Trace McKay",
+    "Leanna Moody",
+    "Ryland Snow",
+    "Alexia Mack",
+    "Esteban Hampton",
+    "Leona McCann",
+    "Heath Trevino",
+    "Priscilla McGuire",
+    "Casey Stuart",
+    "Stormi Pineda",
+    "Gerardo Trevino",
+    "Priscilla Salgado",
+    "Trace Hurst",
+    "Adalee Schultz",
+    "Cody Logan",
+    "Kora Dixon",
+    "Camden Greene",
+    "Selena Norris",
+    "Cairo Preston",
+    "Indie Hart",
+    "Joel Middleton",
+    "Madalyn Dalton",
+    "Fletcher Sexton",
+    "Ellen Davidson",
+    "Dante Webster",
+    "Kensley Banks",
+    "Martin Berger",
+    "Laylah Huerta",
+    "Douglas Pineda",
+    "Nola Sexton",
+    "Mylo Glass",
+    "Clare Rich",
+    "Miller Norris",
+    "Arielle Weeks",
+    "Anders Gentry",
+    "Amelie Lara",
+    "Caiden Lu",
+    "Emani Walter",
+    "Lochlan Lamb",
+    "Amaia Christensen",
+    "Gregory Arroyo",
+    "Kyra Hull",
+    "Salem Barnes",
+    "Liliana Mosley",
+    "Rayden Wheeler",
+    "Sydney Thomas",
+    "Logan Everett",
+    "Noah Parks",
+    "Gianni Harper",
+    "Ana Young",
+    "Asher McCann",
+    "Joyce Simpson",
+    "Elliott Mullins",
+    "Maliyah Shepherd",
+    "Ronald Weeks",
+    "Karen Brennan",
+    "Curtis Avery",
+    "Meghan Foley",
+    "Mohammad Nava",
+    "Scout Thompson",
+    "Theodore McBride",
+    "Kelsey Shannon",
+    "Eliel Felix",
+    "Paisleigh Marin",
+    "Aldo Xiong",
+    "Amayah Valencia",
+    "Dax Lowery",
+    "Estelle White",
+    "Aiden Reilly",
+    "Tori West",
+    "Diego Rodriguez",
+    "Evelyn Lynn",
+    "Zechariah Villa",
+    "Johanna Magana",
+    "Rey Marin",
+    "Celia Hart",
+    "Joel Weeks",
+    "Karen Kim",
+    "Roman Kirby",
+    "Skyla Humphrey",
+    "Krew McPherson",
+    "Emmaline Underwood",
+    "Reece Lamb",
+    "Amaia Farrell",
+    "Ty Esparza",
+    "Ramona Travis",
+    "Willie Hoffman",
+    "Aspen Davis",
+    "Lucas Tapia",
+    "Michaela Moore",
+    "Levi Simon",
+    "Kalani Navarro",
+    "Reid Rowe",
+    "Matilda Fleming",
+    "Fernando Schwartz",
+    "Lilliana Jaramillo",
+    "Riggs Colon",
+    "Remy Garrett",
+    "Kairo Weber",
+    "Alayah McClure",
+    "Reese Valdez",
+    "Diana Hahn",
+    "Kabir Cox",
+    "Sadie Esparza",
+    "Carl Sanders",
+    "Everleigh Powell",
+    "Bennett Wong",
+    "Adelaide Kaur",
+    "Augustine Frost",
+    "Paula Odom",
+    "Kylian Love",
+    "Avianna Bauer",
+    "Kieran Fisher",
+    "Arya Villalobos",
+    "Reuben Benjamin",
+    "Jianna Park",
+    "Daxton Juarez",
+    "Juliet O’Neill",
+    "Marcel Briggs",
+    "Alia Lowery",
+    "Jaxxon Estrada",
+    "Sawyer Schultz",
+    "Cody Porter",
+    "Ryleigh Lopez",
+    "Michael Mora",
+    "Jemma Larson",
+    "Rafael Pittman",
+    "Marie McBride",
+    "Denver Chan",
+    "Hattie Nelson",
+    "Dylan Kim",
+    "Gabriella Klein",
+    "Marco Hampton",
+    "Leona Carson",
+    "Ares Bruce",
+    "Marilyn Lloyd",
+    "Zaire Rivers",
+    "Kiana Woods",
+    "Zion Juarez",
+    "Juliet Mitchell",
+    "Jaxon Pearson",
+    "Kiara Doyle",
+    "Kashton Mueller",
+    "Imani Thompson",
+    "Theodore Miller",
+    "Isabella Ashley",
+    "Kylen Dean",
+    "Julianna Stout",
+    "Callahan Davila",
+    "Rayne Cross",
+    "Fabian Kelly",
+    "Ruby Daugherty",
+    "Turner Sosa",
+    "Cassandra Clay",
+    "Yosef McMillan",
+    "Oakleigh Eaton",
+    "Leighton Gallagher",
+    "Elliott Mayer",
+    "Yahir Gill",
+    "Jordan Madden",
+    "Everest O’Neill",
+    "Kenna Hull",
+    "Salem Quintana",
+    "Kenia Miranda",
+    "Rory Lamb",
+    "Amaia McGee",
+    "Conner Morgan",
+    "Delilah Guevara",
+    "Tommy Hopkins",
+    "Gabriela Arellano",
+    "Kellan Patrick",
+    "Lyra Acevedo",
+    "Dakari Branch",
+    "Luisa Huerta",
+    "Douglas Trujillo",
+    "Danielle Nava",
+    "Stefan Pennington",
+    "Yareli McCarty",
+    "Blaise Bennett",
+    "Josephine Morgan",
+    "Hunter Good",
+    "Nathalia Rivera",
+    "Charles Howell",
+    "Mckenna Beil",
+    "Ariel Gould",
+    "Violeta Baldwin",
+    "Jaiden Kennedy",
+    "Brianna Suarez",
+    "Soren Clements",
+    "Cara Hodges",
+    "Alonzo Olsen",
+    "Oaklyn Franco",
+    "Gage Montgomery",
+    "Evangeline Knapp",
+    "Boden Wise",
+    "Mira Huynh",
+    "Layton Ochoa",
+    "Luciana Haynes",
+    "Kason Keller",
+    "Logan O’Connor",
+    "Princeton Benjamin",
+    "Jianna Sierra",
+    "Dayton Phan",
+    "Elsa Massey",
+    "Donald Ferguson",
+    "Juliana Carr",
+    "Kash Clay",
+    "Aliana Manning",
+    "Seth Aguirre",
+    "Ariah Herman",
+    "Juelz Meadows",
+    "Pearl Woods",
+    "Zion Leblanc",
+    "Novalee Horne",
+    "Zev Simpson",
+    "Anastasia Jackson",
+    "Sebastian Richardson",
+    "Allison Hogan",
+    "Sonny Vega",
+    "Dakota Bridges",
+    "Mohammed Bridges",
+    "Elora Franklin",
+    "Simon Burnett",
+    "Emberly Parsons",
+    "Lewis Ramos",
+    "Alice Herman",
+    "Juelz Waller",
+    "Whitley McCall",
+    "Kiaan Escobar",
+    "Erin Bentley",
+    "Randy Cortez",
+    "Haven Sampson",
+    "Cain Parker",
+    "Aubrey Patterson",
+    "Amir Scott",
+    "Aurora Robles",
+    "Otto Porter",
+    "Ryleigh Bernal",
+    "Eithan Huffman",
+    "Hayley Glass",
+    "Allan Wolfe",
+    "Hallie Chase",
+    "Otis Guzman",
+    "Ashley Trejo",
+    "Wesson Good",
+    "Nathalia Barker",
+    "Kade Ali",
+    "Zelda Brandt",
+    "Damir Guerrero",
+    "Margot McConnell",
+    "London O’Connell",
+    "Jillian Hail",
+    "Hector Beck",
+    "Gia Zavala",
+    "Dillon Smith",
+    "Olivia Mayo",
+    "Jericho Molina",
+    "Alexandria Hayes",
+    "Legend Frank",
+    "Dior Lewis",
+    "Wyatt Gregory",
+    "Alaya Costa",
+    "Kenji Stephens",
+    "Millie Salas",
+    "Zaiden Villegas",
+    "Jessie Vang",
+    "Jimmy Savage",
+    "Louise Allison",
+    "Dennis Weaver",
+    "Teagan Todd",
+    "Baylor Hicks",
+    "Alina Hodge",
+    "Reign Cordova",
+    "Florence Swanson",
+    "Hugo Hensley",
+    "Malaya Rowland",
+    "Eliezer Morris",
+    "Genesis Pugh",
+    "Judson Liu",
+    "Kate Chandler",
+    "Royal Li",
+    "Paige Underwood",
+    "Reece Maynard",
+    "Carolyn Juarez",
+    "Joaquin Lim",
+    "Giavanna Wilkinson",
+    "Leonard Yu",
+    "Navy Brown",
+    "Elijah Price",
+    "Piper Moss",
+    "Porter Bernard",
+    "Barbara Trejo",
+    "Wesson Cabrera",
+    "Daleyza Cox",
+    "Connor Pratt",
+    "Ailani Young",
+    "Asher Harrison",
+    "Jasmine Carlson",
+    "Paul Burnett",
+    "Emberly Rivas",
+    "Damon McLaughlin",
+    "Stephanie Gallegos",
+    "Jonas Ray",
+    "Ruth Barnes",
+    "Damian Molina",
+    "Alexandria Caldwell",
+    "Rylan Brock",
+    "Jada Barnes",
+    "Damian Melendez",
+    "Bethany Snow",
+    "Houston Krueger",
+    "Kamari Peralta",
+    "Dangelo Jarvis",
+    "Elisabeth Proctor",
+    "Vance Gould",
+    "Violeta Allison",
+    "Dennis Gonzalez",
+    "Abigail Escobar",
+    "Zachariah Gonzalez",
+    "Abigail Avery",
+    "Jakari Baxter",
+    "Lara Morales",
+    "Aaron Payne",
+    "London Hardin",
+    "Hassan Jennings",
+    "Palmer Wilkins",
+    "Yusuf Gaines",
+    "Aya Burgess",
+    "Kolton James",
+    "Quinn Moreno",
+    "Myles Sierra",
+    "Marceline Blackburn",
+    "Zahir Delgado",
+    "Alani McDaniel",
+    "Major Hopkins",
+    "Gabriela Walsh",
+    "Bodhi Hudson",
+    "Kamila Pitts",
+    "Trey Johnson",
+    "Emma Pruitt",
+    "Gatlin Vaughn",
+    "Reign Wiggins",
+    "Azariah Morris",
+    "Genesis Luna",
+    "Erick Durham",
+    "Tiffany Pierce",
+    "Nicolas Melendez",
+    "Bethany Harris",
+    "Samuel Roy",
+    "Savanna McConnell",
+    "London Stanton",
+    "Jaycee Bates",
+    "Ellis Vasquez",
+    "Rose Rivas",
+    "Damon Hampton",
+    "Leona Compton",
+    "Abner Estrada",
+    "Sawyer Hogan",
+    "Sonny Fox",
+    "Juliette Madden",
+    "Everest Fisher",
+    "Arya Silva",
+    "Luka Bravo",
+    "Amoura Colon",
+    "Bruce Carpenter",
+    "Lilly Booth",
+    "Chaim Lindsey",
+    "Colette George",
+    "Mark Combs",
+    "Irene Singh",
+    "Louis Howell",
+    "Mckenna Sullivan",
+    "Evan Woodard",
+    "Aubrie Maldonado",
+    "Javier Dorsey",
+    "Addyson Roth",
+    "Roy Swanson",
+    "Helen Velazquez",
+    "Drew Watkins",
+    "Lola Snow",
+    "Houston Nguyen",
+    "Nova Gross",
+    "Quinn Charles",
+    "Jenna Wilkins",
+    "Yusuf McCormick",
+    "Macie Wilson",
+    "Daniel Lane",
+    "Amy Valdez",
+    "Kyler Patrick",
+    "Lyra Butler",
+    "Ryder Smith",
+    "Olivia Burns",
+    "August Patterson",
+    "Kaylee Stevenson",
+    "Callan Butler",
+    "Athena Yates",
+    "Braylon Chandler",
+    "Viviana Glenn",
+    "Zaid Fletcher",
+    "Anaya Rasmussen",
+    "Will Ingram",
+    "Katie Washington",
+    "Juan Rodgers",
+    "Selah Saunders",
+    "Kasen Ware",
+    "Eileen Truong",
+    "Ayan Newman",
+    "Oaklynn Walker",
+    "Luke Marsh",
+    "Adelina Gillespie",
+    "Forest Blake",
+    "Amanda Hale",
+    "Ezequiel James",
+    "Quinn Buck",
+    "Jon McLean",
+    "Sky Cohen",
+    "Killian Abbott",
+    "Melany Dyer",
+    "Atreus Goodwin",
+    "Shiloh Fields",
+    "Clayton Dickson",
+    "Emmalynn Phan",
+    "Maison Mayo",
+    "Aarya Howard",
+    "Jeremiah Lynch",
+    "Malia Frederick",
+    "Kase Galvan",
+    "Dallas Malone",
+    "Ruben Lamb",
+    "Amaia Stevens",
+    "Zachary Barton",
+    "Danna Watkins",
+    "Nash Logan",
+    "Kora Moon",
+    "Nova May",
+    "Adriana Kaur",
+    "Augustine Richard",
+    "Davina Herrera",
+    "River McMillan",
+    "Oakleigh Whitaker",
+    "Keith Hester",
+    "Zendaya Turner",
+    "Joshua Callahan",
+    "Kimber Liu",
+    "Pedro Contreras",
+    "Daniela Zhang",
+    "Isaias Hoover",
+    "Virginia Kramer",
+    "Kylan Sloan",
+    "Selene Villarreal",
+    "Nikolai Harper",
+    "Ana Sanchez",
+    "Joseph Gomez",
+    "Natalie Howe",
+    "Alaric Winters",
+    "Kataleya Wall",
+    "Issac McKinney",
+    "Gwendolyn Boone",
+    "Mauricio Espinosa",
+    "Braylee Byrd",
+    "Cristian Deleon",
+    "Gabrielle Quintero",
+    "Thatcher Hester",
+    "Zendaya Dawson",
+    "Iker McGee",
+    "Kayleigh Goodwin",
+    "Kaison King",
+    "Victoria Shannon",
+    "Eliel Kelly",
+    "Ruby Calhoun",
+    "Gary Brennan",
+    "Elodie Rowe",
+    "Kamden Evans",
+    "Eliana Davila",
+    "Grey Vazquez",
+    "Journee Taylor",
+    "Jackson Quintana",
+    "Kenia Soto",
+    "Barrett Malone",
+    "Skyler Arnold",
+    "Abraham Newton",
+    "Braelynn Graham",
+    "Giovanni Ramsey",
+    "Lyric Barnett",
+    "Stephen Potts",
+    "Ellison Whitaker",
+    "Keith Lucas",
+    "Phoenix Solomon",
+    "Musa Harmon",
+    "Maren Mayo",
+    "Jericho Person",
+    "Dylan Proctor",
+    "Vance Odom",
+    "Laylani Solomon",
+    "Musa Good",
+    "Nathalia Beasley",
+    "Stanley Saunders",
+    "Meadow Valentine",
+    "Demetrius Vance",
+    "Maxine Garza",
+    "Judah Delacruz",
+    "Celine Patel",
+    "Parker Tucker",
+    "Esther Herring",
+    "Henrik Dickson",
+    "Emmalynn Ross",
+    "Wesley Bean",
+    "Jenesis Moses",
+    "Niklaus Palmer",
+    "Juniper Murray",
+    "Ashton Welch",
+    "Amira Raymond",
+    "Maurice Simon",
+    "Kalani Tanner",
+    "Bruno Blevins",
+    "Aila Norris",
+    "Cairo Reyna",
+    "Luella Johnson",
+    "Noah Medrano",
+    "Halle Morton",
+    "Roland Stark",
+    "Kamilah Durham",
+    "Kellen Cantrell",
+    "Yamileth Walls",
+    "Larry Elliott",
+    "Noelle Chandler",
+    "Royal Case",
+    "Cleo Gaines",
+    "Talon George",
+    "Adelyn Brady",
+    "Reed House",
+    "Sariah Kelly",
+    "Cooper Yoder",
+    "Emerie Orozco",
+    "Keanu Murillo",
+    "Mikaela Figueroa",
+    "Spencer Ramos",
+    "Alice Avery",
+    "Jakari Cole",
+    "Margaret Case",
+    "Bentlee Hampton",
+    "Leona Ware",
+    "Tadeo Cross",
+    "Nayeli Clarke",
+    "Stetson Noble",
+    "Hunter O’Connor",
+    "Princeton Dalton",
+    "Lilian Brandt",
+    "Damir Ashley",
+    "Khalani Orozco",
+    "Keanu Ballard",
+    "Alejandra Jennings",
+    "Corbin Roach",
+    "Lyanna Eaton",
+    "Leighton Sloan",
+    "Selene Santiago",
+    "Beckham Murray",
+    "Faith Floyd",
+    "Pierce Fernandez",
+    "Amara Sims",
+    "Brian McPherson",
+    "Emmaline Delgado",
+    "Colt Blair",
+    "Frances Parker",
+    "Caleb Jackson",
+    "Avery Magana",
+    "Rey McFarland",
+    "Annika Avalos",
+    "Coen Jones",
+    "Sophia Shaffer",
+    "Dexter Costa",
+    "Robin Wagner",
+    "Enzo Duarte",
+    "Kynlee Henry",
+    "Carlos Hensley",
+    "Malaya Rice",
+    "Graham Sandoval",
+    "Elsie Klein",
+    "Marco Ryan",
+    "Morgan Manning",
+    "Seth Garrison",
+    "Cadence Goodwin",
+    "Kaison Boyle",
+    "Aliya Allen",
+    "Carter Horne",
+    "Marlowe Chase",
+    "Otis Rocha",
+    "Emmie Swanson",
+    "Hugo Moody",
+    "Elaine Avalos",
+    "Coen Rosas",
+    "Joelle Bruce",
+    "Uriah Griffin",
+    "Charlie Estrada",
+    "Phoenix McCormick",
+    "Macie Scott",
+    "Leo Hall",
+    "Leah Fuller",
+    "Andre Kramer",
+    "Hanna Bradshaw",
+    "Emory Cherry",
+    "Nyomi Garrett",
+    "Kairo Osborne",
+    "Shelby Morgan",
+    "Hunter Reid",
+    "Charlee Stevens",
+    "Zachary Blackburn",
+    "Frida Newton",
+    "Santino Guerrero",
+    "Margot Quintana",
+    "Kelvin Hodges",
+    "Eve Boyd",
+    "Dean Donaldson",
+    "Natasha Ford",
+    "Luis Terry",
+    "Wren Kaur",
+    "Augustine Xiong",
+    "Amayah Villa",
+    "Clay Dawson",
+    "Veronica Flynn",
+    "Kannon Hudson",
+    "Kamila Lester",
+    "Lee Ayers",
+    "Simone Chambers",
+    "Orion Sutton",
+    "Izabella Cisneros",
+    "Alden Bradford",
+    "Rhea Dorsey",
+    "Enoch Hodges",
+    "Eve Case",
+    "Bentlee Love",
+    "Avianna Whitney",
+    "Jeffery Lopez",
+    "Gianna Savage",
+    "Keaton Nixon",
+    "Deborah Rowland",
+    "Eliezer Brock",
+    "Jada Hubbard",
+    "Forrest White",
+    "Layla Garza",
+    "Judah Garner",
+    "Jacqueline Black",
+    "Matteo Ibarra",
+    "Madilynn Morrow",
+    "Kyree Robertson",
+    "Harmony Edwards",
+    "Adrian Vance",
+    "Maxine Solomon",
+    "Musa Ho",
+    "Calliope Hopkins",
+    "Ali Daugherty",
+    "Magdalena Manning",
+    "Seth Berg",
+    "Emmalyn Cuevas",
+    "Brecken Patton",
+    "Lorelei Hahn",
+    "Kabir Khan",
+    "Mabel Yu",
+    "Bryant Beasley",
+    "Jaylah Lozano",
+    "Boone Brewer",
+    "Thea Paul",
+    "Noel Horton",
+    "Aitana Horton",
+    "Garrett Mitchell",
+    "Willow Phelps",
+    "Hamza Meza",
+    "Rosa Jenkins",
+    "Declan Conway",
+    "Ryann Harmon",
+    "Roberto Baxter",
+    "Lara Fischer",
+    "Leonidas Nunez",
+    "Mya Hess",
+    "Lawrence Enriquez",
+    "Nellie Solis",
+    "Ronin Wilkins",
+    "Amalia Brennan",
+    "Curtis Acosta",
+    "Kaia Camacho",
+    "Tatum Santiago",
+    "Nyla Harrison",
+    "Gavin Cervantes",
+    "Aylin Andrade",
+    "Abdiel Everett",
+    "Noah French",
+    "Corey Harmon",
+    "Maren Garrett",
+    "Kairo Keller",
+    "Logan Chang",
+    "Ari Beard",
+    "Ezra Ingram",
+    "Tripp Kane",
+    "Ellianna Perez",
+    "Owen Gallagher",
+    "Elliott Guevara",
+    "Tommy Roy",
+    "Savanna Johnson",
+    "Noah Neal",
+    "Talia Hendrix",
+    "Korbyn Montgomery",
+    "Evangeline Sparks",
+    "Drake Jaramillo",
+    "Guadalupe Esquivel",
+    "Bridger O’Neal",
+    "Treasure Walter",
+    "Lochlan Morrison",
+    "Rebecca Gilmore",
+    "Vihaan Cline",
+    "Lina James",
+    "Jaxson Turner",
+    "Brooklyn Thompson",
+    "Theodore Bean",
+    "Jenesis Wood",
+    "Carson McFarland",
+    "Annika Jaramillo",
+    "Riggs Cline",
+    "Lina Fleming",
+    "Fernando Hickman",
+    "Scarlette Carter",
+    "Maverick McCarty",
+    "Halo Roach",
+    "Caspian McBride",
+    "Kelsey Dejesus",
+    "Rio Villegas",
+    "Jessie Herring",
+    "Henrik Paul",
+    "Daphne Huynh",
+    "Layton Mason",
+    "Sienna Moreno",
+    "Myles Jacobson",
+    "Royal Sanders",
+    "Jose Hebert",
+    "Kyleigh Jones",
+    "William Sherman",
+    "Addilyn Palacios",
+    "Thaddeus Savage",
+    "Louise Willis",
+    "Remington Walter",
+    "Penny Valdez",
+    "Kyler Wyatt",
+    "Liberty Stone",
+    "Finn Eaton",
+    "Miley Andersen",
+    "Alistair Cordova",
+    "Florence Washington",
+    "Juan Mills",
+    "June Bentley",
+    "Randy Weiss",
+    "Lennox Galindo",
+    "Salvatore Daugherty",
+    "Magdalena Macias",
+    "Moshe Atkins",
+    "Mina Perez",
+    "Owen Dawson",
+    "Veronica Miranda",
+    "Rory McCormick",
+    "Macie Gillespie",
+    "Forest Chambers",
+    "Makayla Cooper",
+    "Jonathan Smith",
+    "Olivia Lane",
+    "Matias Weeks",
+    "Karen Mack",
+    "Esteban Ahmed",
+    "Jolie Sharp",
+    "Royce Lowery",
+    "Estelle Glenn",
+    "Zaid Stanton",
+    "Jaycee Schroeder",
+    "Izaiah Frederick",
+    "Sariyah Christensen",
+    "Gregory Flowers",
+    "Ariya Moran",
+    "Tate Ellison",
+    "Raina Jordan",
+    "Sawyer Richards",
+    "Trinity Aguirre",
+    "Andy Schultz",
+    "Briella Cervantes",
+    "Kamari Bradley",
+    "Vanessa Kane",
+    "Brock Brennan",
+    "Elodie Casey",
+    "Armando Pittman",
+    "Marie Quintero",
+    "Thatcher Wall",
+    "Jayda Hartman",
+    "Baker Phillips",
+    "Naomi Diaz",
+    "Nathan Weber",
+    "Alayah Huff",
+    "Finnley Chase",
+    "Angie McConnell",
+    "London Blanchard",
+    "Layne Walsh",
+    "Bodhi Hoover",
+    "Virginia Harding",
+    "Brodie Maddox",
+    "Zainab Perry",
+    "Waylon Fry",
+    "Clarissa Castillo",
+    "Kai Reynolds",
+    "Isabelle Romero",
+    "Bryson Stephenson",
+    "Khaleesi Carrillo",
+    "Wade Dominguez",
+    "Raegan Hancock",
+    "Rex Sampson",
+    "Meilani Gomez",
+    "Isaiah Shields",
+    "Analia Steele",
+    "Elian Bean",
+    "Jenesis Walton",
+    "Dominick Lane",
+    "Amy Randall",
+    "Trenton Rivera",
+    "Lillian Leblanc",
+    "Braden Marks",
+    "Monica Mendoza",
+    "Dominic Ward",
+    "Ariana Stokes",
+    "Santana Villanueva",
+    "Monroe Gallegos",
+    "Jonas Jackson",
+    "Avery Solomon",
+    "Musa Lugo",
+    "Kaylie Lambert",
+    "Mario Schmidt",
+    "Kimberly Mack",
+    "Esteban Hodges",
+    "Eve Anderson",
+    "Jacob Finley",
+    "Jovie Stein",
+    "Creed Baxter",
+    "Lara Boyer",
+    "Zeke Shannon",
+    "Harlee Wang",
+    "Cohen Lambert",
+    "Nina Ryan",
+    "Timothy Acevedo",
+    "Ashlynn Malone",
+    "Ruben Sexton",
+    "Ellen Jennings",
+    "Corbin Howe",
+    "Persephone Villa",
+    "Clay Bryant",
+    "Parker Shannon",
+    "Eliel Barrett",
+    "Kendall Russell",
+    "Weston Larson",
+    "Alayna Holland",
+    "Brady Tate",
+    "Skye Mathis",
+    "Gustavo Macias",
+    "Adley Castro",
+    "Jasper Church",
+    "Ayleen Hendricks",
+    "Dash Lugo",
+    "Kaylie Sampson",
+    "Cain Bush",
+    "Everlee Cantu",
+    "Anakin Coleman",
+    "Julia Cole",
+    "Nathaniel Reed",
+    "Valentina Koch",
+    "Salvador Donaldson",
+    "Natasha Zavala",
+    "Dillon Walter",
+    "Penny Woodward",
+    "Jeremias Sosa",
+    "Cassandra Hopkins",
+    "Ali Ware",
+    "Eileen Brandt",
+    "Damir Rollins",
+    "Araceli McCullough",
+    "Briar Gutierrez",
+    "Savannah Orr",
+    "Benicio Oliver",
+    "Camille Frank",
+    "Braylen Stafford",
+    "Bridget Howard",
+    "Jeremiah Bartlett",
+    "Aubrielle Mitchell",
+    "Jaxon Duran",
+    "Willa Jefferson",
+    "Raylan Donovan",
+    "Azariah Bernal",
+    "Eithan Goodwin",
+    "Shiloh Cherry",
+    "Rome Patterson",
+    "Kaylee Patterson",
+    "Amir Moon",
+    "Naya Gillespie",
+    "Forest Solis",
+    "Miracle Hamilton",
+    "Jason Rivas",
+];
+
+addLayer("le", {
+    name: "letters",
+    symbol: "LE",
+    position: 4,
+    startData() { return {
+        unlocked: false,
+        points: new Decimal(0),
+        spirit: new Decimal(0),
+        queue: [],
+        bins: {
+            11: null, 12: null, 13: null, 14: null,
+            21: null, 22: null, 23: null, 24: null,
+            31: null, 32: null, 33: null,
+            41: null, 42: null, 43: null, 44: null,
+            51: null, 52: null, 53: null, 54: null,
+        },
+        sortedLetters: [],
+        wrongSort: {},
+        automationTimers: {
+            1: 0,
+            2: 0,
+            3: 0,
+        },
+    }},
+    color: "#177c30",
+    branches: [['w']],
+    requires() {
+        if (player.le.best.gte(1)) return new Decimal(0)
+        return new Decimal("1.4e4")
+    },
+    roundUpCost: true,
+    resource: "letters",
+    baseResource: "gingerbread",
+    baseAmount() { return player.g.points },
+    type: "normal",
+    base: 2,
+    exponent: 0.05,
+    gainMult() {
+        let mult = new Decimal(1)
+        return mult
+    },
+    gainExp() {
+        return new Decimal(1)
+    },
+    prestigeButtonText() {
+        if (player.le.best.lte(0)) return "Grab 1 letter and start sorting. Requires 15000 gingerbread"
+
+        if (hasUpgrade('le',32)) return "Collect 25 letters to sort (sort the ones you have before you take more!)"
+        if (hasUpgrade('le',31)) return "Collect 5 letters to sort (sort the ones you have before you take more!)"
+        return "Collect 1/5/25 letters to sort (sort the ones you have before you take more!)"
+    },
+    effect() {
+        return Decimal.max(1,player.le.spirit).pow(2)
+    },
+    effectDescription() {
+        return "and <b>" + formatWhole(player.le.spirit) + "</b> Christmas spirit from sorting them properly."
+            + "<br>Christmas spirit boosts Christmas cheer gain by " + format(tmp.le.effect) + "x"
+            + "<br>Each sorted letter earns <b>" + format(layers.le.getSpiritMultiplier()) + "</b> Christmas spirit at base (x10 for each extra bin)"
+    },
+    resetsNothing() {
+        return true
+    },
+    canReset() {
+        return player.le.points.lte(0)
+    },
+    update(diff) {
+        let speed = hasUpgrade("le", 24) ? 5 : 1
+        let interval = 1 / speed
+
+        // Process later sorting stages first.
+        let automation = [
+            { stage: 3, upgrade: 23 },
+            { stage: 2, upgrade: 22 },
+            { stage: 1, upgrade: 21 },
+        ]
+
+        for (let step of automation) {
+            if (!hasUpgrade("le", step.upgrade)) continue
+
+            player.le.automationTimers[step.stage] += diff
+
+            while (player.le.automationTimers[step.stage] >= interval) {
+                if (!layers.le.automateStep(step.stage)) {
+                    player.le.automationTimers[step.stage] = 0
+                    break
+                }
+
+                player.le.automationTimers[step.stage] -= interval
+            }
+        }
+
+        // Automatically collect another batch when the current batch is finished.
+        if (
+            hasUpgrade("le", 34) &&
+            player.le.points.lte(0) &&
+            player.le.queue.length === 0 &&
+            Object.values(player.le.bins).every(letter => letter === null)
+        ) {
+            doReset("le")
+        }
+    },
+    onPrestige() {
+        let amount = hasUpgrade("le", 32) ? 25 : hasUpgrade("le", 31) ? 5 : 1
+
+        for (let i = 0; i < amount; i++) {
+            player.le.queue.push(layers.le.makeLetter())
+        }
+
+        layers.le.fillIntake()
+    },
+    row: 4,
+    hotkeys: [
+        {
+            key: "e",
+            description: "E: Reset to collect letters",
+            onPress() {
+                if (canReset(this.layer)) doReset(this.layer)
+            }
+        },
+    ],
+    getResetGain() {
+        if (hasUpgrade('le',32)) return new Decimal(25)
+        if (hasUpgrade('le',31)) return new Decimal(5)
+        return new Decimal(1)
+    },
+    tabFormat: [
+        ["infobox", "lore"],
+        "main-display",
+        "blank",
+        "prestige-button",
+        "blank",
+        ["display-text",
+            function() {return "Click on a sorting bin with a letter in it to sort it into the correct bin." },
+                {}],
+        ["display-text",
+            function() {return "A sorted letter earns you a base of 1 Christmas spirit from the child who wrote it." },
+                {}],
+        ["display-text",
+            function() {return "Every extra bin the letter gets sorted into gets a x10 bonus." },
+                {}],
+        "clickables",
+        "blank",
+        "upgrades",
+        "blank",
+        "blank",
+        "blank",
+        "blank",
+        "blank",
+    ],
+    infoboxes: {
+        lore: {
+            title: "Please Send This To Santa",
+            body() {
+                return "Today, you are volunteering at a children's charity, sorting letters that are being dropped off to be sent to the North Pole. When you arrive, the head organizer asks you to help them sort the letters faster, and get everyone in the Christmas spirit. You agree, and the organizer hands you a piece of paper. You look at him puzzled. It's for you, to write your own letter to Santa. You chuckle to yourself, but agree. You ask Santa to bring Christmas cheer to all, and to make sure to preserve the Christmas magic for all the kids of the world. You seal up your envelope, hand it off, and get to work. Those letters won't sort themselves!";
+            },
+        },
+    },
+    layerShown() {
+        return player.sled.unlocked
+    },
+    makeLetter() {
+        let fullName = names[Math.floor(Math.random() * names.length)];
+        let nameParts = fullName.split(" ");
+
+        return {
+            firstName: nameParts[0],
+            lastName: nameParts.slice(1).join(" "),
+            age: Math.floor(Math.random() * 15) + 4,
+            homeCode: Math.floor(Math.random() * 1000000)
+                .toString()
+                .padStart(6, "0"),
+        };
+    },
+    fillIntake() {
+        if (player.le.bins[32] === null && player.le.queue.length > 0) {
+            player.le.bins[32] = player.le.queue.shift();
+        }
+    },
+    getSpiritMultiplier() {
+        let mult = new Decimal(1);
+        if (hasUpgrade("le", 41)) mult = mult.times(2);
+        if (hasUpgrade("le", 42)) mult = mult.times(2.5);
+        if (hasUpgrade("le", 43)) mult = mult.times(3);
+        if (hasUpgrade("le", 44)) mult = mult.times(3.5);
+        if (hasUpgrade("l", 45)) mult = mult.times(upgradeEffect('l',45));
+        return mult;
+    },
+    completeSort(parent, id) {
+        let letter = player.le.bins[parent]
+        if (!letter || !layers.le.letterMatches(id, letter)) return false
+
+        if (layers.le.hasUnlockedChildren(id)) {
+            if (player.le.bins[id] !== null) return false
+
+            player.le.bins[parent] = null
+            player.le.bins[id] = letter
+        } else {
+            player.le.bins[parent] = null
+            player.le.sortedLetters.push(letter)
+            player.le.points = player.le.points.sub(1).max(0)
+
+            let baseSpirit = [31, 33].includes(id) ? 1 :
+                [22, 23, 42, 43].includes(id) ? 10 : 100
+
+            player.le.spirit = player.le.spirit.add(
+                baseSpirit * layers.le.getSpiritMultiplier()
+            )
+        }
+
+        if (parent === 32) {
+            layers.le.fillIntake()
+        }
+
+        return true
+    },
+    automateStep(stage) {
+        let sources = {
+            1: [32],
+            2: [31, 33],
+            3: [22, 23, 42, 43],
+        }
+
+        if (!sources[stage]) return false
+
+        for (let parent of sources[stage]) {
+            let letter = player.le.bins[parent]
+            if (!letter) continue
+
+            for (let child of layers.le.getChildren(parent)) {
+                if (!layers.le.isClickableUnlocked(child)) continue
+                if (!layers.le.letterMatches(child, letter)) continue
+
+                if (layers.le.completeSort(parent, child)) {
+                    return true
+                }
+            }
+        }
+
+        return false
+    },
+    getChildren(id) {
+        const children = {
+            32: [31, 33],
+            31: [22, 42],
+            33: [23, 43],
+            22: [11, 12, 21],
+            23: [13, 14, 24],
+            42: [41, 51, 52],
+            43: [44, 53, 54],
+        }
+
+        return children[id] || []
+    },
+    getParent(id) {
+        const parents = {
+            31: 32,
+            33: 32,
+            22: 31,
+            42: 31,
+            23: 33,
+            43: 33,
+            11: 22,
+            12: 22,
+            21: 22,
+            13: 23,
+            14: 23,
+            24: 23,
+            41: 42,
+            51: 42,
+            52: 42,
+            44: 43,
+            53: 43,
+            54: 43,
+        }
+
+        return parents[id]
+    },
+    isClickableUnlocked(id) {
+        if ([31, 32, 33].includes(id)) return true
+
+        if ([22, 42].includes(id)) return hasUpgrade("le", 11)
+        if ([23, 43].includes(id)) return hasUpgrade("le", 12)
+
+        if ([13, 14, 24, 11, 12, 21].includes(id)) {
+            return hasUpgrade("le", 13)
+        }
+
+        if ([41, 44, 51, 52, 53, 54].includes(id)) {
+            return hasUpgrade("le", 14)
+        }
+
+        return false
+    },
+    hasUnlockedChildren(id) {
+        return layers.le.getChildren(id).some(child =>
+            layers.le.isClickableUnlocked(child)
+        )
+    },
+    letterMatches(id, letter) {
+        if (!letter) return false
+
+        let first = letter.firstName.toUpperCase()
+        let last = letter.lastName.toUpperCase()
+        let firstInitial = first.charAt(0)
+        let lastInitial = last.charAt(0)
+        let code = Number(letter.homeCode)
+
+        switch (id) {
+            // Last-name sorting (effects swapped from the age bins)
+            case 11:
+                return last.slice(0, 2) >= "AA" && last.slice(0, 2) <= "GO"
+            case 12:
+                return last.slice(0, 2) >= "GR" && last.slice(0, 2) <= "OC"
+            case 21:
+                return last.slice(0, 2) >= "OD" && last.slice(0, 2) <= "ZY"
+
+            // Home-code sorting
+            case 13:
+                return code <= 349999
+            case 14:
+                return code >= 350000 && code <= 699999
+            case 22:
+                return code <= 499999
+            case 24:
+                return code >= 700000
+            case 42:
+                return code >= 500000
+
+            // Last-name sorting
+            case 23:
+                return lastInitial >= "N" && lastInitial <= "Z"
+            case 43:
+                return lastInitial >= "A" && lastInitial <= "M"
+
+            // First-name sorting
+            case 31:
+                return firstInitial >= "A" && firstInitial <= "M"
+            case 33:
+                return firstInitial >= "N" && firstInitial <= "Z"
+            case 41:
+                return first >= "A" && first <= "DAU"
+            case 51:
+                return first >= "DAV" && first <= "JOZ"
+            case 52:
+                return first >= "JUA" && first <= "Z"
+
+            // Age sorting (effects swapped from the surname bins)
+            case 44:
+                return letter.age >= 12
+            case 53:
+                return letter.age >= 7 && letter.age <= 11
+            case 54:
+                return letter.age <= 6
+        }
+
+        return false
+    },
+    letterDescription(letter) {
+        if (!letter) return "Empty"
+
+        return "Name: " + letter.firstName + " " + letter.lastName
+            + "\nAge: " + letter.age
+            + "\nHome code: " + letter.homeCode
+    },
+    clickables: (() => {
+        function makeSortingClickable(id, title, branches) {
+            return {
+                title: title,
+                unlocked() {
+                    return layers.le.isClickableUnlocked(id)
+                },
+                canClick() {
+                    let parent = layers.le.getParent(id)
+                    if (parent === undefined) return false
+
+                    let letter = player.le.bins[parent]
+                    if (!letter) return false
+
+                    if (player.le.wrongSort[id] && Date.now() < player.le.wrongSort[id]) {
+                        return false
+                    }
+
+                    if (layers.le.hasUnlockedChildren(id)) {
+                        return player.le.bins[id] === null
+                    }
+
+                    return true
+                },
+                branches: branches,
+                onClick() {
+                    let parent = layers.le.getParent(id)
+                    if (parent === undefined) return
+
+                    let letter = player.le.bins[parent]
+                    if (!letter) return
+
+                    if (!layers.le.letterMatches(id, letter)) {
+                        player.le.wrongSort[id] = Date.now() + 2000
+                        return
+                    }
+
+                    layers.le.completeSort(parent, id)
+                },
+                display() {
+                    if (player.le.wrongSort[id] && Date.now() < player.le.wrongSort[id]) {
+                        return "Wrong sort! Try again."
+                    }
+
+                    if (layers.le.hasUnlockedChildren(id)) {
+                        return layers.le.letterDescription(player.le.bins[id])
+                    }
+
+                    return ""
+                },
+                style() {
+                    return {
+                        margin: "5px",
+                    }
+                },
+            }
+        }
+
+        return {
+            11: makeSortingClickable(11, "Last Name AA-GO", [[22]]),
+            12: makeSortingClickable(12, "Last Name GR-OC", [[22]]),
+            13: makeSortingClickable(13, "Home Code <= 349999", [[23]]),
+            14: makeSortingClickable(14, "Home Code >= 350000 and Home Code <= 699999", [[23]]),
+            21: makeSortingClickable(21, "Last name OD-ZY", [[22]]),
+            22: makeSortingClickable(22, "Home Code: <=499999", [[31]]),
+            23: makeSortingClickable(23, "Last Name: N-Z", [[33]]),
+            24: makeSortingClickable(24, "Home Code >= 700000", [[23]]),
+            31: makeSortingClickable(31, "First name: A–M", [[32]]),
+            32: {
+                title: "Dropoff Bin",
+                unlocked() {
+                    return true
+                },
+                canClick() {
+                    return false
+                },
+                display() {
+                    return layers.le.letterDescription(player.le.bins[32])
+                },
+                style() {
+                    return {
+                        margin: "5px",
+                    }
+                },
+            },
+            33: makeSortingClickable(33, "First name: N-Z", [[32]]),
+            41: makeSortingClickable(41, "First Name A-DAU", [[42]]),
+            42: makeSortingClickable(42, "Home Code: >=500000", [[31]]),
+            43: makeSortingClickable(43, "Last Name: A-M", [[33]]),
+            44: makeSortingClickable(44, "Age >= 12", [[43]]),
+            51: makeSortingClickable(51, "First Name DAV-JOY", [[42]]),
+            52: makeSortingClickable(52, "First Name JUA-M", [[42]]),
+            53: makeSortingClickable(53, "Age > 6 and Age < 12", [[43]]),
+            54: makeSortingClickable(54, "Age <= 6", [[43]]),
+        }
+    })(),
+
+    upgrades: {
+        // Row 10: Expand sorting tree
+        11: {
+            title: "Get down To Business",
+            description: "Unlock 2 more sorting bins.",
+            cost: new Decimal(10),
+            currencyDisplayName: "Christmas spirit",
+            currencyInternalName: "spirit",
+            currencyLocation() { return player.le },
+        },
+        12: {
+            title: "Getting The Hang Of It",
+            description: "Unlock 2 more sorting bins.",
+            cost: new Decimal(30),
+            unlocked() { return hasUpgrade("le", 11); },
+            currencyDisplayName: "Christmas spirit",
+            currencyInternalName: "spirit",
+            currencyLocation() { return player.le },
+        },
+        13: {
+            title: "Prpeare For Specificity",
+            description: "Unlock 6 more sorting bins.",
+            cost: new Decimal(300),
+            unlocked() { return hasUpgrade("le", 12); },
+            currencyDisplayName: "Christmas spirit",
+            currencyInternalName: "spirit",
+            currencyLocation() { return player.le },
+        },
+        14: {
+            title: "Sorting Genius",
+            description: "Unlock 6 more sorting bins.",
+            cost: new Decimal(3200),
+            unlocked() { return hasUpgrade("le", 13); },
+            currencyDisplayName: "Christmas spirit",
+            currencyInternalName: "spirit",
+            currencyLocation() { return player.le },
+        },
+
+        // Row 20: Automation
+        21: {
+            title: "Delegate Simple Tasks",
+            description: "Automate the first sorting step (1/s).",
+            cost: new Decimal(200),
+            currencyDisplayName: "Christmas spirit",
+            currencyInternalName: "spirit",
+            currencyLocation() { return player.le },
+        },
+        22: {
+            title: "Make Labeled Boxes",
+            description: "Automate the second sorting step (1/s).",
+            cost: new Decimal(500),
+            unlocked() { return hasUpgrade("le", 21); },
+            currencyDisplayName: "Christmas spirit",
+            currencyInternalName: "spirit",
+            currencyLocation() { return player.le },
+        },
+        23: {
+            title: "Encourage Teens To Volunteer",
+            description: "Automate the third sorting step (1/s).",
+            cost: new Decimal(4000),
+            unlocked() { return hasUpgrade("le", 22); },
+            currencyDisplayName: "Christmas spirit",
+            currencyInternalName: "spirit",
+            currencyLocation() { return player.le },
+        },
+        24: {
+            title: "Distribute Gingerbread Cookies",
+            description: "Increase automation speed by 5x.",
+            cost: new Decimal(15000),
+            unlocked() { return hasUpgrade("le", 23); },
+            currencyDisplayName: "Christmas spirit",
+            currencyInternalName: "spirit",
+            currencyLocation() { return player.le },
+        },
+
+        // Row 30: Throughput
+        31: {
+            title: "Take A Handful",
+            description: "Receive 5 letters instead of 1.",
+            cost: new Decimal(10),
+            currencyDisplayName: "Christmas spirit",
+            currencyInternalName: "spirit",
+            currencyLocation() { return player.le },
+        },
+        32: {
+            title: "Speed Reading",
+            description: "Receive 25 letters instead of 5.",
+            cost: new Decimal(500),
+            unlocked() { return hasUpgrade("le", 31); },
+            currencyDisplayName: "Christmas spirit",
+            currencyInternalName: "spirit",
+            currencyLocation() { return player.le },
+        },
+        33: {
+            title: "Postage Intake Ramp",
+            description: "Gain 5 letters every 10 seconds.",
+            cost: new Decimal(4000),
+            unlocked() { return hasUpgrade("le", 32); },
+            currencyDisplayName: "Christmas spirit",
+            currencyInternalName: "spirit",
+            currencyLocation() { return player.le },
+        },
+        34: {
+            title: "Get The Kids To Run Around And Help",
+            description: "Automation automatically claims letters if more are needed.",
+            cost: new Decimal(7500),
+            unlocked() { return hasUpgrade("le", 33); },
+            currencyDisplayName: "Christmas spirit",
+            currencyInternalName: "spirit",
+            currencyLocation() { return player.le },
+        },
+
+        // Row 40: Spirit gain
+        41: {
+            title: "Put Up Some Lights",
+            description: "2x Christmas spirit gain.",
+            cost: new Decimal(250),
+            currencyDisplayName: "Christmas spirit",
+            currencyInternalName: "spirit",
+            currencyLocation() { return player.le },
+        },
+        42: {
+            title: "Play Some Carols}",
+            description: "2.5x Christmas spirit gain.",
+            cost: new Decimal(1250),
+            unlocked() { return hasUpgrade("le", 41); },
+            currencyDisplayName: "Christmas spirit",
+            currencyInternalName: "spirit",
+            currencyLocation() { return player.le },
+        },
+        43: {
+            title: "Play Christmas Movies",
+            description: "3x Christmas spirit gain.",
+            cost: new Decimal(30000),
+            unlocked() { return hasUpgrade("le", 42); },
+            currencyDisplayName: "Christmas spirit",
+            currencyInternalName: "spirit",
+            currencyLocation() { return player.le },
+        },
+        44: {
+            title: "Prepare A Thank You Feast",
+            description: "3.5x Christmas spirit gain.",
+            cost: new Decimal(200000),
+            unlocked() { return hasUpgrade("le", 43); },
+            currencyDisplayName: "Christmas spirit",
+            currencyInternalName: "spirit",
+            currencyLocation() { return player.le },
         },
     },
 })

@@ -12,11 +12,18 @@ let modInfo = {
 
 // Set your version in num and name
 let VERSION = {
-	num: "0.14",
-	name: "December 14th: Gingerbread",
+	num: "0.15",
+	name: "December 15th: Letters",
 }
 
 let changelog = `<h1>Changelog:</h1><br>
+	<h3>v0.15</h3><br>
+		- Added letters and Christmas spirit<br>
+		- Added letter sorting<br>
+		- Added an option for smaller cookies for matching<br>
+		- Added the fourteenth fireplace<br>
+		- Added better explainer text for the gingerbread game<br>
+		- Added click highlight and some animations for the gingerbread game<br>
 	<h3>v0.14</h3><br>
 		- Added gingerbread<br>
 		- Added the cookie game<br>
@@ -136,7 +143,7 @@ let changelog = `<h1>Changelog:</h1><br>
 		- Added Christmas cheer.<br>
 		- Added Christmas magic.`
 
-let winText = `Congratulations! You have reached the goal for Day 14. Come back tomorrow for Day 15!`
+let winText = `Congratulations! You have reached the goal for Day 15. Come back tomorrow for Day 16!`
 
 // If you add new functions anywhere inside of a layer, and those functions have an effect when called, add them here.
 // (The ones here are examples, all official functions are already taken care of)
@@ -173,6 +180,7 @@ function getPointGen() {
 	gain = gain.times(buyableEffect('t',14))
 	gain = gain.times(buyableEffect('o',31))
 	gain = gain.times(tmp.s.effect)
+	gain = gain.times(tmp.le.effect)
 	if (hasMilestone('j',10))gain = gain.times(player.j.points.pow(0.5).add(1))
 	
 	if (hasUpgrade('w',32)) gain = gain.pow(1.005)
@@ -200,7 +208,7 @@ var displayThings = [
 
 // Determines when the game "ends"
 function isEndgame() {
-	return player.g.points.gte(15000)
+	return player.le.spirit.gte("1.6e9")
 }
 
 
