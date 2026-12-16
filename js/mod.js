@@ -19,6 +19,7 @@ let VERSION = {
 let changelog = `<h1>Changelog:</h1><br>
 	<h3>v0.15.1</h3><br>
 		- Fixed save export issue due to the presence of the Irish in the save data.<br>
+		- Saves were storing non-Base64-encodable characters.<br>
 		- Saves and exporting should work now.<br>
 	<h3>v0.15</h3><br>
 		- Added letters and Christmas spirit<br>
