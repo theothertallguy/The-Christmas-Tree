@@ -12,11 +12,14 @@ let modInfo = {
 
 // Set your version in num and name
 let VERSION = {
-	num: "0.15",
+	num: "0.15.1",
 	name: "December 15th: Letters",
 }
 
 let changelog = `<h1>Changelog:</h1><br>
+	<h3>v0.15.1</h3><br>
+		- Fixed save export issue due to the presence of the Irish in the save data.<br>
+		- Saves and exporting should work now.<br>
 	<h3>v0.15</h3><br>
 		- Added letters and Christmas spirit<br>
 		- Added letter sorting<br>
@@ -229,6 +232,7 @@ function fixOldSave(oldVersion){
 	player.keepGoing = false
 	player.time = Date.now()
 	player.offTime = undefined
+	delete player.le.sortedLetters
     if (String(oldVersion) === "0.3") {
         const upgradeIdMap = {
             11: 22,

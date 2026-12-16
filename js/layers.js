@@ -7794,7 +7794,7 @@ const names = [
     "Reuben Benjamin",
     "Jianna Park",
     "Daxton Juarez",
-    "Juliet O’Neill",
+    "Juliet O'Neill",
     "Marcel Briggs",
     "Alia Lowery",
     "Jaxxon Estrada",
@@ -7837,7 +7837,7 @@ const names = [
     "Elliott Mayer",
     "Yahir Gill",
     "Jordan Madden",
-    "Everest O’Neill",
+    "Everest O'Neill",
     "Kenna Hull",
     "Salem Quintana",
     "Kenia Miranda",
@@ -7876,7 +7876,7 @@ const names = [
     "Layton Ochoa",
     "Luciana Haynes",
     "Kason Keller",
-    "Logan O’Connor",
+    "Logan O'Connor",
     "Princeton Benjamin",
     "Jianna Sierra",
     "Dayton Phan",
@@ -7927,7 +7927,7 @@ const names = [
     "Zelda Brandt",
     "Damir Guerrero",
     "Margot McConnell",
-    "London O’Connell",
+    "London O'Connell",
     "Jillian Hail",
     "Hector Beck",
     "Gia Zavala",
@@ -8222,7 +8222,7 @@ const names = [
     "Tadeo Cross",
     "Nayeli Clarke",
     "Stetson Noble",
-    "Hunter O’Connor",
+    "Hunter O'Connor",
     "Princeton Dalton",
     "Lilian Brandt",
     "Damir Ashley",
@@ -8381,7 +8381,7 @@ const names = [
     "Evangeline Sparks",
     "Drake Jaramillo",
     "Guadalupe Esquivel",
-    "Bridger O’Neal",
+    "Bridger O'Neal",
     "Treasure Walter",
     "Lochlan Morrison",
     "Rebecca Gilmore",
@@ -8592,7 +8592,6 @@ addLayer("le", {
             41: null, 42: null, 43: null, 44: null,
             51: null, 52: null, 53: null, 54: null,
         },
-        sortedLetters: [],
         wrongSort: {},
         automationTimers: {
             1: 0,
@@ -8774,7 +8773,6 @@ addLayer("le", {
             player.le.bins[id] = letter
         } else {
             player.le.bins[parent] = null
-            player.le.sortedLetters.push(letter)
             player.le.points = player.le.points.sub(1).max(0)
 
             let baseSpirit = [31, 33].includes(id) ? 1 :
