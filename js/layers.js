@@ -90,6 +90,7 @@ addLayer("m", {
             title: "Check the calendar.",
             description: "Generate 1 Christmas cheer per layer unlocked.",
             effect() {
+                if (player['toy'].unlocked) return new Decimal(16)
                 if (player['le'].unlocked) return new Decimal(15)
                 if (player['g'].unlocked) return new Decimal(14)
                 if (player['sled'].unlocked) return new Decimal(13)
@@ -107,6 +108,7 @@ addLayer("m", {
                 return new Decimal(1)
             },
             effectDisplay() { 
+                if (player['toy'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['le'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['g'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['sled'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
@@ -356,7 +358,8 @@ addLayer("t", {
         if (hasUpgrade('c',11)) eff = eff.times(upgradeEffect('c',11))
         if (hasUpgrade('l',22)) eff = eff.times(upgradeEffect('l',22))
         if (hasUpgrade('o',13)) eff = eff.times(upgradeEffect('o',13))
-        if (hasUpgrade('li',26)) mult = mult.times(upgradeEffect('li',26))
+        if (hasUpgrade('li',26)) eff = eff.times(upgradeEffect('li',26))
+        eff = eff.times(layers.toy.woodenToyEffect())
         return eff
     },
 	canBuyMax() { return hasMilestone('t',3) || hasUpgrade('c',21) },
@@ -1099,7 +1102,7 @@ addLayer("y", {
         || canBuyBuyable('y',44)
         || canBuyBuyable('y',51)
         || canBuyBuyable('y',52)
-        || canBuyBuyable('y',23)
+        || canBuyBuyable('y',53)
         || canBuyBuyable('y',24)
         || canBuyBuyable('y',21)
         || canBuyBuyable('y',22)
@@ -1256,7 +1259,7 @@ addLayer("y", {
                 setBuyableAmount("y", 44, new Decimal(0))
                 setBuyableAmount("y", 51, new Decimal(0))
                 setBuyableAmount("y", 52, new Decimal(0))
-                setBuyableAmount("y", 23, new Decimal(0))
+                setBuyableAmount("y", 53, new Decimal(0))
                 setBuyableAmount("y", 24, new Decimal(0))
                 setBuyableAmount("y", 21, new Decimal(0))
                 setBuyableAmount("y", 22, new Decimal(0))
@@ -1545,7 +1548,6 @@ addLayer("y", {
                 }
             },
         },
-        
         43: {
             title: "With My Own Money",
             cost() { return new Decimal(1) },
@@ -1571,7 +1573,6 @@ addLayer("y", {
                 }
             },
         },
-        
         44: {
             title: "A New Song And Dance",
             cost() { return new Decimal(1) },
@@ -1597,7 +1598,6 @@ addLayer("y", {
                 }
             },
         },
-        
         51: {
             title: "Snow Week!",
             cost() { return new Decimal(1) },
@@ -1623,7 +1623,6 @@ addLayer("y", {
                 }
             },
         },
-        
         52: {
             title: "Cookie Club",
             cost() { return new Decimal(1) },
@@ -1632,6 +1631,31 @@ addLayer("y", {
                 let data = tmp[this.layer].buyables[this.id]
                 let txt = ""
                 txt = txt + "\nI only really joined because they were so excited for it. I'm glad I went that day. \n\nUnlock two powerups for the gingerbread game, the Basket Blast and the Seamless Sweep.\n\n"
+                txt = txt + "Requires " + format(data.cost) + " Hearth Flames"
+                return txt
+            },
+            canAfford() {
+                return layers.y.hearthFlames().sub(player.y.hearthFlamesSpent).gte(this.cost()) &&
+                    getBuyableAmount(this.layer, this.id).lt(1)
+            },
+            buy() {
+                setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
+                player[this.layer].hearthFlamesSpent = player[this.layer].hearthFlamesSpent.add(this.cost())
+            },
+            style() {
+                return {
+                    backgroundColor: getBuyableAmount(this.layer, this.id).gte(1) ? "#eebe22":"#59452f",
+                }
+            },
+        },
+        53: {
+            title: "Not A Kid Anymore",
+            cost() { return new Decimal(1) },
+            unlocked() { return player.le.unlocked},
+            display() {
+                let data = tmp[this.layer].buyables[this.id]
+                let txt = ""
+                txt = txt + "\nI didn't send a letter that year. \n\nUnlock a fifth row of letter upgrades, further boosting Christmas spirit gain.\n\n"
                 txt = txt + "Requires " + format(data.cost) + " Hearth Flames"
                 return txt
             },
@@ -2247,7 +2271,7 @@ addLayer("l", {
         45: {
             fullDisplay() { 
                 req = new Decimal(1e6)
-                return "<b>Essence of Letters</b><br>Boosts Christmas spirit by the fourth root of the Legacy Boost.<br>Currently: " + format(upgradeEffect(this.layer, this.id))+"<br><br>Requires "+formatWhole(player.le.spirit)+"/"+formatWhole(req)+" Christmas spirit" 
+                return "<b>Essence of Letters</b><br>Boosts Christmas spirit based on the Legacy Boost.<br>Currently: " + format(upgradeEffect(this.layer, this.id))+"<br><br>Requires "+formatWhole(player.le.spirit)+"/"+formatWhole(req)+" Christmas spirit" 
             },
             cost: new Decimal(0),
             effect() {
@@ -2262,15 +2286,15 @@ addLayer("l", {
         },
         51: {
             fullDisplay() { 
-                req = new Decimal(10)
-                return "<b>Essence of ???</b><br><br>Boosts ??? by the Legacy Boost.<br><br>Requires ???/???" 
+                req = new Decimal(5)
+                return "<b>Essence of Toys</b><br>Unlock Hot Chocolate Stands, boosting toy makers in the workshop based on the Legacy Boost.<br>Currently: " + format(upgradeEffect(this.layer, this.id))+"x<br><br>Requires "+formatWhole(player.toy.total)+"/"+formatWhole(req)+" total toys" 
             },
             cost: new Decimal(0),
             effect() {
-                return tmp.l.effect
+                return tmp.l.effect.max(1).log10().div(5).add(1)
             },
             canAfford() { 
-                return false
+                return player.toy.total.gte(5)
             },
             unlocked() { 
                 return getBuyableAmount('y',32).gte(1)
@@ -2502,6 +2526,16 @@ addLayer("o", {
     hotkeys: [
         {key: "o", description: "O: Reset for ornament boxes", onPress(){if (canReset(this.layer)) doReset(this.layer)}},
     ],
+    doReset(resettingLayer) {
+        if (layers[resettingLayer].row > this.row) {
+            let keep = []
+
+            if (hasMilestone('toy', 0)) keep.push("milestones")
+            if (hasMilestone('toy', 0)) keep.push("upgrades")
+
+            layerDataReset("o", keep)
+        }
+    },
     layerShown(){return player.l.unlocked},
     automate() {
         if (!hasUpgrade('w', 11)) return
@@ -2513,6 +2547,7 @@ addLayer("o", {
     ornamentsBase() {
         base = new Decimal(5)
         if(hasUpgrade('l',32)) base = base.add(upgradeEffect('l',32))
+        if(hasUpgrade('toy',11)) base = base.add(upgradeEffect('toy',11))
         return base
     },
     ornaments() {
@@ -2983,6 +3018,15 @@ addLayer("st", {
     effectDescription() {
         return "which ALWAYS multiply Christmas cheer by " + format(tmp.st.effect) + "x"
     },
+    doReset(resettingLayer) {
+        if (layers[resettingLayer].row > this.row) {
+            let keep = []
+
+            if (hasMilestone('toy', 0)) keep.push("milestones")
+
+            layerDataReset("st", keep)
+        }
+    },
     dadReward() {
         return new Decimal(0.022)
     },
@@ -3270,7 +3314,11 @@ addLayer("li", {
     doReset(resettingLayer) {
         if (layers[resettingLayer].row > this.row) {
             let keep = []
-            
+
+            if (hasMilestone('toy', 2)) {
+                keep.push("upgrades")
+            }
+
             layerDataReset("li", keep)
         }
     },
@@ -3373,6 +3421,7 @@ addLayer("li", {
         }
 
         if(hasMilestone('cu',6)) gain = gain.times(10)
+        if(hasUpgrade('toy',13)) gain = gain.times(upgradeEffect('toy',13))
 
         switch (colour) {
             case LIGHT_COLOUR.WHITE: return tmp.li.effect
@@ -4120,6 +4169,19 @@ addLayer("w", {
         dh = dh.add(getBuyableAmount('w',11)).add(getBuyableAmount('w',12)).add(getBuyableAmount('w',13))
 
         return dh
+    },
+    doReset(resettingLayer) {
+        if (layers[resettingLayer].row > this.row) {
+            let keep = []
+
+            if (hasMilestone('toy', 1)) {
+                keep.push("upgrades")
+                keep.push("buyables")
+                keep.push("doorHangersSpent")
+            }
+
+            layerDataReset("w", keep)
+        }
     },
     canSpendDoorHangers() {
         return layers.w.doorHangers().sub(player.w.doorHangersSpent).gte(1)
@@ -4882,6 +4944,14 @@ addLayer("cu", {
     },canReset() {
         return player.cu.points.lte(0)
     },
+    doReset(resettingLayer) {
+        if (layers[resettingLayer].row > this.row) {
+            let keep = []
+            return
+            //layerDataReset("cu", keep)
+        }
+        layerDataReset("cu")
+    },
     passiveGeneration() { return hasUpgrade('cu',11) ? 1 : 0 },
     row: 4, // Row the layer is in on the tree (0 is the first row)
     hotkeys: [
@@ -5223,6 +5293,14 @@ addLayer("j", {
     gainMult() { // Calculate the multiplier for main currency from bonuses
         mult = new Decimal(1)
         return mult
+    },
+    doReset(resettingLayer) {
+        if (layers[resettingLayer].row > this.row) {
+            let keep = []
+            return
+            //layerDataReset("li", keep)
+        }
+        layerDataReset("j")
     },
     gainExp() { // Calculate the exponent on main currency from bonuses
         return new Decimal(1)
@@ -6628,6 +6706,14 @@ addLayer("sled", {
             )
         }
     },
+    doReset(resettingLayer) {
+        if (layers[resettingLayer].row > this.row) {
+            let keep = []
+            return
+            //layerDataReset("li", keep)
+        }
+        layerDataReset("sled")
+    },
     prestigeButtonText() {
         if (player.sled.points.lte(0)) return "Head into your garage and pick up 1 sled. Requires 1.3e24 joy"
 
@@ -7360,6 +7446,14 @@ addLayer("g", {
     },
     effectDescription() {
         return "which you can earn more of by matching cookies below!"
+    },
+    doReset(resettingLayer) {
+        if (layers[resettingLayer].row > this.row) {
+            let keep = []
+            return
+            //layerDataReset("li", keep)
+        }
+        layerDataReset("g")
     },
     resetsNothing() {
         return true
@@ -8616,6 +8710,14 @@ addLayer("le", {
         let mult = new Decimal(1)
         return mult
     },
+    doReset(resettingLayer) {
+        if (layers[resettingLayer].row > this.row) {
+            let keep = []
+            return
+            //layerDataReset("li", keep)
+        }
+        layerDataReset("le")
+    },
     gainExp() {
         return new Decimal(1)
     },
@@ -8760,6 +8862,12 @@ addLayer("le", {
         if (hasUpgrade("le", 43)) mult = mult.times(3);
         if (hasUpgrade("le", 44)) mult = mult.times(3.5);
         if (hasUpgrade("l", 45)) mult = mult.times(upgradeEffect('l',45));
+        if (getBuyableAmount("y", 53).gte(1)) {
+            if (hasUpgrade("le", 51)) mult = mult.times(4);
+            if (hasUpgrade("le", 52)) mult = mult.times(4.5);
+            if (hasUpgrade("le", 53)) mult = mult.times(5);
+            if (hasUpgrade("le", 54)) mult = mult.times(5.5);
+        }
         return mult;
     },
     completeSort(parent, id) {
@@ -9038,7 +9146,7 @@ addLayer("le", {
     upgrades: {
         // Row 10: Expand sorting tree
         11: {
-            title: "Get down To Business",
+            title: "Get down to business",
             description: "Unlock 2 more sorting bins.",
             cost: new Decimal(10),
             currencyDisplayName: "Christmas spirit",
@@ -9046,7 +9154,7 @@ addLayer("le", {
             currencyLocation() { return player.le },
         },
         12: {
-            title: "Getting The Hang Of It",
+            title: "Getting the hang of it",
             description: "Unlock 2 more sorting bins.",
             cost: new Decimal(30),
             unlocked() { return hasUpgrade("le", 11); },
@@ -9055,7 +9163,7 @@ addLayer("le", {
             currencyLocation() { return player.le },
         },
         13: {
-            title: "Prpeare For Specificity",
+            title: "Prpeare for specificity",
             description: "Unlock 6 more sorting bins.",
             cost: new Decimal(300),
             unlocked() { return hasUpgrade("le", 12); },
@@ -9064,7 +9172,7 @@ addLayer("le", {
             currencyLocation() { return player.le },
         },
         14: {
-            title: "Sorting Genius",
+            title: "Sorting genius",
             description: "Unlock 6 more sorting bins.",
             cost: new Decimal(3200),
             unlocked() { return hasUpgrade("le", 13); },
@@ -9075,7 +9183,7 @@ addLayer("le", {
 
         // Row 20: Automation
         21: {
-            title: "Delegate Simple Tasks",
+            title: "Delegate simple tasks",
             description: "Automate the first sorting step (1/s).",
             cost: new Decimal(200),
             currencyDisplayName: "Christmas spirit",
@@ -9083,7 +9191,7 @@ addLayer("le", {
             currencyLocation() { return player.le },
         },
         22: {
-            title: "Make Labeled Boxes",
+            title: "Make labeled boxes",
             description: "Automate the second sorting step (1/s).",
             cost: new Decimal(500),
             unlocked() { return hasUpgrade("le", 21); },
@@ -9092,7 +9200,7 @@ addLayer("le", {
             currencyLocation() { return player.le },
         },
         23: {
-            title: "Encourage Teens To Volunteer",
+            title: "Encourage teens to volunteer",
             description: "Automate the third sorting step (1/s).",
             cost: new Decimal(4000),
             unlocked() { return hasUpgrade("le", 22); },
@@ -9101,7 +9209,7 @@ addLayer("le", {
             currencyLocation() { return player.le },
         },
         24: {
-            title: "Distribute Gingerbread Cookies",
+            title: "Distribute gingerbread cookies",
             description: "Increase automation speed by 5x.",
             cost: new Decimal(15000),
             unlocked() { return hasUpgrade("le", 23); },
@@ -9112,7 +9220,7 @@ addLayer("le", {
 
         // Row 30: Throughput
         31: {
-            title: "Take A Handful",
+            title: "Take a handful",
             description: "Receive 5 letters instead of 1.",
             cost: new Decimal(10),
             currencyDisplayName: "Christmas spirit",
@@ -9120,7 +9228,7 @@ addLayer("le", {
             currencyLocation() { return player.le },
         },
         32: {
-            title: "Speed Reading",
+            title: "Speed reading",
             description: "Receive 25 letters instead of 5.",
             cost: new Decimal(500),
             unlocked() { return hasUpgrade("le", 31); },
@@ -9129,7 +9237,7 @@ addLayer("le", {
             currencyLocation() { return player.le },
         },
         33: {
-            title: "Postage Intake Ramp",
+            title: "Postage intake ramp",
             description: "Gain 5 letters every 10 seconds.",
             cost: new Decimal(4000),
             unlocked() { return hasUpgrade("le", 32); },
@@ -9138,7 +9246,7 @@ addLayer("le", {
             currencyLocation() { return player.le },
         },
         34: {
-            title: "Get The Kids To Run Around And Help",
+            title: "Get the kids to run around and help",
             description: "Automation automatically claims letters if more are needed.",
             cost: new Decimal(7500),
             unlocked() { return hasUpgrade("le", 33); },
@@ -9149,7 +9257,7 @@ addLayer("le", {
 
         // Row 40: Spirit gain
         41: {
-            title: "Put Up Some Lights",
+            title: "Put up some lights",
             description: "2x Christmas spirit gain.",
             cost: new Decimal(250),
             currencyDisplayName: "Christmas spirit",
@@ -9157,7 +9265,7 @@ addLayer("le", {
             currencyLocation() { return player.le },
         },
         42: {
-            title: "Play Some Carols}",
+            title: "Play some carols",
             description: "2.5x Christmas spirit gain.",
             cost: new Decimal(1250),
             unlocked() { return hasUpgrade("le", 41); },
@@ -9166,7 +9274,7 @@ addLayer("le", {
             currencyLocation() { return player.le },
         },
         43: {
-            title: "Play Christmas Movies",
+            title: "Play Christmas movies",
             description: "3x Christmas spirit gain.",
             cost: new Decimal(30000),
             unlocked() { return hasUpgrade("le", 42); },
@@ -9175,7 +9283,7 @@ addLayer("le", {
             currencyLocation() { return player.le },
         },
         44: {
-            title: "Prepare A Thank You Feast",
+            title: "Prepare a 'Thank You' feast",
             description: "3.5x Christmas spirit gain.",
             cost: new Decimal(200000),
             unlocked() { return hasUpgrade("le", 43); },
@@ -9183,5 +9291,592 @@ addLayer("le", {
             currencyInternalName: "spirit",
             currencyLocation() { return player.le },
         },
+        // Row 50: More spirit gain (unlocked by the "Dear Santa" memory)
+        51: {
+            title: "Read one of the letters",
+            description: "4x Christmas spirit gain.",
+            cost: new Decimal(1.5e6),
+            unlocked() { return getBuyableAmount("y", 53).gte(1) },
+            currencyDisplayName: "Christmas spirit",
+            currencyInternalName: "spirit",
+            currencyLocation() { return player.le },
+        },
+        52: {
+            title: "Smile at the child's wish",
+            description: "4.5x Christmas spirit gain.",
+            cost: new Decimal(1.5e7),
+            unlocked() { return hasUpgrade("le", 51) && getBuyableAmount("y", 53).gte(1) },
+            currencyDisplayName: "Christmas spirit",
+            currencyInternalName: "spirit",
+            currencyLocation() { return player.le },
+        },
+        53: {
+            title: "Seal the envelope again",
+            description: "5x Christmas spirit gain.",
+            cost: new Decimal(2e8),
+            unlocked() { return hasUpgrade("le", 52) && getBuyableAmount("y", 53).gte(1) },
+            currencyDisplayName: "Christmas spirit",
+            currencyInternalName: "spirit",
+            currencyLocation() { return player.le },
+        },
+        54: {
+            title: "Send it off to Santa",
+            description: "5.5x Christmas spirit gain.",
+            cost: new Decimal(3e9),
+            unlocked() { return hasUpgrade("le", 53) && getBuyableAmount("y", 53).gte(1) },
+            currencyDisplayName: "Christmas spirit",
+            currencyInternalName: "spirit",
+            currencyLocation() { return player.le },
+        },
     },
+})
+
+function workshopHasNeighbour(key, machine) {
+    let [x, y] = key.split(",").map(Number)
+
+    let neighbours = [
+        `${x + 1},${y}`,
+        `${x - 1},${y}`,
+        `${x},${y + 1}`,
+        `${x},${y - 1}`,
+    ]
+
+    return neighbours.some(n => {
+        let tile = player.toy.workshop.tiles[n]
+        return tile && tile.machine == machine
+    })
+}
+
+function workshopNeighbourCount(key, machine) {
+    let [x, y] = key.split(",").map(Number)
+
+    let neighbours = [
+        `${x + 1},${y}`,
+        `${x - 1},${y}`,
+        `${x},${y + 1}`,
+        `${x},${y - 1}`,
+    ]
+
+    return neighbours.filter(n => {
+        let tile = player.toy.workshop.tiles[n]
+        return tile && tile.machine == machine
+    }).length
+}
+
+function workshopTileClick(key) {
+    let workshop = player.toy.workshop
+    let tile = workshop.tiles[key]
+
+    if (!tile.unlocked) return
+
+    // Remove an existing machine
+    if (tile.machine != null) {
+        workshop.inventory[tile.machine]++
+        workshop.selectedMachine = tile.machine
+        tile.machine = null
+        return
+    }
+
+    // Place a selected machine
+    let machine = workshop.selectedMachine
+
+    if (machine == null) return
+    if (workshop.inventory[machine] <= 0) return
+
+    // Wooden Toy Makers require an adjacent Toy Chute
+    if (machine == "woodenToyMaker" &&
+        !workshopHasNeighbour(key, "toyChute")) return
+
+    tile.machine = machine
+    workshop.inventory[machine]--
+
+    if (workshop.inventory[machine] <= 0) {
+        workshop.selectedMachine = null
+    }
+}
+
+function workshopTileClickable(key) {
+    return {
+        display() {
+            let tile = player.toy.workshop.tiles[key]
+
+            if (!tile.unlocked) return "LOCKED"
+
+            if (tile.machine == "toyChute")
+                return "Toy Chute<br>Adjacent toy makers put finished toys inside"
+
+            if (tile.machine == "woodenToyMaker") {
+                let stands = workshopNeighbourCount(key, "hotChocolateStand")
+                let multiplier = upgradeEffect("l", 51).pow(stands)
+                return "Wooden Toy Maker<br>+" + format(multiplier) + " wooden toys/sec"
+            }
+
+            if (tile.machine == "hotChocolateStand") {
+                let multiplier = upgradeEffect("l", 51)
+                return "Hot Chocolate Stand<br>×" + format(multiplier) + " to adjacent toy makers"
+            }
+
+            return "Empty"
+        },
+
+        canClick() {
+            let workshop = player.toy.workshop
+            let tile = workshop.tiles[key]
+
+            if (!tile.unlocked) return false
+            if (tile.machine != null) return true
+
+            let machine = workshop.selectedMachine
+            if (machine == null) return false
+            if (workshop.inventory[machine] <= 0) return false
+
+            if (machine == "woodenToyMaker") {
+                return workshopHasNeighbour(key, "toyChute")
+            }
+
+            return true
+        },
+
+        onClick() {
+            workshopTileClick(key)
+        },
+
+        style() {
+            let tile = player.toy.workshop.tiles[key]
+
+            return {
+                width: "110px",
+                height: "90px",
+                margin: "4px",
+                whiteSpace: "normal",
+                backgroundColor: !tile.unlocked ? "#555555" :
+                    tile.machine == "toyChute" ? "#2bbbfd" :
+                    tile.machine == "woodenToyMaker" ? "#b98548" :
+                    tile.machine == "hotChocolateStand" ? "#a65e42" :
+                    "#777777",
+            }
+        },
+    }
+}
+
+addLayer("toy", {
+    name: "toy blueprints", // This is optional, only used in a few places, If absent it just uses the layer id.
+    symbol: "TB", // This appears on the layer's node. Default is the id with the first letter capitalized
+    position: 0, // Horizontal position within a row. By default it uses the layer id and sorts in alphabetical order
+    startData() { return {
+        unlocked: false,
+        points: new Decimal(0),
+        workshop: {
+            tiles: {
+                "0,0": { unlocked: true, machine: null },
+                "1,0": { unlocked: true, machine: null },
+                "2,0": { unlocked: false, machine: null },
+                "0,1": { unlocked: true, machine: null },
+                "1,1": { unlocked: true, machine: null },
+                "2,1": { unlocked: false, machine: null },
+                "0,2": { unlocked: false, machine: null },
+                "1,2": { unlocked: false, machine: null },
+                "2,2": { unlocked: false, machine: null },
+            },
+            inventory: {
+                toyChute: 0,
+                woodenToyMaker: 0,
+                hotChocolateStand: 0,
+            },
+            selectedMachine: null,
+            chutePurchased: false,
+        },
+
+        
+        woodenToys: new Decimal(0),
+    }},
+    color: "#2bbbfd",
+    branches: [['cu']],
+    requires: new Decimal("1.6e22000"), // Can be a function that takes requirement increases into account
+	roundUpCost: true,
+    resource: "toy blueprints", // Name of prestige currency
+    baseResource: "Christmas cheer", // Name of resource prestige is based on
+    baseAmount() {return player.points}, // Get the current amount of baseResource
+    type: "normal", // normal: cost to gain currency depends on amount gained. static: cost depends on how much you already have
+    base: 1e2000,
+    exponent: 0.00005, // Prestige currency exponent
+    gainMult() { // Calculate the multiplier for main currency from bonuses
+        mult = new Decimal(1)
+        return mult
+    },
+    woodenToyEffect() {
+        return Decimal.max(player.toy.woodenToys.pow(6),1)
+    },
+    gainExp() { // Calculate the exponent on main currency from bonuses
+        return new Decimal(1)
+    },
+    tooltipLocked() {
+        return "Reach 1.6e22,000 Christmas cheer and 1.6e9 Christmas spirit to unlock Yule Logs (You have " + format(player.points) + " and " + formatWhole(player.t.points) + ")"
+    },
+    row: 5, // Row the layer is in on the tree (0 is the first row)
+    hotkeys: [
+        {key: "b", description: "B: reset for toy blueprints", onPress(){if (canReset(this.layer)) doReset(this.layer)}},
+    ],
+    tabFormat: {
+        "Main Tab": {
+            content: [
+                ["infobox","lore"],
+                "main-display",
+                "blank",
+                "prestige-button",
+                "blank",
+                ["display-text",
+                    function() {return "North Pole resets will reset the first 4 rows, and not the 5th."},
+                        {}],
+                "blank",
+                "milestones",
+                "blank",
+                "upgrades",
+                "blank", 
+                "blank", 
+                "blank", 
+                "blank", 
+                "blank", 
+            ]
+        },
+        "Workshop": {
+            content: [
+                ["infobox","lore"],
+                "main-display",
+                "blank",
+                "prestige-button",
+                "blank",
+                ["display-text",
+                    function() {return "You can reorganize Santa's Workshop."},
+                        {}],
+                ["display-text",
+                    function() {return "Click on a machine or toymaker in your inventory to select it."},
+                        {}],
+                ["display-text",
+                    function() {return "Click on an empty square in the workshop to place your machine or toymaker."},
+                        {}],
+                ["display-text",
+                    function() {return "Click on a machine or toymaker in the workshop to return it to your inventory."},
+                        {}],
+                "blank",
+                ["display-text", "Add to the workshop"],
+                "blank",
+                "buyables",
+                "blank",
+                ["display-text", "Machine Inventory"],
+                "blank",
+                ["row", [
+                    ["clickable", 14],
+                    ["clickable", 15],
+                    ["clickable", 16],
+                ]],
+                "blank",
+                ["display-text", "Workshop Floor"],
+                "blank",
+                ["display-text", function() {
+                    let selected = player.toy.workshop.selectedMachine
+
+                    if (selected == "toyChute") return "Selected: Toy Chute"
+                    if (selected == "woodenToyMaker") return "Selected: Wooden Toy Maker"
+                    if (selected == "hotChocolateStand") return "Selected: Hot Chocolate Stand"
+
+                    return "Purchase a machine to select it. Click an occupied tile to remove a machine."
+                }, {}],
+                "blank",
+                ["row", [["clickable", 11], ["clickable", 12], ["clickable", 13]]],
+                ["row", [["clickable", 21], ["clickable", 22], ["clickable", 23]]],
+                ["row", [["clickable", 31], ["clickable", 32], ["clickable", 33]]],
+                "blank", 
+                ["display-text", function() {
+                    return "Wooden toys: " + formatWhole(player.toy.woodenToys)
+                }],
+                ["display-text", function() {
+                    return "Wooden toys boost the sapling effect by " + format(layers.toy.woodenToyEffect()) + "x"
+                }],
+                "blank",
+                "blank",
+                "blank", 
+                "blank", 
+            ]
+        },
+        "Workshop Info": {
+            content: [
+                ["infobox", "lore"],
+                "main-display",
+                "blank",
+                ["display-text", "Workshop Machines"],
+                "blank",
+
+                ["display-text", function() {
+                    return "<b>Toy Chute</b><br>" +
+                        "Toy makers must be adjacent to this to put finished toys inside."
+                }, {}],
+                "blank",
+
+                ["display-text", function() {
+                    return "<b>Wooden Toy Maker</b><br>" +
+                        "Produces 1 wooden toy per second. Must be orthogonally adjacent to a toy chute to produce wooden toys."
+                }, {}],
+                "blank",
+
+                ["display-text", function() {
+                    return "<b>Hot Chocolate Stand</b><br>" +
+                        "Hot Chocolate Stands adjacent to toy makers boost their production by " +
+                        format(upgradeEffect("l", 51)) + "x."
+                }, {}],
+            ],
+        }
+    },
+    update(diff) {
+        let production = new Decimal(0)
+
+        for (let key in player.toy.workshop.tiles) {
+            let tile = player.toy.workshop.tiles[key]
+
+            if (tile.machine == "woodenToyMaker" &&
+                workshopHasNeighbour(key, "toyChute")) {
+
+                let stands = workshopNeighbourCount(key, "hotChocolateStand")
+                let multiplier = upgradeEffect("l", 51).pow(stands)
+
+                production = production.add(multiplier)
+            }
+        }
+
+        player.toy.woodenToys = player.toy.woodenToys.add(
+            production.mul(diff)
+        )
+    },
+    infoboxes: {
+        lore: {
+            title: "An Unexpected Invitation",
+            body() {
+                return "After waking up this morning, you heard a knock at the door. You open it to see a man in a red jacket, with a letter in his hand. It's your letter! He tells you that he was so touched by its' contents that he wants to invite you aand your partner to the North Pole to help him oversee the Christmas operation this year. You ask your partner, and you both accept. You find yourself packing a bag, hopping into his sleigh, and setting off for up north. When you arrive, he gives you your first task while he gets other things ready. Help him set up the workshop! It's gotten so crowded and filled with materials and gifts that it's barely functioning. You start planning, while your partner heads somewhere else.";
+            },
+        },
+    },
+    layerShown(){return player.le.unlocked},
+    milestones: {
+        0: {
+            requirementDescription: "1 total toy",
+            done() {
+                return player.toy.total.gte(1)
+            },
+            effectDescription: "Keep ornament box and stocking milestones and upgrades on North Pole resets.",
+        },
+        1: {
+            requirementDescription: "2 total toys",
+            done() {
+                return player.toy.total.gte(2)
+            },
+            effectDescription: "Keep wreath upgrades on North Pole resets.",
+        },
+        2: {
+            requirementDescription: "3 total toys",
+            done() {
+                return player.toy.total.gte(3)
+            },
+            effectDescription: "Keep light upgrades on North Pole resets",
+        },
+    },
+    buyables: {
+        11: {
+            title: "Toy Chute",
+            cost() {
+                let bought = getBuyableAmount("toy", 11)
+                return bought.eq(0) ? new Decimal(0) : new Decimal(100).pow(bought)
+            },
+            canAfford() {
+                return !player.toy.workshop.chutePurchased ||
+                    player.toy.points.gte(this.cost())
+            },
+            buy() {
+                let workshop = player.toy.workshop
+                let cost = this.cost()
+
+                player.toy.points = player.toy.points.sub(cost)
+                workshop.chutePurchased = true
+                workshop.inventory.toyChute++
+
+                setBuyableAmount("toy", 11, getBuyableAmount("toy", 11).add(1))
+            },
+            display() {
+                return "Toy Chute<br>Cost: " + format(this.cost()) +
+                    " toys"
+            },
+            style: {
+                width: "180px",
+                height: "100px",
+            },
+        },
+
+        12: {
+            title: "Wooden Toy Maker",
+            cost() {
+                return new Decimal(3).pow(getBuyableAmount("toy", 12))
+            },
+            canAfford() {
+                return player.toy.points.gte(this.cost())
+            },
+            buy() {
+                let workshop = player.toy.workshop
+                let cost = this.cost()
+
+                player.toy.points = player.toy.points.sub(cost)
+                workshop.inventory.woodenToyMaker++
+
+                setBuyableAmount("toy", 12, getBuyableAmount("toy", 12).add(1))
+            },
+            display() {
+                return "Wooden Toy Maker<br>Cost: " + format(this.cost()) +
+                    " toys"
+            },
+            style: {
+                width: "180px",
+                height: "100px",
+            },
+        },
+
+        13: {
+            title: "Hot Chocolate Stand",
+            cost() {
+                return new Decimal(5).pow(getBuyableAmount("toy", 13).add(1))
+            },
+            unlocked() {
+                return hasUpgrade("l", 51)
+            },
+            canAfford() {
+                return player.toy.points.gte(this.cost())
+            },
+            buy() {
+                let workshop = player.toy.workshop
+                let cost = this.cost()
+
+                player.toy.points = player.toy.points.sub(cost)
+                workshop.inventory.hotChocolateStand++
+
+                setBuyableAmount("toy", 13, getBuyableAmount("toy", 13).add(1))
+            },
+            display() {
+                return "Hot Chocolate Stand<br>Cost: " +
+                    format(this.cost()) + " toys"
+            },
+            style: {
+                width: "180px",
+                height: "100px",
+            },
+        },
+    },
+    clickables: {
+        11: workshopTileClickable("0,0"),
+        12: workshopTileClickable("1,0"),
+        13: workshopTileClickable("2,0"),
+
+        21: workshopTileClickable("0,1"),
+        22: workshopTileClickable("1,1"),
+        23: workshopTileClickable("2,1"),
+
+        31: workshopTileClickable("0,2"),
+        32: workshopTileClickable("1,2"),
+        33: workshopTileClickable("2,2"),
+
+        14: {
+            title: "Toy Chute",
+            display() {
+                return "Toy Chute<br>In inventory: " +
+                    formatWhole(player.toy.workshop.inventory.toyChute)
+            },
+            canClick() {
+                return player.toy.workshop.inventory.toyChute > 0
+            },
+            onClick() {
+                let workshop = player.toy.workshop
+                workshop.selectedMachine = "toyChute"
+            },
+            style: {
+                width: "180px",
+                height: "80px",
+            },
+        },
+
+        15: {
+            title: "Wooden Toy Maker",
+            display() {
+                return "Wooden Toy Maker<br>In inventory: " +
+                    formatWhole(player.toy.workshop.inventory.woodenToyMaker)
+            },
+            canClick() {
+                return player.toy.workshop.inventory.woodenToyMaker > 0
+            },
+            onClick() {
+                let workshop = player.toy.workshop
+                workshop.selectedMachine = "woodenToyMaker"
+            },
+            style: {
+                width: "180px",
+                height: "80px",
+            },
+        },
+        16: {
+            title: "Hot Chocolate Stand",
+            display() {
+                return "Hot Chocolate Stand<br>In inventory: " +
+                    formatWhole(player.toy.workshop.inventory.hotChocolateStand)
+            },
+            canClick() {
+                return player.toy.workshop.inventory.hotChocolateStand > 0
+            },
+            onClick() {
+                player.toy.workshop.selectedMachine = "hotChocolateStand"
+            },
+            style: {
+                width: "180px",
+                height: "80px",
+            },
+        },
+    },
+    upgrades: {
+        11: {
+            title: "Start making wooden trains.",
+            description: "Add extra ornaments to ornament boxes.",
+            effect() {
+                return new Decimal(1)
+            },
+            effectDisplay() { return "+" + format(upgradeEffect(this.layer, this.id)) },
+            cost() {
+                return new Decimal(120)
+            },
+            currencyDisplayName: "wooden toys",
+            currencyInternalName: "woodenToys",
+            currencyLocation() { return player.toy },
+        },
+        12: {
+            title: "Start making wooden puzzles.",
+            description: "Curiosity boosts spark gain.",
+            effect() {
+                return Decimal.max(1,player.cu.points.sqrt())
+            },
+            effectDisplay() { return format(upgradeEffect(this.layer, this.id))+ "x" },
+            cost() {
+                return new Decimal(180)
+            },
+            currencyDisplayName: "wooden toys",
+            currencyInternalName: "woodenToys",
+            currencyLocation() { return player.toy },
+        },
+        13: {
+            title: "Start making wooden kaleidoscopes.",
+            description: "Boost coloured light gain 100x.",
+            effect() {
+                return new Decimal(100)
+            },
+            effectDisplay() { return format(upgradeEffect(this.layer, this.id))+ "x" },
+            cost() {
+                return new Decimal(1000)
+            },
+            currencyDisplayName: "wooden toys",
+            currencyInternalName: "woodenToys",
+            currencyLocation() { return player.toy },
+        },
+    }
 })

@@ -12,11 +12,15 @@ let modInfo = {
 
 // Set your version in num and name
 let VERSION = {
-	num: "0.15.1",
-	name: "December 15th: Letters",
+	num: "0.16",
+	name: "December 16th: Toy Blueprints",
 }
 
 let changelog = `<h1>Changelog:</h1><br>
+	<h3>v0.16</h3><br>
+		- Added toy blueprints<br>
+		- Added the workshop<br>
+		- Added the fifteenth fireplace<br>
 	<h3>v0.15.1</h3><br>
 		- Fixed save export issue due to the presence of the Irish in the save data.<br>
 		- Saves were storing non-Base64-encodable characters.<br>
@@ -147,7 +151,7 @@ let changelog = `<h1>Changelog:</h1><br>
 		- Added Christmas cheer.<br>
 		- Added Christmas magic.`
 
-let winText = `Congratulations! You have reached the goal for Day 15. Come back tomorrow for Day 16!`
+let winText = `Congratulations! You have reached the goal for Day 16. Come back tomorrow for Day 17!`
 
 // If you add new functions anywhere inside of a layer, and those functions have an effect when called, add them here.
 // (The ones here are examples, all official functions are already taken care of)
@@ -212,7 +216,7 @@ var displayThings = [
 
 // Determines when the game "ends"
 function isEndgame() {
-	return player.le.spirit.gte("1.6e9")
+	return player.points.gte("1.7e27500")
 }
 
 
