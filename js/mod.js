@@ -12,11 +12,13 @@ let modInfo = {
 
 // Set your version in num and name
 let VERSION = {
-	num: "0.16",
+	num: "0.16.1",
 	name: "December 16th: Toy Blueprints",
 }
 
 let changelog = `<h1>Changelog:</h1><br>
+	<h3>v0.16.1</h3><br>
+		- Lowered blueprint requirement significantly<br>
 	<h3>v0.16</h3><br>
 		- Added toy blueprints<br>
 		- Added the workshop<br>

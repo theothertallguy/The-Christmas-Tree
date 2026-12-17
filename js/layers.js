@@ -9492,13 +9492,13 @@ addLayer("toy", {
     }},
     color: "#2bbbfd",
     branches: [['cu']],
-    requires: new Decimal("1.6e22000"), // Can be a function that takes requirement increases into account
+    requires: new Decimal("1.6e20000"), // Can be a function that takes requirement increases into account
 	roundUpCost: true,
     resource: "toy blueprints", // Name of prestige currency
     baseResource: "Christmas cheer", // Name of resource prestige is based on
     baseAmount() {return player.points}, // Get the current amount of baseResource
     type: "normal", // normal: cost to gain currency depends on amount gained. static: cost depends on how much you already have
-    base: 1e2000,
+    base: 1e3000,
     exponent: 0.00005, // Prestige currency exponent
     gainMult() { // Calculate the multiplier for main currency from bonuses
         mult = new Decimal(1)
@@ -9509,9 +9509,6 @@ addLayer("toy", {
     },
     gainExp() { // Calculate the exponent on main currency from bonuses
         return new Decimal(1)
-    },
-    tooltipLocked() {
-        return "Reach 1.6e22,000 Christmas cheer and 1.6e9 Christmas spirit to unlock Yule Logs (You have " + format(player.points) + " and " + formatWhole(player.t.points) + ")"
     },
     row: 5, // Row the layer is in on the tree (0 is the first row)
     hotkeys: [
