@@ -1667,7 +1667,7 @@ addLayer("y", {
         53: {
             title: "Not A Kid Anymore",
             cost() { return new Decimal(1) },
-            unlocked() { return player.le.unlocked},
+            unlocked() { return player.toy.unlocked},
             display() {
                 let data = tmp[this.layer].buyables[this.id]
                 let txt = ""
@@ -1692,7 +1692,7 @@ addLayer("y", {
         54: {
             title: "Working Over The Break",
             cost() { return new Decimal(1) },
-            unlocked() { return player.le.unlocked},
+            unlocked() { return player.e.unlocked},
             display() {
                 let data = tmp[this.layer].buyables[this.id]
                 let txt = ""
@@ -1717,7 +1717,7 @@ addLayer("y", {
         61: {
             title: "Huge School Project",
             cost() { return new Decimal(1) },
-            unlocked() { return player.le.unlocked},
+            unlocked() { return player.r.unlocked},
             display() {
                 let data = tmp[this.layer].buyables[this.id]
                 let txt = ""
