@@ -9704,7 +9704,7 @@ function workshopTileClickable(key) {
                 let stands = workshopNeighbourCount(key, "hotChocolateStand")
                 let multiplier = upgradeEffect("l", 51).pow(stands)
                 if (hasMilestone("r", 2)) {
-                    multiplier = multiplier.times(new Decimal(workshopWoodenToyMakerCount()).pow(2))
+                    multiplier = multiplier.times(new Decimal(workshopWoodenToyMakerCount()).pow(2).max(1))
                 }
 
                 return "Stuffed Toy Maker<br>+" + format(multiplier) + " stuffed toys/sec"
@@ -10095,7 +10095,7 @@ addLayer("toy", {
                 let multiplier = upgradeEffect("l", 51).pow(stands)
 
                 if (hasMilestone("r", 2)) {
-                    multiplier = multiplier.times(new Decimal(workshopWoodenToyMakerCount()).pow(2))
+                    multiplier = multiplier.times(new Decimal(workshopWoodenToyMakerCount()).pow(2).max(1))
                 }
 
                 stuffedProduction = stuffedProduction.add(multiplier)
