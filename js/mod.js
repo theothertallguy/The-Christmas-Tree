@@ -12,11 +12,13 @@ let modInfo = {
 
 // Set your version in num and name
 let VERSION = {
-	num: "0.18.1",
+	num: "0.18.2",
 	name: "December 17th: Reindeer Food",
 }
 
 let changelog = `<h1>Changelog:</h1><br>
+	<h3>v0.18.2</h3><br>
+		- Rubberbanding should hopefully no longer happen, as I reduced max tickrate.<br>
 	<h3>v0.18.1</h3><br>
 		- Players can unlock workshop spaces before the reindeer again.<br>
 	<h3>v0.18</h3><br>
@@ -242,7 +244,7 @@ var backgroundStyle = function() { return themeBackground() }
 
 // You can change this if you have things that can be messed up by long tick lengths
 function maxTickLength() {
-	return(3600) // Default is 1 hour which is just arbitrarily large
+	return(2) // Default is 1 hour which is just arbitrarily large
 }
 
 // Use this if you need to undo inflation from an older version. If the version is older than the version that fixed the issue,
