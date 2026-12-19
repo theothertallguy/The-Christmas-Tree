@@ -12,11 +12,15 @@ let modInfo = {
 
 // Set your version in num and name
 let VERSION = {
-	num: "0.17",
-	name: "December 17th: Elf Researchers",
+	num: "0.18",
+	name: "December 17th: Reindeer Food",
 }
 
 let changelog = `<h1>Changelog:</h1><br>
+	<h3>v0.18</h3><br>
+		- Added reindeer food<br>
+		- Added reindeer<br>
+		- Added the seventeenth fireplace<br>
 	<h3>v0.17</h3><br>
 		- Added elf researchers<br>
 		- Added researches<br>
@@ -186,6 +190,7 @@ function getPointGen() {
 	if (hasUpgrade('m',22)) gain = gain.times(upgradeEffect('m',22))
 	if (hasUpgrade('m',33)) gain = gain.times(upgradeEffect('m',33))
 	if (hasUpgrade('li',27)) gain = gain.times(upgradeEffect('li',27))
+	if (hasUpgrade('toy',32)) gain = gain.times(upgradeEffect('toy',32))
 	if (hasMilestone('cu',1))gain = gain.times(1000)
 	if (hasChallenge('c',21) ) gain = gain.times(upgradeEffect('m',32).add(1))
 	gain = gain.times(buyableEffect('t',11))
@@ -222,7 +227,7 @@ var displayThings = [
 
 // Determines when the game "ends"
 function isEndgame() {
-	return player.points.gte("1.8e52000")
+	return player.points.gte("1.9e96000")
 }
 
 

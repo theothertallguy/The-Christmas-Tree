@@ -43,6 +43,7 @@ addLayer("m", {
         if (hasUpgrade('li',15)) mult = mult.times(upgradeEffect('li',15))
         if (hasUpgrade('toy',23)) mult = mult.times(upgradeEffect('toy',23))
 	    if (hasMilestone('cu',1)) mult = mult.times(player.cu.points.add(1))
+        mult = mult.times(researchEffect(41))
 	    mult = mult.times(buyableEffect('o',31))
 	    mult = mult.times(buyableEffect('g',11))
         
@@ -52,6 +53,7 @@ addLayer("m", {
         exp = new Decimal(1)
         if (hasUpgrade('m',34)) exp = exp.times(upgradeEffect('m', 34))
         if (hasUpgrade('s',44)) exp = exp.times(upgradeEffect('s', 44))
+        if (hasUpgrade('r',11)) exp = exp.times(tmp.r.effect)
         return exp
     },
     doReset(resettingLayer) {
@@ -91,6 +93,7 @@ addLayer("m", {
             title: "Check the calendar.",
             description: "Generate 1 Christmas cheer per layer unlocked.",
             effect() {
+                if (player['r'].unlocked) return new Decimal(17)
                 if (player['e'].unlocked) return new Decimal(17)
                 if (player['toy'].unlocked) return new Decimal(16)
                 if (player['le'].unlocked) return new Decimal(15)
@@ -110,6 +113,7 @@ addLayer("m", {
                 return new Decimal(1)
             },
             effectDisplay() { 
+                if (player['r'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['e'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['toy'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['le'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
@@ -317,6 +321,7 @@ addLayer("t", {
         
         if (getBuyableAmount('y', 24).gte(1)) pineBonus = pineBonus.times(sparkBonus)
             cones = cones.times(pineBonus)
+        if (hasUpgrade('r',12)) cones = cones.pow(tmp.r.effect)
         return cones
     },
     effectDescription() {
@@ -596,6 +601,7 @@ addLayer("s", {
     },
     gainExp() { // Calculate the exponent on main currency from bonuses
         if (hasMilestone('cu',5)) return new Decimal(1.01) 
+        if (hasUpgrade('r',13)) exp = exp.times(tmp.r.effect)
         return new Decimal(1)
     },
     passiveGeneration() { 
@@ -625,6 +631,7 @@ addLayer("s", {
         if (hasUpgrade('s',22)) snowdrift = snowdrift.add(upgradeEffect(this.layer,22))
         if (hasUpgrade('s',21)) snowdrift = snowdrift.times(upgradeEffect(this.layer,21))
         snowdrift = snowdrift.times(buyableEffect('o',33))
+        snowdrift = snowdrift.times(layers.toy.stuffedToyEffect())
 
         exSnownent = SNOWDRIFT_EFFECT
         if (hasUpgrade('s',33)) exSnownent = exSnownent.add(upgradeEffect(this.layer,33))
@@ -634,6 +641,7 @@ addLayer("s", {
         if (hasUpgrade('l',23)) snowstorm = snowstorm.times(upgradeEffect('l',23))
         if (hasUpgrade('li',34)) snowstorm = snowstorm.times(upgradeEffect('li',34))
         snowstorm = snowstorm.times(buyableEffect('o',33))
+        snowstorm = snowstorm.times(layers.toy.stuffedToyEffect())
 
         if (inChallenge('c', 12)) return Decimal.max(1, player[this.layer].points.pow(layers.s.snowstormExponent()))
 
@@ -665,6 +673,7 @@ addLayer("s", {
                 if (hasUpgrade('s',22)) snowBase = player.s.snowdrift.add(upgradeEffect(this.layer,22))
                 if (hasUpgrade('s',21)) snowBase = snowBase.times(upgradeEffect(this.layer,21))
                 snowBase = snowBase.times(buyableEffect('o',33))
+                snowBase = snowBase.times(layers.toy.stuffedToyEffect())
                 exSnownent = SNOWDRIFT_EFFECT
                 if (hasUpgrade('s',33)) exSnownent = exSnownent.add(upgradeEffect(this.layer,33))
                 return 'Snowflakes above ' + format(snowBase) + ' have their bonus raised to the power of ' + format(exSnownent)
@@ -680,6 +689,7 @@ addLayer("s", {
                 if (hasUpgrade('l',23)) snowBase = snowBase.times(upgradeEffect('l',23))
                 if (hasUpgrade('li',34)) snowBase = snowBase.times(upgradeEffect('li',34))
                 snowBase = snowBase.times(buyableEffect('o',33))
+                snowBase = snowBase.times(layers.toy.stuffedToyEffect())
                 return 'A snowstorm starts forming at ' + format(snowBase) + ' snowflakes.'
             },
 				{}],
@@ -690,6 +700,7 @@ addLayer("s", {
                 if (hasUpgrade('l',23)) snowBase = snowBase.times(upgradeEffect('l',23))
                 if (hasUpgrade('li',34)) snowBase = snowBase.times(upgradeEffect('li',34))
                 snowBase = snowBase.times(buyableEffect('o',33))
+                snowBase = snowBase.times(layers.toy.stuffedToyEffect())
                 if (inChallenge('c', 12)) return 'Snowflakes have their bonus raised to the power of ' + format(layers.s.snowstormExponent())
                 return 'Snowflakes above ' + format(snowBase) + ' have their bonus raised to the power of ' + format(layers.s.snowstormExponent())
             },
@@ -1108,7 +1119,7 @@ addLayer("y", {
         || canBuyBuyable('y',52)
         || canBuyBuyable('y',53)
         || canBuyBuyable('y',54)
-        || canBuyBuyable('y',21)
+        || canBuyBuyable('y',61)
         || canBuyBuyable('y',22)
         || canBuyBuyable('y',23) 
         || canBuyBuyable('y',24) 
@@ -1265,7 +1276,7 @@ addLayer("y", {
                 setBuyableAmount("y", 52, new Decimal(0))
                 setBuyableAmount("y", 53, new Decimal(0))
                 setBuyableAmount("y", 54, new Decimal(0))
-                setBuyableAmount("y", 21, new Decimal(0))
+                setBuyableAmount("y", 61, new Decimal(0))
                 setBuyableAmount("y", 22, new Decimal(0))
                 setBuyableAmount("y", 23, new Decimal(0))
                 setBuyableAmount("y", 24, new Decimal(0))
@@ -1386,6 +1397,7 @@ addLayer("y", {
                 if (hasUpgrade('l',24)) sparkMult = sparkMult.times(upgradeEffect('l',24))
                 if (hasUpgrade('li',22)) sparkMult = sparkMult.times(upgradeEffect('li',22))
                 if (hasUpgrade('li',25)) sparkMult = sparkMult.times(upgradeEffect('li',25))
+                if (hasUpgrade('r',23)) sparkMult = sparkMult.pow(tmp.r.effect)
                 return player.y.points.pow(3).times(sparkMult)
             },
             canAfford() {
@@ -1702,6 +1714,31 @@ addLayer("y", {
                 }
             },
         },
+        61: {
+            title: "Huge School Project",
+            cost() { return new Decimal(1) },
+            unlocked() { return player.le.unlocked},
+            display() {
+                let data = tmp[this.layer].buyables[this.id]
+                let txt = ""
+                txt = txt + "\nI did get an A+. I think it was worth the hassle in the end. \n\n Unlock an infinite research that boosts Christmas magic gain.\n\n"
+                txt = txt + "Requires " + format(data.cost) + " Hearth Flames"
+                return txt
+            },
+            canAfford() {
+                return layers.y.hearthFlames().sub(player.y.hearthFlamesSpent).gte(this.cost()) &&
+                    getBuyableAmount(this.layer, this.id).lt(1)
+            },
+            buy() {
+                setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
+                player[this.layer].hearthFlamesSpent = player[this.layer].hearthFlamesSpent.add(this.cost())
+            },
+            style() {
+                return {
+                    backgroundColor: getBuyableAmount(this.layer, this.id).gte(1) ? "#eebe22":"#59452f",
+                }
+            },
+        },
     },
     layerShown(){return player.s.unlocked},
 })
@@ -1735,6 +1772,7 @@ addLayer("c", {
     gainExp() { // Calculate the exponent on main currency from bonuses
         exp = new Decimal(1)
         exp = exp.times(buyableEffect('g',12))
+        if (hasUpgrade('r',33)) exp = exp.pow(tmp.r.effect)
         return exp
     },
     doReset(resettingLayer) {
@@ -1999,7 +2037,9 @@ addLayer("l", {
     effect() {
         base = new Decimal(10)
         if (hasUpgrade('l',31)) base = base.times(upgradeEffect('l',31))
-        return base.pow(player.l.points)
+        base = base.pow(player.l.points)
+        if (hasUpgrade('l',53)) base = base.pow(upgradeEffect('l',53))
+        return base
     },
     effectDescription() {
         return "which are providing a Legacy Boost of " + format(tmp.l.effect) + "x"
@@ -2332,7 +2372,7 @@ addLayer("l", {
         52: {
             fullDisplay() { 
                 req = new Decimal(1000)
-                return "<b>Essence of Elves</b><br><br>Boosts insight gain based on the Legacy Boost.<br>Currently: " + format(upgradeEffect(this.layer, this.id))+"x<br><br>Requires "+formatWhole(player.toy.electronicToys)+"/"+formatWhole(req)+" electronic toys" 
+                return "<b>Essence of Elves</b><br>Boosts insight gain based on the Legacy Boost.<br>Currently: " + format(upgradeEffect(this.layer, this.id))+"x<br><br>Requires "+formatWhole(player.toy.electronicToys)+"/"+formatWhole(req)+" electronic toys" 
             },
             cost: new Decimal(0),
             effect() {
@@ -2347,15 +2387,15 @@ addLayer("l", {
         },
         53: {
             fullDisplay() { 
-                req = new Decimal(10)
-                return "<b>Essence of ???</b><br><br>Boosts ??? by the Legacy Boost.<br><br>Requires ???/???" 
+                req = new Decimal(8)
+                return "<b>Essence of Reindeer</b><br>Boosts the Legacy Boost by the Reindeer Team effect.<br>Currently: " + format(upgradeEffect(this.layer, this.id))+"x<br><br>Requires "+formatWhole(player.r.upgrades.length)+"/"+formatWhole(req)+" reindeer" 
             },
             cost: new Decimal(0),
             effect() {
-                return tmp.l.effect
+                return tmp.r.effect
             },
             canAfford() { 
-                return false
+                return player.r.upgrades.length >= 8
             },
             unlocked() { 
                 return getBuyableAmount('y',32).gte(1)
@@ -2578,6 +2618,7 @@ addLayer("o", {
         if(hasUpgrade('l',32)) base = base.add(upgradeEffect('l',32))
         if(hasUpgrade('toy',11)) base = base.add(upgradeEffect('toy',11))
         if(hasUpgrade('toy',22)) base = base.add(upgradeEffect('toy',22))
+        if(hasUpgrade('toy',33)) base = base.add(upgradeEffect('toy',33))
         return base
     },
     ornaments() {
@@ -2604,6 +2645,15 @@ addLayer("o", {
         return canBuyBuyable('o',31) 
         || canBuyBuyable('o',32) 
         || canBuyBuyable('o',33) 
+    },
+    update(diff) {
+        if (!player.o.unlocked) return
+
+        // If a bonus source shrank (respec, shopping mode, resets) and we're
+        // now overspent, refund every ornament.
+        if (layers.o.ornaments().lt(0)) {
+            layers.o.buyables[11].buy()
+        }
     },
     infoboxes: {
         lore: {
@@ -3045,6 +3095,7 @@ addLayer("st", {
     effect() {
         eff = new Decimal(888)
         if (hasResearch(33)) eff = eff.times(researchEffect(33))
+        if (hasUpgrade('r',32)) eff = eff.pow(tmp.r.effect)
         return eff.pow(player.st.points)
     },
     effectDescription() {
@@ -3363,6 +3414,7 @@ addLayer("li", {
         eff = eff.times(layers.li.redEffect())
         
         if (hasResearch(31)) eff = eff.times(researchEffect(31))
+        if (hasUpgrade('r',31)) eff = eff.pow(tmp.r.effect)
         return eff
     },
     effectDescription() {
@@ -3460,6 +3512,7 @@ addLayer("li", {
 
         if(hasMilestone('cu',6)) gain = gain.times(10)
         if(hasUpgrade('toy',13)) gain = gain.times(upgradeEffect('toy',13))
+        if(hasUpgrade('toy',31)) gain = gain.times(upgradeEffect('toy',31))
         gain = gain.times(layers.toy.electronicToyEffect())
         
         if (hasResearch(31)) gain = gain.times(researchEffect(31))
@@ -4200,7 +4253,9 @@ addLayer("w", {
         return mult
     },
     gainExp() { // Calculate the exponent on main currency from bonuses
-        return new Decimal(1)
+        exp = new Decimal(1)
+        if (hasUpgrade('r',21)) exp = exp.times(tmp.r.effect)
+        return exp
     },
     doorHangers() {
         dh = new Decimal(0)
@@ -9403,6 +9458,90 @@ function workshopNeighbourCount(key, machine) {
     }).length
 }
 
+function workshopHasStuffedToyMakerTwoAway(key) {
+    let [x, y] = key.split(",").map(Number)
+
+    for (let dx = -2; dx <= 2; dx++) {
+        for (let dy = -2; dy <= 2; dy++) {
+            if (Math.abs(dx) + Math.abs(dy) != 2) continue
+
+            let tile = player.toy.workshop.tiles[
+                `${x + dx},${y + dy}`
+            ]
+
+            if (tile && tile.machine == "stuffedToyMaker") {
+                return true
+            }
+        }
+    }
+
+    return false
+}
+
+function workshopHasNeighbour(key, machine) {
+    let [x, y] = key.split(",").map(Number)
+
+    let neighbours = [
+        `${x + 1},${y}`,
+        `${x - 1},${y}`,
+        `${x},${y + 1}`,
+        `${x},${y - 1}`,
+    ]
+
+    return neighbours.some(n => {
+        let tile = player.toy.workshop.tiles[n]
+        return tile && tile.machine == machine
+    })
+}
+
+function workshopNeighbourCount(key, machine) {
+    let [x, y] = key.split(",").map(Number)
+
+    let neighbours = [
+        `${x + 1},${y}`,
+        `${x - 1},${y}`,
+        `${x},${y + 1}`,
+        `${x},${y - 1}`,
+    ]
+
+    return neighbours.filter(n => {
+        let tile = player.toy.workshop.tiles[n]
+        return tile && tile.machine == machine
+    }).length
+}
+
+function workshopHasStuffedToyMakerTwoAway(key) {
+    let [x, y] = key.split(",").map(Number)
+
+    for (let dx = -2; dx <= 2; dx++) {
+        for (let dy = -2; dy <= 2; dy++) {
+            if (Math.abs(dx) + Math.abs(dy) != 2) continue
+
+            let tile = player.toy.workshop.tiles[
+                `${x + dx},${y + dy}`
+            ]
+
+            if (tile && tile.machine == "stuffedToyMaker") {
+                return true
+            }
+        }
+    }
+
+    return false
+}
+
+function workshopWoodenToyMakerCount() {
+    let count = 0
+
+    for (let key in player.toy.workshop.tiles) {
+        if (player.toy.workshop.tiles[key].machine == "woodenToyMaker") {
+            count++
+        }
+    }
+
+    return count
+}
+
 function workshopHasDeliveryRoute(key) {
     let [x, y] = key.split(",").map(Number)
 
@@ -9472,7 +9611,7 @@ function workshopTileClick(key) {
     let tile = workshop.tiles[key]
 
     if (!tile.unlocked) {
-        if (!getBuyableAmount("y", 54).gte(1)) return
+        if (!hasMilestone("r", 0)) return
 
         let cost = workshopExpansionCost()
 
@@ -9485,12 +9624,12 @@ function workshopTileClick(key) {
 
     // Remove an existing machine
     if (tile.machine != null) {
-    if (tile.machine != "conveyorBelt") {
-        workshop.inventory[tile.machine]++
-    }
+        if (tile.machine != "conveyorBelt") {
+            workshop.inventory[tile.machine]++
+        }
 
-    workshop.selectedMachine = tile.machine
-    tile.machine = null
+        workshop.selectedMachine = tile.machine
+        tile.machine = null
         return
     }
 
@@ -9503,7 +9642,8 @@ function workshopTileClick(key) {
         workshop.inventory[machine] <= 0) return
 
     if ((machine == "woodenToyMaker" ||
-        machine == "electronicToyMaker") &&
+        machine == "electronicToyMaker" ||
+        machine == "stuffedToyMaker") &&
         !workshopHasDeliveryRoute(key)) return
 
     tile.machine = machine
@@ -9523,7 +9663,7 @@ function workshopTileClickable(key) {
             let tile = player.toy.workshop.tiles[key]
 
             if (!tile.unlocked) {
-                if (getBuyableAmount("y", 54).gte(1)) {
+                if (hasMilestone("r", 0)) {
                     return "Purchase Workshop Slot<br>Cost: " +
                         format(workshopExpansionCost()) + " toy blueprints"
                 }
@@ -9551,8 +9691,23 @@ function workshopTileClickable(key) {
                     upgradeEffect("l", 51).pow(stands)
                 )
 
+                if (hasMilestone("r", 1) &&
+                    workshopHasStuffedToyMakerTwoAway(key)) {
+                    multiplier = multiplier.times(6)
+                }
+
                 return "Electronic Toy Maker<br>+" +
                     format(multiplier) + " electronic toys/sec"
+            }
+
+            if (tile.machine == "stuffedToyMaker") {
+                let stands = workshopNeighbourCount(key, "hotChocolateStand")
+                let multiplier = upgradeEffect("l", 51).pow(stands)
+                if (hasMilestone("r", 2)) {
+                    multiplier = multiplier.times(new Decimal(workshopWoodenToyMakerCount()).pow(2))
+                }
+
+                return "Stuffed Toy Maker<br>+" + format(multiplier) + " stuffed toys/sec"
             }
 
             if (tile.machine == "hotChocolateStand") {
@@ -9571,9 +9726,10 @@ function workshopTileClickable(key) {
             let tile = workshop.tiles[key]
 
             if (!tile.unlocked) {
-                return getBuyableAmount("y", 54).gte(1) &&
+                return hasMilestone("r", 0) &&
                     player.toy.points.gte(workshopExpansionCost())
             }
+
             if (tile.machine != null) return true
 
             let machine = workshop.selectedMachine
@@ -9583,7 +9739,8 @@ function workshopTileClickable(key) {
             if (machine == "conveyorBelt") return true
 
             if (machine == "woodenToyMaker" ||
-                machine == "electronicToyMaker") {
+                machine == "electronicToyMaker" ||
+                machine == "stuffedToyMaker") {
                 return workshopHasDeliveryRoute(key)
             }
 
@@ -9606,6 +9763,7 @@ function workshopTileClickable(key) {
                     tile.machine == "toyChute" ? "#2bbbfd" :
                     tile.machine == "woodenToyMaker" ? "#b98548" :
                     tile.machine == "electronicToyMaker" ? "#56d681" :
+                    tile.machine == "stuffedToyMaker" ? "#d88acb" :
                     tile.machine == "hotChocolateStand" ? "#a65e42" :
                     tile.machine == "conveyorBelt" ? "#98cfcf" :
                     "#777777",
@@ -9626,26 +9784,34 @@ addLayer("toy", {
                 "0,0": { unlocked: true, machine: null },
                 "1,0": { unlocked: true, machine: null },
                 "2,0": { unlocked: false, machine: null },
+                "3,0": { unlocked: false, machine: null },
                 "0,1": { unlocked: true, machine: null },
                 "1,1": { unlocked: true, machine: null },
                 "2,1": { unlocked: false, machine: null },
+                "3,1": { unlocked: false, machine: null },
                 "0,2": { unlocked: false, machine: null },
                 "1,2": { unlocked: false, machine: null },
                 "2,2": { unlocked: false, machine: null },
+                "3,2": { unlocked: false, machine: null },
+                "0,3": { unlocked: false, machine: null },
+                "1,3": { unlocked: false, machine: null },
+                "2,3": { unlocked: false, machine: null },
+                "3,3": { unlocked: false, machine: null },
             },
             inventory: {
                 toyChute: 0,
                 woodenToyMaker: 0,
                 hotChocolateStand: 0,
                 electronicToyMaker: 0,
+                stuffedToyMaker: 0,
             },
             selectedMachine: null,
             chutePurchased: false,
         },
 
-        
         woodenToys: new Decimal(0),
         electronicToys: new Decimal(0),
+        stuffedToys: new Decimal(0),
     }},
     color: "#2bbbfd",
     branches: [['cu']],
@@ -9670,6 +9836,9 @@ addLayer("toy", {
     gainExp() { // Calculate the exponent on main currency from bonuses
         return new Decimal(1)
     },
+    stuffedToyEffect() {
+        return Decimal.max(player.toy.stuffedToys.pow(80),1)
+    },
     row: 5, // Row the layer is in on the tree (0 is the first row)
     hotkeys: [
         {key: "b", description: "B: reset for toy blueprints", onPress(){if (canReset(this.layer)) doReset(this.layer)}},
@@ -9693,6 +9862,9 @@ addLayer("toy", {
                 }],
                 ["display-text", function() {
                     return "Electronic toys: " + formatWhole(player.toy.electronicToys)
+                }],
+                ["display-text", function() {
+                    return "Stuffed toys: " + formatWhole(player.toy.stuffedToys)
                 }],
                 "blank", 
                 "upgrades",
@@ -9735,6 +9907,7 @@ addLayer("toy", {
                     ["clickable", 16],
                     ["clickable", 17],
                     ["clickable", 18],
+                    ["clickable", 19],
                 ]],
                 "blank",
                 ["display-text", "Workshop Floor"],
@@ -9747,13 +9920,35 @@ addLayer("toy", {
                     if (selected == "hotChocolateStand") return "Selected: Hot Chocolate Stand"
                     if (selected == "electronicToyMaker") return "Selected: Electronic Toy Maker"
                     if (selected == "conveyorBelt") return "Selected: Conveyor Belt"
+                    if (selected == "stuffedToyMaker") return "Selected: Stuffed Toy Maker"
 
                     return "Purchase a machine to select it. Click an occupied tile to remove a machine."
                 }, {}],
                 "blank",
-                ["row", [["clickable", 11], ["clickable", 12], ["clickable", 13]]],
-                ["row", [["clickable", 21], ["clickable", 22], ["clickable", 23]]],
-                ["row", [["clickable", 31], ["clickable", 32], ["clickable", 33]]],
+                ["row", [
+                    ["clickable", 11],
+                    ["clickable", 12],
+                    ["clickable", 13],
+                    ["clickable", 51],
+                ]],
+                ["row", [
+                    ["clickable", 21],
+                    ["clickable", 22],
+                    ["clickable", 23],
+                    ["clickable", 52],
+                ]],
+                ["row", [
+                    ["clickable", 31],
+                    ["clickable", 32],
+                    ["clickable", 33],
+                    ["clickable", 53],
+                ]],
+                ["row", [
+                    ["clickable", 41],
+                    ["clickable", 42],
+                    ["clickable", 43],
+                    ["clickable", 44],
+                ]],
                 "blank", 
                 ["display-text", function() {
                     return "Wooden toys: " + formatWhole(player.toy.woodenToys)
@@ -9766,6 +9961,12 @@ addLayer("toy", {
                 }],
                 ["display-text", function() {
                     return "Electronic toys boost coloured light gain by " + format(layers.toy.electronicToyEffect()) + "x"
+                }],
+                ["display-text", function() {
+                    return "Stuffed toys: " + formatWhole(player.toy.stuffedToys)
+                }],
+                ["display-text", function() {
+                    return "Stuffed toys boost snowdrift and snowstorm start by " + format(layers.toy.stuffedToyEffect()) + "x"
                 }],
                 "blank",
                 "blank",
@@ -9814,6 +10015,25 @@ addLayer("toy", {
         }
     },
     update(diff) {
+        // Add missing workshop tiles to existing saves
+        for (let x = 0; x < 4; x++) {
+            for (let y = 0; y < 4; y++) {
+                let key = `${x},${y}`
+
+                if (!player.toy.workshop.tiles[key]) {
+                    player.toy.workshop.tiles[key] = {
+                        unlocked: false,
+                        machine: null,
+                    }
+                }
+            }
+        }
+
+        // Add missing inventory entries to existing saves
+        if (player.toy.workshop.inventory.stuffedToyMaker == null) {
+            player.toy.workshop.inventory.stuffedToyMaker = 0
+        }
+
         let production = new Decimal(0)
 
         for (let key in player.toy.workshop.tiles) {
@@ -9850,12 +10070,40 @@ addLayer("toy", {
                     upgradeEffect("l", 51).pow(stands)
                 )
 
+                if (hasMilestone("r", 1) &&
+                    workshopHasStuffedToyMakerTwoAway(key)) {
+                    multiplier = multiplier.times(6)
+                }
+
                 electronicProduction = electronicProduction.add(multiplier)
             }
         }
 
         player.toy.electronicToys = player.toy.electronicToys.add(
             electronicProduction.mul(diff)
+        )
+
+        let stuffedProduction = new Decimal(0)
+
+        for (let key in player.toy.workshop.tiles) {
+            let tile = player.toy.workshop.tiles[key]
+
+            if (tile.machine == "stuffedToyMaker" &&
+                workshopHasDeliveryRoute(key)) {
+
+                let stands = workshopNeighbourCount(key, "hotChocolateStand")
+                let multiplier = upgradeEffect("l", 51).pow(stands)
+
+                if (hasMilestone("r", 2)) {
+                    multiplier = multiplier.times(new Decimal(workshopWoodenToyMakerCount()).pow(2))
+                }
+
+                stuffedProduction = stuffedProduction.add(multiplier)
+            }
+        }
+
+        player.toy.stuffedToys = player.toy.stuffedToys.add(
+            stuffedProduction.mul(diff)
         )
     },
     infoboxes: {
@@ -10006,6 +10254,35 @@ addLayer("toy", {
                 height: "100px",
             },
         },
+        17: {
+            title: "Stuffed Toy Maker",
+            unlocked() {
+                return hasMilestone("r", 0)
+            },
+            cost() {
+                return new Decimal(3).pow(getBuyableAmount("toy", 17))
+            },
+            canAfford() {
+                return player.toy.points.gte(this.cost())
+            },
+            buy() {
+                let workshop = player.toy.workshop
+                let cost = this.cost()
+
+                player.toy.points = player.toy.points.sub(cost)
+                workshop.inventory.stuffedToyMaker++
+
+                setBuyableAmount("toy", 17, getBuyableAmount("toy", 17).add(1))
+            },
+            display() {
+                return "Stuffed Toy Maker<br>Cost: " +
+                    format(this.cost()) + " toys"
+            },
+            style: {
+                width: "180px",
+                height: "100px",
+            },
+        },
     },
     clickables: {
         11: workshopTileClickable("0,0"),
@@ -10019,6 +10296,15 @@ addLayer("toy", {
         31: workshopTileClickable("0,2"),
         32: workshopTileClickable("1,2"),
         33: workshopTileClickable("2,2"),
+
+        41: workshopTileClickable("0,3"),
+        42: workshopTileClickable("1,3"),
+        43: workshopTileClickable("2,3"),
+        44: workshopTileClickable("3,3"),
+
+        51: workshopTileClickable("3,0"),
+        52: workshopTileClickable("3,1"),
+        53: workshopTileClickable("3,2"),
 
         14: {
             title: "Toy Chute",
@@ -10104,6 +10390,23 @@ addLayer("toy", {
             },
             onClick() {
                 player.toy.workshop.selectedMachine = "conveyorBelt"
+            },
+            style: {
+                width: "180px",
+                height: "80px",
+            },
+        },
+        19: {
+            title: "Stuffed Toy Maker",
+            display() {
+                return "Stuffed Toy Maker<br>In inventory: " +
+                    formatWhole(player.toy.workshop.inventory.stuffedToyMaker)
+            },
+            canClick() {
+                return player.toy.workshop.inventory.stuffedToyMaker > 0
+            },
+            onClick() {
+                player.toy.workshop.selectedMachine = "stuffedToyMaker"
             },
             style: {
                 width: "180px",
@@ -10196,6 +10499,49 @@ addLayer("toy", {
             currencyInternalName: "electronicToys",
             currencyLocation() { return player.toy },
         },
+        
+        31: {
+            title: "Start making stuffed teddy bears.",
+            description: "Boost coloured light gain by your best endless mode sledding score.",
+            effect() {
+                return player.sled.bestEndless.max(1)
+            },
+            effectDisplay() { return format(upgradeEffect(this.layer, this.id))+ "x" },
+            cost() {
+                return new Decimal(1000)
+            },
+            currencyDisplayName: "stuffed toys",
+            currencyInternalName: "stuffedToys",
+            currencyLocation() { return player.toy },
+        },
+        32: {
+            title: "Start making stuffed cats and dogs.",
+            description: "Boost Christmas cheer based on your wreaths.",
+            effect() {
+                return player.w.points.max(1).pow(0.3)
+            },
+            effectDisplay() { return format(upgradeEffect(this.layer, this.id))+ "x" },
+            cost() {
+                return new Decimal(7500)
+            },
+            currencyDisplayName: "stuffed toys",
+            currencyInternalName: "stuffedToys",
+            currencyLocation() { return player.toy },
+        },
+        33: {
+            title: "Start making stuffed reindeer.",
+            description: "Add extra ornaments to ornament boxes.",
+            effect() {
+                return new Decimal(0.25)
+            },
+            effectDisplay() { return "+" + format(upgradeEffect(this.layer, this.id)) },
+            cost() {
+                return new Decimal(50000)
+            },
+            currencyDisplayName: "stuffed toys",
+            currencyInternalName: "stuffedToys",
+            currencyLocation() { return player.toy },
+        },
     }
 })
 
@@ -10273,6 +10619,18 @@ const elfResearches = {
             return new Decimal(5)
         },
     },
+    41: {
+    title: "Keeping up with the times",
+    description: "Boost Christmas magic gain by 1e5 per level.",
+    cost() {
+        return new Decimal(5000).mul(
+            new Decimal(2).pow(player.e.research[41].level)
+        )
+    },
+    effect() {
+        return new Decimal("1e5").pow(player.e.research[41].level)
+    },
+},
 }
 
 
@@ -10286,10 +10644,16 @@ function generateResearchClickables() {
             title: elfResearches[id].title,
 
             unlocked() {
+                if (researchID == 41) {
+                    return getBuyableAmount("y", 61).gte(1)
+                }
                 return true
             },
 
             canClick() {
+                if (researchID == 41) {
+                    return player.e.activeResearch !== researchID
+                }
                 return !player.e.research[researchID].completed
             },
 
@@ -10301,13 +10665,22 @@ function generateResearchClickables() {
                 let data = player.e.research[researchID]
                 let research = elfResearches[id]
 
+                let cost = typeof research.cost === "function"
+                    ? research.cost()
+                    : research.cost
+
                 let status = data.completed ? "Completed" :
                     player.e.activeResearch == researchID ? "Researching" :
                     "Select research"
 
+                let level = researchID == 41
+                    ? "<br>Level: " + formatWhole(data.level)
+                    : ""
+
                 return research.description +
-                    "<br>Cost: " + format(research.cost) + " insight" +
+                    "<br>Cost: " + format(cost) + " insight" +
                     "<br>Progress: " + format(data.progress) +
+                    level +
                     "<br>" + status
             },
             style() {
@@ -10327,6 +10700,7 @@ function hasResearch(id) {
 }
 
 function researchEffect(id) {
+    if (id == 41) return elfResearches[id].effect()
     if (!player.e.research[id].completed) return new Decimal(1)
     return elfResearches[id].effect()
 }
@@ -10351,6 +10725,11 @@ addLayer("e", {
             31: { progress: new Decimal(0), completed: false },
             32: { progress: new Decimal(0), completed: false },
             33: { progress: new Decimal(0), completed: false },
+            41: {
+                progress: new Decimal(0),
+                completed: false,
+                level: 0,
+            },
         },
     }},
     color: "#21aa33",
@@ -10387,13 +10766,23 @@ addLayer("e", {
             if (research && !data.completed) {
                 let production = tmp.e.effect
 
+                let cost = typeof research.cost === "function"
+                    ? research.cost()
+                    : research.cost
+
                 data.progress = Decimal.min(
                     data.progress.add(production.mul(diff)),
-                    research.cost
+                    cost
                 )
 
-                if (data.progress.gte(research.cost)) {
-                    data.completed = true
+                if (data.progress.gte(cost)) {
+                    if (active == 41) {
+                        data.level++
+                        data.progress = new Decimal(0)
+                    } else {
+                        data.completed = true
+                    }
+
                     player.e.activeResearch = null
                 }
             }
@@ -10448,7 +10837,10 @@ addLayer("e", {
                 if (active === null) return 0
 
                 let data = player.e.research[active]
-                let cost = elfResearches[active].cost
+                let research = elfResearches[active]
+                let cost = typeof research.cost === "function"
+                    ? research.cost()
+                    : research.cost
 
                 return data.progress.div(cost).toNumber()
             },
@@ -10459,9 +10851,10 @@ addLayer("e", {
 
                 let data = player.e.research[active]
                 let research = elfResearches[active]
+                let cost = typeof research.cost === "function" ? research.cost() : research.cost
 
                 return research.title + ": " +
-                    format(data.progress) + " / " + format(research.cost)
+                    format(data.progress) + " / " + format(cost)
             },
         },
     },
@@ -10472,6 +10865,239 @@ addLayer("e", {
                 return player.e.points.gte(1)
             },
             effectDescription: "Keep lights equipped on North Pole resets.",
+        },
+    },
+})
+
+REINDEER_FLEET_BONUS = new Decimal(0.003)
+
+addLayer("r", {
+    name: "reindeer food",
+    symbol: "R",
+    position: 2,
+
+    color: "#61d352",
+    branches: [['j'], ['sled']],
+
+    startData() {
+        return {
+            unlocked: false,
+            points: new Decimal(0),
+        }
+    },
+
+    requires: new Decimal("1.8e52000"),
+    resource: "reindeer food",
+    baseResource: "Christmas cheer",
+    baseAmount() {
+        return player.points
+    },
+
+    type: "static",
+    base: new Decimal("1e2000"),
+    exponent: new Decimal(1.4), // Adjust this later.
+
+    gainMult() {
+        let mult = new Decimal(100)
+        return mult
+    },
+
+    gainExp() {
+        return new Decimal(1)
+    },
+
+    effect() {
+        let bonus = new Decimal(1)
+
+        for (let id of [11, 12, 13, 23, 33, 32, 31, 21]) {
+            if (hasUpgrade("r", id)) {
+                bonus = bonus.add(upgradeEffect("r", id))
+            }
+        }
+
+        return bonus
+    },
+    effectDescription() {
+        return "and a Reindeer Team bonus of ^" + format(tmp.r.effect, precision = 3) + "<br> Each reindeer owned boosts the Reindeer Tean bonus by +0.003"
+    },
+
+    row: 5,
+
+    canBuyMax() {
+        return hasMilestone('r',2)
+    },
+
+    hotkeys: [
+        {
+            key: "r",
+            description: "R: Reset for reindeer food",
+            onPress() {
+                if (canReset(this.layer)) doReset(this.layer)
+            }
+        },
+    ],
+
+    layerShown() {
+        return player.e.unlocked
+    },
+
+    tabFormat: [
+        ["infobox", "lore"],
+        "main-display",
+        "prestige-button",
+        "blank",
+        "milestones",
+        "blank",
+        "upgrades",
+        "blank",
+    ],
+
+    update(diff) {},
+
+    infoboxes: {
+        lore: {
+            title: "Caribou Chronicles",
+            body() {
+                return "Everything is working well so far, and you've decided that you can take some time to meet the reindeer with your partner. You see Dasher standing in the stable, and to your surprise, he talks! He informs you that the other 7 reindeer are out somewhere in the North Pole, and that you're going to need to get food dor them to be in the Christmas spirit. Best get moving!."
+            },
+        },
+    },
+
+    milestones: {
+        0: {
+            requirementDescription: "1 reindeer food",
+            effectDescription: "Unlock stuffed toy makers.",
+            done() { return player.r.points.gte(1) },
+            unlocked() { return true },
+        },
+        1: {
+            requirementDescription: "2 reindeer food",
+            effectDescription: "Stuffed toy makers boost electronic toy maker production 6x if they are exactly 2 spaces away.",
+            done() { return player.r.points.gte(2) },
+        },
+        2: {
+            requirementDescription: "3 reindeer food",
+            effectDescription: "Wooden toy makers boost all stuffed toy maker production +1x for each stuffed toy maker, and you can buy max reindeer food.",
+            done() { return player.r.points.gte(3) },
+        },
+    },
+    upgrades: {
+        11: {
+            title: "Dasher",
+            description: "The Reindeer team bonus boosts Christmas magic.",
+            cost: new Decimal(1),
+            effect() { return new Decimal(REINDEER_FLEET_BONUS) },
+            style() {
+                return {
+                    visibility: "visible",
+                    pointerEvents: "auto",
+                }
+            },
+        },
+        12: {
+            title: "Dancer",
+            description: "The Reindeer team bonus boosts pinecones.",
+            cost: new Decimal(2),
+            effect() { return new Decimal(REINDEER_FLEET_BONUS) },
+            style() {
+                let visible = hasUpgrade("r", 11)
+                return {
+                    visibility: visible ? "visible" : "hidden",
+                    pointerEvents: visible ? "auto" : "none",
+                }
+            },
+        },
+        13: {
+            title: "Prancer",
+            description: "The Reindeer team bonus boosts snowflakes.",
+            cost: new Decimal(3),
+            effect() { return new Decimal(REINDEER_FLEET_BONUS) },
+            style() {
+                let visible = hasUpgrade("r", 12)
+                return {
+                    visibility: visible ? "visible" : "hidden",
+                    pointerEvents: visible ? "auto" : "none",
+                }
+            },
+        },
+        21: {
+            title: "Blitzen",
+            description: "The Reindeer team bonus boosts wreaths.",
+            cost: new Decimal(8),
+            effect() { return new Decimal(REINDEER_FLEET_BONUS) },
+            style() {
+                let visible = hasUpgrade("r", 31)
+                return {
+                    visibility: visible ? "visible" : "hidden",
+                    pointerEvents: visible ? "auto" : "none",
+                }
+            },
+        },
+        22: {
+            title: "Rudolph",
+            description: "Brings the entire reindeer team together.",
+            cost: new Decimal(100000),
+            effect() { return new Decimal(REINDEER_FLEET_BONUS) },
+            style() {
+                let visible = [11, 12, 13, 23, 33, 32, 31, 21]
+                    .every(id => hasUpgrade("r", id)) && false
+                return {
+                    visibility: visible ? "visible" : "hidden",
+                    pointerEvents: visible ? "auto" : "none",
+                }
+            },
+        },
+        23: {
+            title: "Vixen",
+            description: "The Reindeer team bonus boosts sparks.",
+            cost: new Decimal(4),
+            effect() { return new Decimal(REINDEER_FLEET_BONUS) },
+            style() {
+                let visible = hasUpgrade("r", 13)
+                return {
+                    visibility: visible ? "visible" : "hidden",
+                    pointerEvents: visible ? "auto" : "none",
+                }
+            },
+        },
+        31: {
+            title: "Donner",
+            description: "The Reindeer team bonus boosts white light.",
+            cost: new Decimal(7),
+            effect() { return new Decimal(REINDEER_FLEET_BONUS) },
+            style() {
+                let visible = hasUpgrade("r", 32)
+                return {
+                    visibility: visible ? "visible" : "hidden",
+                    pointerEvents: visible ? "auto" : "none",
+                }
+            },
+        },
+        32: {
+            title: "Cupid",
+            description: "The Reindeer team bonus boosts the stocking effect.",
+            cost: new Decimal(6),
+            effect() { return new Decimal(REINDEER_FLEET_BONUS) },
+            style() {
+                let visible = hasUpgrade("r", 33)
+                return {
+                    visibility: visible ? "visible" : "hidden",
+                    pointerEvents: visible ? "auto" : "none",
+                }
+            },
+        },
+        33: {
+            title: "Comet",
+            description: "The Reindeer team bonus boosts cash.",
+            cost: new Decimal(5),
+            effect() { return new Decimal(REINDEER_FLEET_BONUS) },
+            style() {
+                let visible = hasUpgrade("r", 23)
+                return {
+                    visibility: visible ? "visible" : "hidden",
+                    pointerEvents: visible ? "auto" : "none",
+                }
+            },
         },
     },
 })
