@@ -10966,7 +10966,7 @@ addLayer("r", {
     milestones: {
         0: {
             requirementDescription: "1 reindeer food",
-            effectDescription: "Unlock stuffed toy makers.",
+            effectDescription: "Unlock stuffed toy makers, and unlock 7 extra workshop tiles.",
             done() { return player.r.points.gte(1) },
             unlocked() { return true },
         },
