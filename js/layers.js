@@ -10605,10 +10605,10 @@ const elfResearches = {
     },
     32: {
         title: "Fancy tools",
-        description: "Wooden toy makers are boosted 3x when next to at least one electronic toy maker.",
+        description: "Wooden toy makers are boosted 7x when next to at least one electronic toy maker.",
         cost: new Decimal(2000),
         effect() {
-            return new Decimal(3)
+            return new Decimal(7)
         },
     },
     33: {
