@@ -9458,56 +9458,13 @@ function workshopNeighbourCount(key, machine) {
     }).length
 }
 
-function workshopHasStuffedToyMakerTwoAway(key) {
+function workshopTileUnlockable(key) {
+    if (getBuyableAmount("y", 54).lt(1)) return false
+
     let [x, y] = key.split(",").map(Number)
+    if (x == 3 || y == 3) return hasMilestone("r", 0)
 
-    for (let dx = -2; dx <= 2; dx++) {
-        for (let dy = -2; dy <= 2; dy++) {
-            if (Math.abs(dx) + Math.abs(dy) != 2) continue
-
-            let tile = player.toy.workshop.tiles[
-                `${x + dx},${y + dy}`
-            ]
-
-            if (tile && tile.machine == "stuffedToyMaker") {
-                return true
-            }
-        }
-    }
-
-    return false
-}
-
-function workshopHasNeighbour(key, machine) {
-    let [x, y] = key.split(",").map(Number)
-
-    let neighbours = [
-        `${x + 1},${y}`,
-        `${x - 1},${y}`,
-        `${x},${y + 1}`,
-        `${x},${y - 1}`,
-    ]
-
-    return neighbours.some(n => {
-        let tile = player.toy.workshop.tiles[n]
-        return tile && tile.machine == machine
-    })
-}
-
-function workshopNeighbourCount(key, machine) {
-    let [x, y] = key.split(",").map(Number)
-
-    let neighbours = [
-        `${x + 1},${y}`,
-        `${x - 1},${y}`,
-        `${x},${y + 1}`,
-        `${x},${y - 1}`,
-    ]
-
-    return neighbours.filter(n => {
-        let tile = player.toy.workshop.tiles[n]
-        return tile && tile.machine == machine
-    }).length
+    return true
 }
 
 function workshopHasStuffedToyMakerTwoAway(key) {
@@ -9611,7 +9568,7 @@ function workshopTileClick(key) {
     let tile = workshop.tiles[key]
 
     if (!tile.unlocked) {
-        if (!hasMilestone("r", 0)) return
+        if (!workshopTileUnlockable(key)) return
 
         let cost = workshopExpansionCost()
 
@@ -9663,7 +9620,7 @@ function workshopTileClickable(key) {
             let tile = player.toy.workshop.tiles[key]
 
             if (!tile.unlocked) {
-                if (hasMilestone("r", 0)) {
+                if (workshopTileUnlockable(key)) {
                     return "Purchase Workshop Slot<br>Cost: " +
                         format(workshopExpansionCost()) + " toy blueprints"
                 }
@@ -9726,7 +9683,7 @@ function workshopTileClickable(key) {
             let tile = workshop.tiles[key]
 
             if (!tile.unlocked) {
-                return hasMilestone("r", 0) &&
+                return workshopTileUnlockable(key) &&
                     player.toy.points.gte(workshopExpansionCost())
             }
 
