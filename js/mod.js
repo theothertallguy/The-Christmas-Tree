@@ -21,6 +21,7 @@ let changelog = `<h1>Changelog:</h1><br>
 		- Added reindeer food<br>
 		- Added reindeer<br>
 		- Added the seventeenth fireplace<br>
+		- Buffed research adjacency bonus 3x->7x<br>
 	<h3>v0.17</h3><br>
 		- Added elf researchers<br>
 		- Added researches<br>
