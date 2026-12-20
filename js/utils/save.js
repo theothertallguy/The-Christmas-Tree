@@ -289,6 +289,41 @@ function importSave(imported = undefined, forced = false) {
 		return;
 	}
 }
+function exportSaveFile() {
+	let str = btoa(JSON.stringify(player));
+	let blob = new Blob([str], { type: "text/plain" });
+	let url = URL.createObjectURL(blob);
+
+	let el = document.createElement("a");
+	el.href = url;
+	let timestamp = new Date().toISOString().replace(/[:.]/g, "-");
+	el.download = `The-Christmas-Tree-${timestamp}-save.txt`;
+	document.body.appendChild(el);
+	el.click();
+	document.body.removeChild(el);
+
+	URL.revokeObjectURL(url);
+}
+function importSaveFile() {
+	let el = document.createElement("input");
+	el.type = "file";
+	el.accept = ".txt";
+
+	el.onchange = function() {
+		let file = el.files[0];
+		if (!file) return;
+
+		let reader = new FileReader();
+
+		reader.onload = function() {
+			importSave(reader.result.trim());
+		};
+
+		reader.readAsText(file);
+	};
+
+	el.click();
+}
 function versionIsNewer(a, b) {
 	let x = String(a).split(".").map(Number), y = String(b).split(".").map(Number)
 	for (let i = 0; i < Math.max(x.length, y.length); i++) {

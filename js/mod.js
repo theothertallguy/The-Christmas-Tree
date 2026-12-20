@@ -12,11 +12,16 @@ let modInfo = {
 
 // Set your version in num and name
 let VERSION = {
-	num: "0.18.2",
-	name: "December 17th: Reindeer Food",
+	num: "0.19",
+	name: "December 19th: Quality Assurances",
 }
 
 let changelog = `<h1>Changelog:</h1><br>
+	<h3>v0.19</h3><br>
+		- Added quality assurances<br>
+		- Added the eighteenth fireplace<br>
+		- You can now import and export saves from text files.<br>
+		- Fixed a couple of typos<br>
 	<h3>v0.18.2</h3><br>
 		- Rubberbanding should hopefully no longer happen, as I reduced max tickrate.<br>
 	<h3>v0.18.1</h3><br>
@@ -166,7 +171,7 @@ let changelog = `<h1>Changelog:</h1><br>
 		- Added Christmas cheer.<br>
 		- Added Christmas magic.`
 
-let winText = `Congratulations! You have reached the goal for Day 17. Come back tomorrow for Day 18!`
+let winText = `Congratulations! You have reached the goal for Day 19. Come back tomorrow for Day 20!`
 
 // If you add new functions anywhere inside of a layer, and those functions have an effect when called, add them here.
 // (The ones here are examples, all official functions are already taken care of)
@@ -209,6 +214,7 @@ function getPointGen() {
 	
 	if (hasUpgrade('w',32)) gain = gain.pow(1.005)
 	if (hasUpgrade('w',33)) gain = gain.pow(upgradeEffect('w',33))
+	if (hasUpgrade('q',31)) gain = gain.pow(1.02)
 
 	if (player.st.shoppingMode) {
 		gain = gain.pow(SHOPPING_MODE_EFFECT)
@@ -232,7 +238,7 @@ var displayThings = [
 
 // Determines when the game "ends"
 function isEndgame() {
-	return player.points.gte("1.9e96000")
+	return player.points.gte("2e205000")
 }
 
 
@@ -244,7 +250,7 @@ var backgroundStyle = function() { return themeBackground() }
 
 // You can change this if you have things that can be messed up by long tick lengths
 function maxTickLength() {
-	return(2) // Default is 1 hour which is just arbitrarily large
+	return(0.1) // Default is 1 hour which is just arbitrarily large
 }
 
 // Use this if you need to undo inflation from an older version. If the version is older than the version that fixed the issue,

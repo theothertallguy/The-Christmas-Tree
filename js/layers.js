@@ -93,7 +93,8 @@ addLayer("m", {
             title: "Check the calendar.",
             description: "Generate 1 Christmas cheer per layer unlocked.",
             effect() {
-                if (player['r'].unlocked) return new Decimal(17)
+                if (player['q'].unlocked) return new Decimal(19)
+                if (player['r'].unlocked) return new Decimal(18)
                 if (player['e'].unlocked) return new Decimal(17)
                 if (player['toy'].unlocked) return new Decimal(16)
                 if (player['le'].unlocked) return new Decimal(15)
@@ -113,6 +114,7 @@ addLayer("m", {
                 return new Decimal(1)
             },
             effectDisplay() { 
+                if (player['q'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['r'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['e'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['toy'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
@@ -1120,7 +1122,7 @@ addLayer("y", {
         || canBuyBuyable('y',53)
         || canBuyBuyable('y',54)
         || canBuyBuyable('y',61)
-        || canBuyBuyable('y',22)
+        || canBuyBuyable('y',62)
         || canBuyBuyable('y',23) 
         || canBuyBuyable('y',24) 
         || canBuyBuyable('y',21) 
@@ -1277,7 +1279,7 @@ addLayer("y", {
                 setBuyableAmount("y", 53, new Decimal(0))
                 setBuyableAmount("y", 54, new Decimal(0))
                 setBuyableAmount("y", 61, new Decimal(0))
-                setBuyableAmount("y", 22, new Decimal(0))
+                setBuyableAmount("y", 62, new Decimal(0))
                 setBuyableAmount("y", 23, new Decimal(0))
                 setBuyableAmount("y", 24, new Decimal(0))
                 setBuyableAmount("y", 21, new Decimal(0))
@@ -1722,6 +1724,31 @@ addLayer("y", {
                 let data = tmp[this.layer].buyables[this.id]
                 let txt = ""
                 txt = txt + "\nI did get an A+. I think it was worth the hassle in the end. \n\n Unlock an infinite research that boosts Christmas magic gain.\n\n"
+                txt = txt + "Requires " + format(data.cost) + " Hearth Flames"
+                return txt
+            },
+            canAfford() {
+                return layers.y.hearthFlames().sub(player.y.hearthFlamesSpent).gte(this.cost()) &&
+                    getBuyableAmount(this.layer, this.id).lt(1)
+            },
+            buy() {
+                setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
+                player[this.layer].hearthFlamesSpent = player[this.layer].hearthFlamesSpent.add(this.cost())
+            },
+            style() {
+                return {
+                    backgroundColor: getBuyableAmount(this.layer, this.id).gte(1) ? "#eebe22":"#59452f",
+                }
+            },
+        },
+        62: {
+            title: "Out of Place",
+            cost() { return new Decimal(1) },
+            unlocked() { return player.q.unlocked},
+            display() {
+                let data = tmp[this.layer].buyables[this.id]
+                let txt = ""
+                txt = txt + "\nI missed home, and I missed my partner. Trying to make all-new friends was quite difficult. I hoped that it would get better. \n\n Unlock Rudolph.\n\n"
                 txt = txt + "Requires " + format(data.cost) + " Hearth Flames"
                 return txt
             },
@@ -2403,15 +2430,15 @@ addLayer("l", {
         },
         54: {
             fullDisplay() { 
-                req = new Decimal(10)
-                return "<b>Essence of ???</b><br><br>Boosts ??? by the Legacy Boost.<br><br>Requires ???/???" 
+                req = new Decimal(1)
+                return "<b>Essence of Quality</b><br>The Legacy Boost grants you a free Quality Milestone.<br><br>Requires "+formatWhole(new Decimal(player.q.upgrades.length))+"/"+formatWhole(req)+" quality upgrades" 
             },
             cost: new Decimal(0),
             effect() {
                 return tmp.l.effect
             },
             canAfford() { 
-                return false
+                return player.q.upgrades.length >= 1
             },
             unlocked() { 
                 return getBuyableAmount('y',32).gte(1)
@@ -3516,6 +3543,9 @@ addLayer("li", {
         gain = gain.times(layers.toy.electronicToyEffect())
         
         if (hasResearch(31)) gain = gain.times(researchEffect(31))
+
+        
+        if (hasUpgrade('r',22) && colour == LIGHT_COLOUR.RED && player.li.bulbs.includes(LIGHT_COLOUR.RED)) gain = gain.pow(tmp.r.effect)
 
         switch (colour) {
             case LIGHT_COLOUR.WHITE: return tmp.li.effect
@@ -9458,17 +9488,159 @@ function workshopNeighbourCount(key, machine) {
     }).length
 }
 
-function workshopTileUnlockable(key) {
-    if (getBuyableAmount("y", 54).lt(1)) return false
-
+// Tiles in the 4th row/column appear with Reindeer Milestone 0 (4x4),
+// tiles in the 5th row/column appear with Quality Milestone 0 (5x5).
+function workshopTileVisible(key) {
     let [x, y] = key.split(",").map(Number)
-    if (x == 3 || y == 3) return hasMilestone("r", 0)
+    let tier = Math.max(x, y)
+
+    if (tier >= 4) return hasMilestone("q", 0)
+    if (tier == 3) return hasMilestone("r", 0)
 
     return true
 }
 
-function workshopHasStuffedToyMakerTwoAway(key) {
+function workshopTileUnlockable(key) {
+    if (getBuyableAmount("y", 54).lt(1)) return false
+
+    return workshopTileVisible(key)
+}
+
+// Fewest conveyor belts on a path from this tile to a toy chute (0 if
+// directly adjacent to a chute). Returns null if there is no route.
+function workshopConveyorDistance(key) {
+    let tiles = player.toy.workshop.tiles
+    let adj = (k) => {
+        let [x, y] = k.split(",").map(Number)
+        return [`${x + 1},${y}`, `${x - 1},${y}`, `${x},${y + 1}`, `${x},${y - 1}`]
+    }
+
+    let queue = []
+    let visited = new Set()
+
+    for (let n of adj(key)) {
+        let tile = tiles[n]
+        if (!tile || !tile.unlocked) continue
+        if (tile.machine == "toyChute") return 0
+        if (tile.machine == "conveyorBelt" && !visited.has(n)) {
+            visited.add(n)
+            queue.push([n, 1])
+        }
+    }
+
+    while (queue.length > 0) {
+        let [current, belts] = queue.shift()
+
+        for (let n of adj(current)) {
+            let tile = tiles[n]
+            if (!tile || !tile.unlocked) continue
+            if (tile.machine == "toyChute") return belts
+            if (tile.machine == "conveyorBelt" && !visited.has(n)) {
+                visited.add(n)
+                queue.push([n, belts + 1])
+            }
+        }
+    }
+
+    return null
+}
+
+// Hot chocolate stand count for a toy maker, including the diagonal
+// toy chutes granted by quality upgrade 22 (electronic toy makers only).
+function workshopStandCount(key, machine) {
+    let stands = workshopNeighbourCount(key, "hotChocolateStand")
+
+    if (machine == "electronicToyMaker" && hasUpgrade("q", 22)) {
+        let [x, y] = key.split(",").map(Number)
+        for (let dx of [-1, 1]) {
+            for (let dy of [-1, 1]) {
+                let tile = player.toy.workshop.tiles[`${x + dx},${y + dy}`]
+                if (tile && tile.machine == "toyChute") stands++
+            }
+        }
+    }
+
+    return stands
+}
+
+function workshopStuffedToyMakerCount() {
+    let count = 0
+
+    for (let key in player.toy.workshop.tiles) {
+        if (player.toy.workshop.tiles[key].machine == "stuffedToyMaker") count++
+    }
+
+    return count
+}
+
+function workshopHighestElectronicStands() {
+    let tiles = player.toy.workshop.tiles
+    let best = 0
+
+    for (let key in tiles) {
+        if (tiles[key].machine != "electronicToyMaker") continue
+        best = Math.max(best, workshopStandCount(key, "electronicToyMaker"))
+    }
+
+    return best
+}
+
+function workshopWoodenMultiplier(key) {
+    let stands = workshopStandCount(key, "woodenToyMaker")
+    let multiplier = upgradeEffect("l", 51).pow(stands)
+
+    if (hasResearch(32) && workshopHasNeighbour(key, "electronicToyMaker")) {
+        multiplier = multiplier.times(researchEffect(32))
+    }
+
+    // Well-aged wood: x2 per conveyor segment on the shortest path to a chute
+    if (hasUpgrade("q", 21)) {
+        let belts = workshopConveyorDistance(key)
+        if (belts != null) multiplier = multiplier.times(new Decimal(2).pow(belts))
+    }
+
+    return multiplier
+}
+
+function workshopElectronicMultiplier(key) {
+    let stands = workshopStandCount(key, "electronicToyMaker")
+    let multiplier = researchEffect(21).times(
+        upgradeEffect("l", 51).pow(stands)
+    )
+
+    // Each stuffed toy maker exactly 2 spaces away gives its own 6x
+    if (hasMilestone("r", 1)) {
+        multiplier = multiplier.times(
+            new Decimal(6).pow(workshopStuffedToyMakersTwoAway(key))
+        )
+    }
+
+    return multiplier
+}
+
+function workshopStuffedMultiplier(key) {
+    let stands = workshopStandCount(key, "stuffedToyMaker")
+    let multiplier = upgradeEffect("l", 51).pow(stands)
+
+    // If you only have one stuffed toy maker, it also gains the highest
+    // hot chocolate bonus found on any electronic toy maker, multiplicatively
+    // on top of its own hot chocolate stand bonus.
+    if (hasUpgrade("q", 23) && workshopStuffedToyMakerCount() == 1) {
+        multiplier = multiplier.times(
+            upgradeEffect("l", 51).pow(workshopHighestElectronicStands())
+        )
+    }
+
+    if (hasMilestone("r", 2)) {
+        multiplier = multiplier.times(new Decimal(workshopWoodenToyMakerCount()).pow(2).max(1))
+    }
+
+    return multiplier
+}
+
+function workshopStuffedToyMakersTwoAway(key) {
     let [x, y] = key.split(",").map(Number)
+    let count = 0
 
     for (let dx = -2; dx <= 2; dx++) {
         for (let dy = -2; dy <= 2; dy++) {
@@ -9479,12 +9651,12 @@ function workshopHasStuffedToyMakerTwoAway(key) {
             ]
 
             if (tile && tile.machine == "stuffedToyMaker") {
-                return true
+                count++
             }
         }
     }
 
-    return false
+    return count
 }
 
 function workshopWoodenToyMakerCount() {
@@ -9616,6 +9788,10 @@ function workshopTileClick(key) {
 
 function workshopTileClickable(key) {
     return {
+        unlocked() {
+            return workshopTileVisible(key)
+        },
+
         display() {
             let tile = player.toy.workshop.tiles[key]
 
@@ -9632,37 +9808,20 @@ function workshopTileClickable(key) {
                 return "Toy Chute<br>Adjacent toy makers put finished toys inside"
 
             if (tile.machine == "woodenToyMaker") {
-                let stands = workshopNeighbourCount(key, "hotChocolateStand")
-                let multiplier = upgradeEffect("l", 51).pow(stands)
-
-                if (hasResearch(32) && workshopHasNeighbour(key, "electronicToyMaker")) {
-                    multiplier = multiplier.times(researchEffect(32))
-                }
+                let multiplier = workshopWoodenMultiplier(key)
 
                 return "Wooden Toy Maker<br>+" + format(multiplier) + " wooden toys/sec"
             }
 
             if (tile.machine == "electronicToyMaker") {
-                let stands = workshopNeighbourCount(key, "hotChocolateStand")
-                let multiplier = researchEffect(21).times(
-                    upgradeEffect("l", 51).pow(stands)
-                )
-
-                if (hasMilestone("r", 1) &&
-                    workshopHasStuffedToyMakerTwoAway(key)) {
-                    multiplier = multiplier.times(6)
-                }
+                let multiplier = workshopElectronicMultiplier(key)
 
                 return "Electronic Toy Maker<br>+" +
                     format(multiplier) + " electronic toys/sec"
             }
 
             if (tile.machine == "stuffedToyMaker") {
-                let stands = workshopNeighbourCount(key, "hotChocolateStand")
-                let multiplier = upgradeEffect("l", 51).pow(stands)
-                if (hasMilestone("r", 2)) {
-                    multiplier = multiplier.times(new Decimal(workshopWoodenToyMakerCount()).pow(2).max(1))
-                }
+                let multiplier = workshopStuffedMultiplier(key)
 
                 return "Stuffed Toy Maker<br>+" + format(multiplier) + " stuffed toys/sec"
             }
@@ -9754,6 +9913,15 @@ addLayer("toy", {
                 "1,3": { unlocked: false, machine: null },
                 "2,3": { unlocked: false, machine: null },
                 "3,3": { unlocked: false, machine: null },
+                "4,0": { unlocked: false, machine: null },
+                "4,1": { unlocked: false, machine: null },
+                "4,2": { unlocked: false, machine: null },
+                "4,3": { unlocked: false, machine: null },
+                "0,4": { unlocked: false, machine: null },
+                "1,4": { unlocked: false, machine: null },
+                "2,4": { unlocked: false, machine: null },
+                "3,4": { unlocked: false, machine: null },
+                "4,4": { unlocked: false, machine: null },
             },
             inventory: {
                 toyChute: 0,
@@ -9887,24 +10055,35 @@ addLayer("toy", {
                     ["clickable", 12],
                     ["clickable", 13],
                     ["clickable", 51],
+                    ["clickable", 61],
                 ]],
                 ["row", [
                     ["clickable", 21],
                     ["clickable", 22],
                     ["clickable", 23],
                     ["clickable", 52],
+                    ["clickable", 62],
                 ]],
                 ["row", [
                     ["clickable", 31],
                     ["clickable", 32],
                     ["clickable", 33],
                     ["clickable", 53],
+                    ["clickable", 63],
                 ]],
                 ["row", [
                     ["clickable", 41],
                     ["clickable", 42],
                     ["clickable", 43],
                     ["clickable", 44],
+                    ["clickable", 64],
+                ]],
+                ["row", [
+                    ["clickable", 71],
+                    ["clickable", 72],
+                    ["clickable", 73],
+                    ["clickable", 74],
+                    ["clickable", 75],
                 ]],
                 "blank", 
                 ["display-text", function() {
@@ -9927,6 +10106,71 @@ addLayer("toy", {
                 }],
                 "blank",
                 "blank",
+
+                // Toy maker bonuses: each one stays hidden until it is unlocked
+                ["display-text", function() {
+                    if (!(hasResearch(21) || hasResearch(32) ||
+                          hasMilestone("r", 1) || hasMilestone("r", 2) ||
+                          hasUpgrade("q", 21) || hasUpgrade("q", 22) ||
+                          hasUpgrade("q", 23))) return ""
+                    return "<h3>Toy Maker Bonuses</h3><br>"
+                }, {}],
+
+                ["display-text", function() {
+                    if (!hasResearch(21)) return ""
+                    return "<b>Cartoon Mascots</b><br>" +
+                        "Electronic toy makers produce " + format(researchEffect(21)) +
+                        "x more, based on your joy.<br><br>"
+                }, {}],
+
+                ["display-text", function() {
+                    if (!hasResearch(32)) return ""
+                    return "<b>Fancy Tools</b><br>" +
+                        "Wooden toy makers next to at least one electronic toy maker are boosted " +
+                        format(researchEffect(32)) + "x.<br><br>"
+                }, {}],
+
+                ["display-text", function() {
+                    if (!hasMilestone("r", 1)) return ""
+                    return "<b>Stuffed Toy Synergy</b><br>" +
+                        "Each stuffed toy maker exactly 2 spaces away from an electronic toy maker " +
+                        "(counting up, down, left and right) boosts it 6x. This stacks for each stuffed toy maker.<br><br>"
+                }, {}],
+
+                ["display-text", function() {
+                    if (!hasMilestone("r", 2)) return ""
+                    return "<b>Wooden Toy Teamwork</b><br>" +
+                        "Stuffed toy makers are boosted by the number of wooden toy makers squared.<br>" +
+                        "Currently: " + format(new Decimal(workshopWoodenToyMakerCount()).pow(2).max(1)) +
+                        "x<br><br>"
+                }, {}],
+
+                ["display-text", function() {
+                    if (!hasUpgrade("q", 21)) return ""
+                    return "<b>Well-aged Wood</b><br>" +
+                        "Wooden toy makers are boosted 2x for each conveyor belt on the shortest path to a toy chute " +
+                        "(2x, 4x, 8x...). Toy makers right next to a chute get no bonus.<br><br>"
+                }, {}],
+
+                ["display-text", function() {
+                    if (!hasUpgrade("q", 22)) return ""
+                    return "<b>Outpace Moore's Law</b><br>" +
+                        "Toy chutes diagonally next to an electronic toy maker count as extra hot chocolate stands for it.<br><br>"
+                }, {}],
+
+                ["display-text", function() {
+                    if (!hasUpgrade("q", 23)) return ""
+                    let count = workshopStuffedToyMakerCount()
+                    return "<b>North Pole Safety Code</b><br>" +
+                        "If you only have one stuffed toy maker, it is also boosted by the highest hot chocolate stand bonus among your electronic toy makers.<br>" +
+                        "Currently: " + (count == 1
+                            ? "active (" + format(upgradeEffect("l", 51).pow(workshopHighestElectronicStands())) + "x)"
+                            : "inactive (you have " + formatWhole(count) + " stuffed toy makers)") +
+                        "<br><br>"
+                }, {}],
+                "blank",
+                "blank", 
+                "blank", 
                 "blank", 
                 "blank", 
             ]
@@ -9967,14 +10211,13 @@ addLayer("toy", {
                     if (hasResearch(13)) return "<b>Conveyor Belt</b><br>" +
                         "Toy makers that must be next to toy chutes can instead be next to a set of conveyor belts that somewhere along the chain connect to a toy chute."
                 }, {}],
-                "blank",
             ],
         }
     },
     update(diff) {
         // Add missing workshop tiles to existing saves
-        for (let x = 0; x < 4; x++) {
-            for (let y = 0; y < 4; y++) {
+        for (let x = 0; x < 5; x++) {
+            for (let y = 0; y < 5; y++) {
                 let key = `${x},${y}`
 
                 if (!player.toy.workshop.tiles[key]) {
@@ -9999,12 +10242,7 @@ addLayer("toy", {
             if (tile.machine == "woodenToyMaker" &&
                 workshopHasDeliveryRoute(key)) {
 
-                let stands = workshopNeighbourCount(key, "hotChocolateStand")
-                let multiplier = upgradeEffect("l", 51).pow(stands)
-
-                if (hasResearch(32) && workshopHasNeighbour(key, "electronicToyMaker")) {
-                    multiplier = multiplier.times(researchEffect(32))
-                }
+                let multiplier = workshopWoodenMultiplier(key)
 
                 production = production.add(multiplier)
             }
@@ -10022,15 +10260,7 @@ addLayer("toy", {
             if (tile.machine == "electronicToyMaker" &&
                 workshopHasDeliveryRoute(key)) {
 
-                let stands = workshopNeighbourCount(key, "hotChocolateStand")
-                let multiplier = researchEffect(21).times(
-                    upgradeEffect("l", 51).pow(stands)
-                )
-
-                if (hasMilestone("r", 1) &&
-                    workshopHasStuffedToyMakerTwoAway(key)) {
-                    multiplier = multiplier.times(6)
-                }
+                let multiplier = workshopElectronicMultiplier(key)
 
                 electronicProduction = electronicProduction.add(multiplier)
             }
@@ -10048,12 +10278,7 @@ addLayer("toy", {
             if (tile.machine == "stuffedToyMaker" &&
                 workshopHasDeliveryRoute(key)) {
 
-                let stands = workshopNeighbourCount(key, "hotChocolateStand")
-                let multiplier = upgradeEffect("l", 51).pow(stands)
-
-                if (hasMilestone("r", 2)) {
-                    multiplier = multiplier.times(new Decimal(workshopWoodenToyMakerCount()).pow(2).max(1))
-                }
+                let multiplier = workshopStuffedMultiplier(key)
 
                 stuffedProduction = stuffedProduction.add(multiplier)
             }
@@ -10067,7 +10292,7 @@ addLayer("toy", {
         lore: {
             title: "An Unexpected Invitation",
             body() {
-                return "After waking up this morning, you heard a knock at the door. You open it to see a man in a red jacket, with a letter in his hand. It's your letter! He tells you that he was so touched by its' contents that he wants to invite you aand your partner to the North Pole to help him oversee the Christmas operation this year. You ask your partner, and you both accept. You find yourself packing a bag, hopping into his sleigh, and setting off for up north. When you arrive, he gives you your first task while he gets other things ready. Help him set up the workshop! It's gotten so crowded and filled with materials and gifts that it's barely functioning. You start planning, while your partner heads somewhere else.";
+                return "After waking up this morning, you heard a knock at the door. You open it to see a man in a red jacket, with a letter in his hand. It's your letter! He tells you that he was so touched by its' contents that he wants to invite you and your partner to the North Pole to help him oversee the Christmas operation this year. You ask your partner, and you both accept. You find yourself packing a bag, hopping into his sleigh, and setting off for up north. When you arrive, he gives you your first task while he gets other things ready. Help him set up the workshop! It's gotten so crowded and filled with materials and gifts that it's barely functioning. You start planning, while your partner heads somewhere else.";
             },
         },
     },
@@ -10262,6 +10487,17 @@ addLayer("toy", {
         51: workshopTileClickable("3,0"),
         52: workshopTileClickable("3,1"),
         53: workshopTileClickable("3,2"),
+
+        61: workshopTileClickable("4,0"),
+        62: workshopTileClickable("4,1"),
+        63: workshopTileClickable("4,2"),
+        64: workshopTileClickable("4,3"),
+
+        71: workshopTileClickable("0,4"),
+        72: workshopTileClickable("1,4"),
+        73: workshopTileClickable("2,4"),
+        74: workshopTileClickable("3,4"),
+        75: workshopTileClickable("4,4"),
 
         14: {
             title: "Toy Chute",
@@ -10502,7 +10738,6 @@ addLayer("toy", {
     }
 })
 
-
 const elfResearches = {
     11: {
         title: "Batteries not included",
@@ -10589,7 +10824,6 @@ const elfResearches = {
     },
 },
 }
-
 
 function generateResearchClickables() {
     let clickables = {}
@@ -10855,7 +11089,6 @@ addLayer("r", {
     exponent: new Decimal(1.4), // Adjust this later.
 
     gainMult() {
-        let mult = new Decimal(100)
         return mult
     },
 
@@ -10866,7 +11099,7 @@ addLayer("r", {
     effect() {
         let bonus = new Decimal(1)
 
-        for (let id of [11, 12, 13, 23, 33, 32, 31, 21]) {
+        for (let id of [11, 12, 13, 23, 33, 32, 31, 21, 22]) {
             if (hasUpgrade("r", id)) {
                 bonus = bonus.add(upgradeEffect("r", id))
             }
@@ -10907,6 +11140,10 @@ addLayer("r", {
         "blank",
         "upgrades",
         "blank",
+        "blank",
+        "blank",
+        "blank",
+        "blank",
     ],
 
     update(diff) {},
@@ -10915,7 +11152,7 @@ addLayer("r", {
         lore: {
             title: "Caribou Chronicles",
             body() {
-                return "Everything is working well so far, and you've decided that you can take some time to meet the reindeer with your partner. You see Dasher standing in the stable, and to your surprise, he talks! He informs you that the other 7 reindeer are out somewhere in the North Pole, and that you're going to need to get food dor them to be in the Christmas spirit. Best get moving!."
+                return "Everything is working well so far, and you've decided that you can take some time to meet the reindeer with your partner. You see Dasher standing in the stable, and to your surprise, he talks! He informs you that the other 7 reindeer are out somewhere in the North Pole, and that you're going to need to get food for them to be in the Christmas spirit. Best get moving! The two of you head off, hand in hand, to find some reindeer."
             },
         },
     },
@@ -10934,14 +11171,14 @@ addLayer("r", {
         },
         2: {
             requirementDescription: "3 reindeer food",
-            effectDescription: "Wooden toy makers boost all stuffed toy maker production +1x for each stuffed toy maker, and you can buy max reindeer food.",
+            effectDescription: "Wooden toy makers boost all stuffed toy maker production +1x for each wooden toy maker, and you can buy max reindeer food.",
             done() { return player.r.points.gte(3) },
         },
     },
     upgrades: {
         11: {
             title: "Dasher",
-            description: "The Reindeer team bonus boosts Christmas magic.",
+            description: "The Reindeer Team bonus boosts Christmas magic.",
             cost: new Decimal(1),
             effect() { return new Decimal(REINDEER_FLEET_BONUS) },
             style() {
@@ -10953,7 +11190,7 @@ addLayer("r", {
         },
         12: {
             title: "Dancer",
-            description: "The Reindeer team bonus boosts pinecones.",
+            description: "The Reindeer Team bonus boosts pinecones.",
             cost: new Decimal(2),
             effect() { return new Decimal(REINDEER_FLEET_BONUS) },
             style() {
@@ -10966,7 +11203,7 @@ addLayer("r", {
         },
         13: {
             title: "Prancer",
-            description: "The Reindeer team bonus boosts snowflakes.",
+            description: "The Reindeer Team bonus boosts snowflakes.",
             cost: new Decimal(3),
             effect() { return new Decimal(REINDEER_FLEET_BONUS) },
             style() {
@@ -10979,7 +11216,7 @@ addLayer("r", {
         },
         21: {
             title: "Blitzen",
-            description: "The Reindeer team bonus boosts wreaths.",
+            description: "The Reindeer Team bonus boosts wreaths.",
             cost: new Decimal(8),
             effect() { return new Decimal(REINDEER_FLEET_BONUS) },
             style() {
@@ -10992,12 +11229,12 @@ addLayer("r", {
         },
         22: {
             title: "Rudolph",
-            description: "Brings the entire reindeer team together.",
-            cost: new Decimal(100000),
+            description: "The Reindeer Team bonus boosts red light.",
+            cost: new Decimal(9),
             effect() { return new Decimal(REINDEER_FLEET_BONUS) },
             style() {
                 let visible = [11, 12, 13, 23, 33, 32, 31, 21]
-                    .every(id => hasUpgrade("r", id)) && false
+                    .every(id => hasUpgrade("r", id)) && getBuyableAmount('y',62).gte(1)
                 return {
                     visibility: visible ? "visible" : "hidden",
                     pointerEvents: visible ? "auto" : "none",
@@ -11006,7 +11243,7 @@ addLayer("r", {
         },
         23: {
             title: "Vixen",
-            description: "The Reindeer team bonus boosts sparks.",
+            description: "The Reindeer Team bonus boosts sparks.",
             cost: new Decimal(4),
             effect() { return new Decimal(REINDEER_FLEET_BONUS) },
             style() {
@@ -11019,7 +11256,7 @@ addLayer("r", {
         },
         31: {
             title: "Donner",
-            description: "The Reindeer team bonus boosts white light.",
+            description: "The Reindeer Team bonus boosts white light.",
             cost: new Decimal(7),
             effect() { return new Decimal(REINDEER_FLEET_BONUS) },
             style() {
@@ -11032,7 +11269,7 @@ addLayer("r", {
         },
         32: {
             title: "Cupid",
-            description: "The Reindeer team bonus boosts the stocking effect.",
+            description: "The Reindeer Team bonus boosts the stocking effect.",
             cost: new Decimal(6),
             effect() { return new Decimal(REINDEER_FLEET_BONUS) },
             style() {
@@ -11045,7 +11282,7 @@ addLayer("r", {
         },
         33: {
             title: "Comet",
-            description: "The Reindeer team bonus boosts cash.",
+            description: "The Reindeer Team bonus boosts cash.",
             cost: new Decimal(5),
             effect() { return new Decimal(REINDEER_FLEET_BONUS) },
             style() {
@@ -11054,6 +11291,186 @@ addLayer("r", {
                     visibility: visible ? "visible" : "hidden",
                     pointerEvents: visible ? "auto" : "none",
                 }
+            },
+        },
+    },
+})
+
+addLayer("q", {
+    name: "quality assurances",
+    symbol: "Q",
+    position: 3,
+
+    color: "#8bb885",
+    branches: [['sled'], ['g']],
+
+    startData() {
+        return {
+            unlocked: false,
+            points: new Decimal(0),
+        }
+    },
+
+    requires: new Decimal("1.9e96000"),
+    resource: "quality assurances",
+    baseResource: "Christmas cheer",
+    baseAmount() {
+        return player.points
+    },
+
+    type: "static",
+    base() {
+        count = -1
+        if (hasMilestone('q',0)) count++
+        if (hasMilestone('q',1)) count++
+        if (hasMilestone('q',2)) count++
+        if (hasMilestone('q',3)) count++
+        if (hasMilestone('q',4)) count++
+
+        if (player.q.points.lte(count)) return new Decimal("1e1000")
+
+        return new Decimal("1e1000000000")
+    },
+    exponent: new Decimal(1), // Adjust this later.
+
+    gainMult() {
+        return mult
+    },
+
+    gainExp() {
+        return new Decimal(1)
+    },
+
+    effect() {
+        eff = player.q.points
+        return eff
+    },
+    effectDescription() {
+        return "allowing you to buy " + formatWhole(player.q.points) + " quality upgrades.<br> Completing a Quality Milestone beyond the first massively reduces the cost of the next quality assurance"
+    },
+
+    row: 5,
+
+    canBuyMax() {
+        return false
+    },
+
+    hotkeys: [
+        {
+            key: "q",
+            description: "Q: Reset for quality assurances",
+            onPress() {
+                if (canReset(this.layer)) doReset(this.layer)
+            }
+        },
+    ],
+
+    layerShown() {
+        return player.r.unlocked
+    },
+
+    tabFormat: [
+        ["infobox", "lore"],
+        "main-display",
+        "prestige-button",
+        "blank",
+        "upgrades",
+        "blank",
+        ["display-text", () => "Quality Checks"],
+        "blank",
+        "milestones",
+        "blank",
+        "blank",
+        "blank",
+        "blank",
+        "blank",
+    ],
+
+    update(diff) {},
+
+    infoboxes: {
+        lore: {
+            title: "High Quality, High Expectations",
+            body() {
+                return "Santa approaches you and your partner, and commends you both for your work. His workshop is fully clean and ready for maximal production output! Mrs. Claus comes to you both as well, and asks you for a favour. They haven't had a day off during the Christmas season in so long, and she and Santa were hoping the two of you could perform the necessary quality checks on the gifts to make sure they're ready for Christmas. It's a big task, and one that is going to require lots of patience to check everything off. You and your partner agree, and Santa and Mrs. Claus thank you profusely, and head off for their day to themselves."
+            },
+        },
+    },
+    milestones: {
+        0: {
+            requirementDescription: "1 Quality Assurance: The workshop is up to code",
+            effectDescription: "The workshop becomes 5x5, and you can buy one more quality upgrade.",
+            done() { return player.q.points.gte(1) },
+        },
+
+        1: {
+            requirementDescription: "Obtain 'Essence of Quality': The elves have up to date safety qualifications",
+            effectDescription: "You may purchase one additional workshop bonus. Complete more Quality Checks for the rest.",
+            done() { return hasUpgrade('l',54) },
+        },
+
+        2: {
+            requirementDescription: "60,000,000 wooden toys: Non-existent splinter chance",
+            effectDescription: "You may purchase one additional workshop bonus.",
+            done() { return player.toy.woodenToys.gte("6e7") },
+        },
+
+        3: {
+            requirementDescription: "2e10 electronic toys: Children cannot be electrocuted",
+            effectDescription: "You may purchase one additional workshop bonus.",
+            done() { return player.toy.electronicToys.gte("2e10") },
+        },
+
+        4: {
+            requirementDescription: "25,000,000 stuffed toys: Properly closed stitching",
+            effectDescription: "You may purchase one additional workshop bonus.",
+            done() { return player.toy.stuffedToys.gte("2.5e7") },
+        },
+    },
+    upgrades: {
+        11: {
+            fullDisplay() {
+                return "<b>Learn about the North Pole Safety Code</b><br>Unlock the 'Essence of Quality', and three workshop bonuses.";
+            },
+            cost: new Decimal(0),
+            canAfford() { return tmp.q.effect.gte(player.q.upgrades.length + 1) },
+        },
+
+        21: {
+            fullDisplay() {
+                return "<b>Well-aged wood</b><br>Wooden toy makers gain a x2 bonus per segment of the shortest conveyor path to a toy chute (x2, x4, x8...).";
+            },
+            cost: new Decimal(0),
+            canAfford() { return tmp.q.effect.gte(player.q.upgrades.length + 1) },
+            unlocked() { return hasUpgrade("q", 11) },
+        },
+
+        22: {
+            fullDisplay() {
+                return "<b>Outpace Moore's Law</b><br>Electronic toy makers gain the hot chocolate stand bonus from diagonally adjacent toy chutes.";
+            },
+            cost: new Decimal(0),
+            canAfford() { return tmp.q.effect.gte(player.q.upgrades.length + 1) },
+            unlocked() { return hasUpgrade("q", 11) },
+        },
+
+        23: {
+            fullDisplay() {
+                return "<b>Learn about the North Pole Safety Code</b><br>If you only have 1 stuffed toy maker, it gains the highest hot chocolate bonus among electronic toy makers.";
+            },
+            cost: new Decimal(0),
+            canAfford() { return tmp.q.effect.gte(player.q.upgrades.length + 1) },
+            unlocked() { return hasUpgrade("q", 11) },
+        },
+
+        31: {
+            fullDisplay() {
+                return "<b>Report back to Santa</b><br>Confirm that the presents are ready for Christmas, and boost Christmas cheer by ^1.02.";
+            },
+            cost: new Decimal(0),
+            canAfford() { return tmp.q.effect.gte(player.q.upgrades.length + 1) },
+            unlocked() {
+                return hasUpgrade("q", 21) && hasUpgrade("q", 22) && hasUpgrade("q", 23)
             },
         },
     },
