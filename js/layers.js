@@ -11089,6 +11089,7 @@ addLayer("r", {
     exponent: new Decimal(1.4), // Adjust this later.
 
     gainMult() {
+        mult = new Decimal(1)
         return mult
     },
 
@@ -11475,3 +11476,4 @@ addLayer("q", {
         },
     },
 })
+
