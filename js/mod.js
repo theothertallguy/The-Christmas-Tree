@@ -12,11 +12,14 @@ let modInfo = {
 
 // Set your version in num and name
 let VERSION = {
-	num: "0.19",
+	num: "0.19.1",
 	name: "December 19th: Quality Assurances",
 }
 
 let changelog = `<h1>Changelog:</h1><br>
+	<h3>v0.19.1</h3><br>
+		- Reduced quality assurances multiplier if you have the requisite Quality Checks.<br>
+		- Changed the sled symbol SL->SD to properly reflect the hotkey.<br>
 	<h3>v0.19</h3><br>
 		- Added quality assurances<br>
 		- Added the eighteenth fireplace<br>

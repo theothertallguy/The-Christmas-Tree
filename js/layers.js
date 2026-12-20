@@ -6796,7 +6796,7 @@ function eventRewardText(event) {
 
 addLayer("sled", {
     name: "sled", // This is optional, only used in a few places, If absent it just uses the layer id.
-    symbol: "SL", // This appears on the layer's node. Default is the id with the first letter capitalized
+    symbol: "SD", // This appears on the layer's node. Default is the id with the first letter capitalized
     position: 2, // Horizontal position within a row. By default it uses the layer id and sorts in alphabetical order
     startData() { return {
         unlocked: false,
@@ -11328,7 +11328,7 @@ addLayer("q", {
         if (hasMilestone('q',3)) count++
         if (hasMilestone('q',4)) count++
 
-        if (player.q.points.lte(count)) return new Decimal("1e1000")
+        if (player.q.points.lte(count)) return new Decimal("10")
 
         return new Decimal("1e1000000000")
     },
