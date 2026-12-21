@@ -12,7 +12,7 @@ addLayer("tree-tab", {
     tabFormat: [
         ["tree", function() {return (layoutInfo.treeLayout ? layoutInfo.treeLayout : TREE_LAYERS)}],
         ["display-text", function() {
-            return "Day 19 Goal: 2.0e205000 Christmas cheer."
+            return "Day 20 Goal: 2.1e260000 Christmas cheer."
         }],
         "blank",
         "blank",

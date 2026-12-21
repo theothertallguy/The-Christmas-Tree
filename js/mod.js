@@ -12,11 +12,15 @@ let modInfo = {
 
 // Set your version in num and name
 let VERSION = {
-	num: "0.19.1",
-	name: "December 19th: Quality Assurances",
+	num: "0.20",
+	name: "December 20th: Wrapping Paper Rolls",
 }
 
 let changelog = `<h1>Changelog:</h1><br>
+	<h3>v0.20</h3><br>
+		- Added wrapping paper rolls<br>
+		- Added the nineteenth fireplace<br>
+		- Fixed the browser refresh bug, which plagued me for hours.<br>
 	<h3>v0.19.1</h3><br>
 		- Reduced quality assurances multiplier if you have the requisite Quality Checks.<br>
 		- Changed the sled symbol SL->SD to properly reflect the hotkey.<br>
@@ -174,7 +178,7 @@ let changelog = `<h1>Changelog:</h1><br>
 		- Added Christmas cheer.<br>
 		- Added Christmas magic.`
 
-let winText = `Congratulations! You have reached the goal for Day 19. Come back tomorrow for Day 20!`
+let winText = `Congratulations! You have reached the goal for Day 20. Come back tomorrow for Day 21!`
 
 // If you add new functions anywhere inside of a layer, and those functions have an effect when called, add them here.
 // (The ones here are examples, all official functions are already taken care of)
@@ -241,7 +245,7 @@ var displayThings = [
 
 // Determines when the game "ends"
 function isEndgame() {
-	return player.points.gte("2e205000")
+	return player.points.gte("2.1e260000")
 }
 
 
@@ -263,6 +267,9 @@ function fixOldSave(oldVersion){
 	player.time = Date.now()
 	player.offTime = undefined
 	delete player.le.sortedLetters
+    if (String(oldVersion) === "0.19" || String(oldVersion) === "0.19.1") {
+		player.points = player.points.min(new Decimal("2e206000"))
+    }
     if (String(oldVersion) === "0.3") {
         const upgradeIdMap = {
             11: 22,
@@ -278,3 +285,7 @@ function fixOldSave(oldVersion){
         )
     }
 }
+
+window.addEventListener("beforeunload", function() {
+	if (player) save()
+})

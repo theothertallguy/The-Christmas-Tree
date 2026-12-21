@@ -400,6 +400,8 @@ function hardReset(resetOptions) {
 
 var ticking = false
 
+var loadTicks = 0
+
 var interval = setInterval(function() {
 	if (player===undefined||tmp===undefined) return;
 	if (ticking) return;
@@ -425,9 +427,11 @@ var interval = setInterval(function() {
 	}
 	tmp.scrolled = document.getElementById('treeTab') && document.getElementById('treeTab').scrollTop > 30
 	updateTemp();
+	if (loadTicks === 0) { for (let i = 0; i < 5; i++) updateTemp() }
 	updateOomps(diff);
 	updateWidth()
 	updateTabFormats()
+	if (loadTicks++ < 5) diff = 0
 	gameLoop(diff)
 	fixNaNs()
 	adjustPopupTime(trueDiff)

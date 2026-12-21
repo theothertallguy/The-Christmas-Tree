@@ -93,6 +93,7 @@ addLayer("m", {
             title: "Check the calendar.",
             description: "Generate 1 Christmas cheer per layer unlocked.",
             effect() {
+                if (player['wp'].unlocked) return new Decimal(20)
                 if (player['q'].unlocked) return new Decimal(19)
                 if (player['r'].unlocked) return new Decimal(18)
                 if (player['e'].unlocked) return new Decimal(17)
@@ -114,6 +115,7 @@ addLayer("m", {
                 return new Decimal(1)
             },
             effectDisplay() { 
+                if (player['wp'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['q'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['r'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['e'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
@@ -1123,7 +1125,7 @@ addLayer("y", {
         || canBuyBuyable('y',54)
         || canBuyBuyable('y',61)
         || canBuyBuyable('y',62)
-        || canBuyBuyable('y',23) 
+        || canBuyBuyable('y',63) 
         || canBuyBuyable('y',24) 
         || canBuyBuyable('y',21) 
         || canBuyBuyable('y',22) 
@@ -1280,7 +1282,7 @@ addLayer("y", {
                 setBuyableAmount("y", 54, new Decimal(0))
                 setBuyableAmount("y", 61, new Decimal(0))
                 setBuyableAmount("y", 62, new Decimal(0))
-                setBuyableAmount("y", 23, new Decimal(0))
+                setBuyableAmount("y", 63, new Decimal(0))
                 setBuyableAmount("y", 24, new Decimal(0))
                 setBuyableAmount("y", 21, new Decimal(0))
                 setBuyableAmount("y", 22, new Decimal(0))
@@ -1749,6 +1751,31 @@ addLayer("y", {
                 let data = tmp[this.layer].buyables[this.id]
                 let txt = ""
                 txt = txt + "\nI missed home, and I missed my partner. Trying to make all-new friends was quite difficult. I hoped that it would get better. \n\n Unlock Rudolph.\n\n"
+                txt = txt + "Requires " + format(data.cost) + " Hearth Flames"
+                return txt
+            },
+            canAfford() {
+                return layers.y.hearthFlames().sub(player.y.hearthFlamesSpent).gte(this.cost()) &&
+                    getBuyableAmount(this.layer, this.id).lt(1)
+            },
+            buy() {
+                setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
+                player[this.layer].hearthFlamesSpent = player[this.layer].hearthFlamesSpent.add(this.cost())
+            },
+            style() {
+                return {
+                    backgroundColor: getBuyableAmount(this.layer, this.id).gte(1) ? "#eebe22":"#59452f",
+                }
+            },
+        },
+        63: {
+            title: "Locked In",
+            cost() { return new Decimal(1) },
+            unlocked() { return player.wp.unlocked},
+            display() {
+                let data = tmp[this.layer].buyables[this.id]
+                let txt = ""
+                txt = txt + "\nI knew what I wanted to do, it was just a matter of focusing and doing it. I did so well! I hope my professors noticed. \n\n Unlock an optional workshop milestone in quality assurances to make Santa proud of you.\n\n"
                 txt = txt + "Requires " + format(data.cost) + " Hearth Flames"
                 return txt
             },
@@ -2447,14 +2474,14 @@ addLayer("l", {
         55: {
             fullDisplay() { 
                 req = new Decimal(10)
-                return "<b>Essence of ???</b><br><br>Boosts ??? by the Legacy Boost.<br><br>Requires ???/???" 
+                return "<b>Essence of Wrapping</b><br>Boosts wrapped toy gain based on the Legacy Boost.<br>Currently: " + format(upgradeEffect(this.layer, this.id))+"x<br><br>Requires "+formatWhole(new Decimal(player.wp.upgrades.length))+"/"+formatWhole(req)+" wrapping paper roll upgrades" 
             },
             cost: new Decimal(0),
             effect() {
-                return tmp.l.effect
+                return tmp.l.effect.add(1).log(10).floor().times(0.03).add(1)
             },
             canAfford() { 
-                return false
+                return player.wp.upgrades.length >= 10
             },
             unlocked() { 
                 return getBuyableAmount('y',32).gte(1)
@@ -7117,7 +7144,7 @@ let cookieBusy = false;
 let cookieShuffling = false;
 
 function boardIndex(row, col) {
-    return row * SIZE + col;
+    return row * SIZE + col
 }
 
 function clickableId(i) {
@@ -9888,6 +9915,8 @@ function workshopTileClickable(key) {
     }
 }
 
+WRAPPED_EXP = 2
+
 addLayer("toy", {
     name: "toy blueprints", // This is optional, only used in a few places, If absent it just uses the layer id.
     symbol: "TB", // This appears on the layer's node. Default is the id with the first letter capitalized
@@ -9953,16 +9982,22 @@ addLayer("toy", {
         return mult
     },
     woodenToyEffect() {
-        return Decimal.max(player.toy.woodenToys.pow(6),1)
+        eff = Decimal.max(player.toy.woodenToys.pow(6),1)
+        eff = eff.add(Decimal.max(player.wp.wrappedWoodenToys.pow(6),1).pow(WRAPPED_EXP))
+        return eff
     },
     electronicToyEffect() {
-        return player.toy.electronicToys.pow(0.5).max(1)
+        eff = player.toy.electronicToys.pow(0.5).max(1)
+        eff = eff.add(player.wp.wrappedElectronicToys.pow(0.5).max(1).pow(WRAPPED_EXP))
+        return eff
     },
     gainExp() { // Calculate the exponent on main currency from bonuses
         return new Decimal(1)
     },
     stuffedToyEffect() {
-        return Decimal.max(player.toy.stuffedToys.pow(80),1)
+        eff = Decimal.max(player.toy.stuffedToys.pow(80),1)
+        eff = eff.add(Decimal.max(player.toy.stuffedToys.pow(80),1).pow(WRAPPED_EXP))
+        return eff
     },
     row: 5, // Row the layer is in on the tree (0 is the first row)
     hotkeys: [
@@ -11109,7 +11144,7 @@ addLayer("r", {
         return bonus
     },
     effectDescription() {
-        return "and a Reindeer Team bonus of ^" + format(tmp.r.effect, precision = 3) + "<br> Each reindeer owned boosts the Reindeer Tean bonus by +0.003"
+        return "and a Reindeer Team bonus of ^" + format(tmp.r.effect, precision = 3) + "<br> Each reindeer owned boosts the Reindeer Tean bonus by +0.003, plus any bonuses"
     },
 
     row: 5,
@@ -11181,7 +11216,11 @@ addLayer("r", {
             title: "Dasher",
             description: "The Reindeer Team bonus boosts Christmas magic.",
             cost: new Decimal(1),
-            effect() { return new Decimal(REINDEER_FLEET_BONUS) },
+            effect() { 
+                bon = new Decimal(REINDEER_FLEET_BONUS) 
+                if (hasMilestone('wp',0)) bon = bon.add(0.00125)
+                return bon
+            },
             style() {
                 return {
                     visibility: "visible",
@@ -11193,7 +11232,11 @@ addLayer("r", {
             title: "Dancer",
             description: "The Reindeer Team bonus boosts pinecones.",
             cost: new Decimal(2),
-            effect() { return new Decimal(REINDEER_FLEET_BONUS) },
+            effect() { 
+                bon = new Decimal(REINDEER_FLEET_BONUS) 
+                if (hasMilestone('wp',0)) bon = bon.add(0.00125)
+                return bon
+            },
             style() {
                 let visible = hasUpgrade("r", 11)
                 return {
@@ -11206,7 +11249,11 @@ addLayer("r", {
             title: "Prancer",
             description: "The Reindeer Team bonus boosts snowflakes.",
             cost: new Decimal(3),
-            effect() { return new Decimal(REINDEER_FLEET_BONUS) },
+            effect() { 
+                bon = new Decimal(REINDEER_FLEET_BONUS) 
+                if (hasMilestone('wp',0)) bon = bon.add(0.00125)
+                return bon
+            },
             style() {
                 let visible = hasUpgrade("r", 12)
                 return {
@@ -11219,7 +11266,11 @@ addLayer("r", {
             title: "Blitzen",
             description: "The Reindeer Team bonus boosts wreaths.",
             cost: new Decimal(8),
-            effect() { return new Decimal(REINDEER_FLEET_BONUS) },
+            effect() { 
+                bon = new Decimal(REINDEER_FLEET_BONUS) 
+                if (hasMilestone('wp',0)) bon = bon.add(0.00125)
+                return bon
+            },
             style() {
                 let visible = hasUpgrade("r", 31)
                 return {
@@ -11232,10 +11283,16 @@ addLayer("r", {
             title: "Rudolph",
             description: "The Reindeer Team bonus boosts red light.",
             cost: new Decimal(9),
-            effect() { return new Decimal(REINDEER_FLEET_BONUS) },
+            effect() { 
+                bon = new Decimal(REINDEER_FLEET_BONUS) 
+                if (hasMilestone('wp',0)) bon = bon.add(0.00125)
+                return bon
+            },
+            canAfford() {
+                return player.r.points.gte(9) && [11, 12, 13, 23, 33, 32, 31, 21].every(id => hasUpgrade("r", id)) && getBuyableAmount('y',62).gte(1)
+            },
             style() {
-                let visible = [11, 12, 13, 23, 33, 32, 31, 21]
-                    .every(id => hasUpgrade("r", id)) && getBuyableAmount('y',62).gte(1)
+                let visible = [11, 12, 13, 23, 33, 32, 31, 21].every(id => hasUpgrade("r", id)) && getBuyableAmount('y',62).gte(1)
                 return {
                     visibility: visible ? "visible" : "hidden",
                     pointerEvents: visible ? "auto" : "none",
@@ -11246,7 +11303,11 @@ addLayer("r", {
             title: "Vixen",
             description: "The Reindeer Team bonus boosts sparks.",
             cost: new Decimal(4),
-            effect() { return new Decimal(REINDEER_FLEET_BONUS) },
+            effect() { 
+                bon = new Decimal(REINDEER_FLEET_BONUS) 
+                if (hasMilestone('wp',0)) bon = bon.add(0.00125)
+                return bon
+            },
             style() {
                 let visible = hasUpgrade("r", 13)
                 return {
@@ -11259,7 +11320,11 @@ addLayer("r", {
             title: "Donner",
             description: "The Reindeer Team bonus boosts white light.",
             cost: new Decimal(7),
-            effect() { return new Decimal(REINDEER_FLEET_BONUS) },
+            effect() { 
+                bon = new Decimal(REINDEER_FLEET_BONUS) 
+                if (hasMilestone('wp',0)) bon = bon.add(0.00125)
+                return bon
+            },
             style() {
                 let visible = hasUpgrade("r", 32)
                 return {
@@ -11272,7 +11337,11 @@ addLayer("r", {
             title: "Cupid",
             description: "The Reindeer Team bonus boosts the stocking effect.",
             cost: new Decimal(6),
-            effect() { return new Decimal(REINDEER_FLEET_BONUS) },
+            effect() { 
+                bon = new Decimal(REINDEER_FLEET_BONUS) 
+                if (hasMilestone('wp',0)) bon = bon.add(0.00125)
+                return bon
+            },
             style() {
                 let visible = hasUpgrade("r", 33)
                 return {
@@ -11285,7 +11354,11 @@ addLayer("r", {
             title: "Comet",
             description: "The Reindeer Team bonus boosts cash.",
             cost: new Decimal(5),
-            effect() { return new Decimal(REINDEER_FLEET_BONUS) },
+            effect() { 
+                bon = new Decimal(REINDEER_FLEET_BONUS) 
+                if (hasMilestone('wp',0)) bon = bon.add(0.00125)
+                return bon
+            },
             style() {
                 let visible = hasUpgrade("r", 23)
                 return {
@@ -11427,6 +11500,74 @@ addLayer("q", {
             effectDescription: "You may purchase one additional workshop bonus.",
             done() { return player.toy.stuffedToys.gte("2.5e7") },
         },
+        5: {
+            requirementDescription: "Have a workshop grid with all 6 synergy bonuses active at once.",
+            effectDescription: "Santa is proud of your organizational skills.",
+            unlocked() {
+                return getBuyableAmount('y',63).gte(1)
+            },
+            done() {
+                let tiles = player.toy.workshop.tiles
+
+                if (!hasResearch(32) ||
+                    !hasMilestone("r", 1) ||
+                    !hasMilestone("r", 2) ||
+                    !hasUpgrade("q", 21) ||
+                    !hasUpgrade("q", 22) ||
+                    !hasUpgrade("q", 23)) return false
+
+                let wooden = false
+                let electronic = false
+                let stuffed = false
+                let woodAndElectronic = false
+                let woodAndConveyor = false
+                let electronicAndStuffed = false
+                let electronicAndChute = false
+
+                for (let key in tiles) {
+                    let tile = tiles[key]
+
+                    if (!workshopHasDeliveryRoute(key)) continue
+
+                    if (tile.machine == "woodenToyMaker") {
+                        wooden = true
+
+                        if (workshopHasNeighbour(key, "electronicToyMaker"))
+                            woodAndElectronic = true
+
+                        if (workshopConveyorDistance(key) > 0 &&
+                            workshopConveyorDistance(key) != null)
+                            woodAndConveyor = true
+                    }
+
+                    if (tile.machine == "electronicToyMaker") {
+                        electronic = true
+
+                        if (workshopStuffedToyMakersTwoAway(key) > 0)
+                            electronicAndStuffed = true
+
+                        if (workshopStandCount(key, "electronicToyMaker") >
+                            workshopNeighbourCount(key, "hotChocolateStand"))
+                            electronicAndChute = true
+                    }
+
+                    if (tile.machine == "stuffedToyMaker") {
+                        stuffed = true
+                    }
+                }
+
+                return wooden &&
+                    electronic &&
+                    stuffed &&
+                    woodAndElectronic &&
+                    woodAndConveyor &&
+                    electronicAndStuffed &&
+                    electronicAndChute &&
+                    workshopWoodenToyMakerCount() > 0 &&
+                    workshopStuffedToyMakerCount() == 1 &&
+                    workshopHighestElectronicStands() > 0
+            }
+        },
     },
     upgrades: {
         11: {
@@ -11477,3 +11618,300 @@ addLayer("q", {
     },
 })
 
+// Wrapping paper layer. Upgrades are bought with one type's wrapped toys and
+// boost the next type: wooden -> electronic -> stuffed -> wooden.
+// Each column costs ~10% of its stockpile (6e7 / 2e10 / 2.5e7). 1 roll wraps
+// everything in about 9 minutes.
+
+const WP_TYPES = {
+    wooden: {name: "wooden", clickable: 11, amount: "wrappedWoodenToys", toys: "woodenToys"},
+    electronic: {name: "electronic", clickable: 12, amount: "wrappedElectronicToys", toys: "electronicToys"},
+    stuffed: {name: "stuffed", clickable: 13, amount: "wrappedStuffedToys", toys: "stuffedToys"},
+}
+
+const WP_BOOSTED_BY = {electronic: "wooden", stuffed: "electronic", wooden: "stuffed"}
+const WP_BOOSTED_BY_OWNER = {wooden: "electronic", electronic: "stuffed", stuffed: "wooden"}
+const WP_UPGRADE_IDS = {
+    wooden: [11, 21, 31, 41, 51, 61, 71, 81, 91],
+    electronic: [12, 22, 32, 42, 52, 62, 72, 82, 92],
+    stuffed: [13, 23, 33, 43, 53, 63, 73, 83, 93],
+}
+
+function wpWrapMultiplier(type) {
+    let multiplier = new Decimal(1)
+
+    for (let id of WP_UPGRADE_IDS[WP_BOOSTED_BY[type]]) {
+        if (hasUpgrade("wp", id)) multiplier = multiplier.times(upgradeEffect("wp", id))
+    }
+
+    return multiplier
+}
+
+const WP_TARGETS = {wooden: 6e7, electronic: 2e10, stuffed: 2.5e7}
+
+function wpTotalWrapped(type) {
+    let total = player.wp[WP_TYPES[type].amount]
+    let costs = WP_UPGRADE_DATA[type].costs
+
+    for (let row = 1; row <= 9; row++) {
+        if (hasUpgrade("wp", row * 10 + WP_COLUMN[type])) total = total.add(costs[row - 1])
+    }
+
+    return total
+}
+
+// Global, not in the layer: the game calls layer functions with no arguments.
+function wpWrapRate(type) {
+    return tmp.wp.effect.times(wpWrapMultiplier(type))
+}
+
+function wpUpgrade(owner, target, title, description, cost, kind, value) {
+    let info = WP_TYPES[owner]
+
+    return {
+        title: title,
+        description: description,
+        currencyDisplayName: "wrapped " + info.name + " toys",
+        currencyInternalName: info.amount,
+        currencyLayer: "wp",
+        cost: new Decimal(cost),
+        effect() {
+            if (kind == "scale") return player.wp[info.amount].add(1).pow(value)
+            return new Decimal(value)
+        },
+        effectDisplay() { return format(this.effect()) + "x" },
+    }
+}
+
+
+// Rows 1-9: a number is a flat multiplier, "scale" is (held wrapped toys + 1)^0.1.
+const WP_UPGRADE_MULTS = [5, 6, "scale", 10, 12, "scale", 20, 25, "scale"]
+const WP_UPGRADE_DATA = {
+    wooden: { // bought with wooden, boosts electronic
+        costs: [30, 130, 600, 2700, 12000, 53000, 230000, 1e6, 4.7e6],
+        titles: ["Cardboard Boxes", "Handmade Box", "Neat Little Bow", "Cursive Writing", "Hefty Box", "Distinctive Shake", "Box In A Box", "Secret Compartment", "Oblique Shape"],
+    },
+    electronic: { // bought with electronic, boosts stuffed
+        costs: [30, 280, 2600, 25000, 230000, 2.2e6, 2e7, 1.9e8, 1.8e9],
+        titles: ["Delivery Box", "LED Tag Display", "Noisemaker Card", "Heavy Boxes", "This Side Up", "Additional Batteries", "Bubble Wrap", "Long Letter", "Big Bag"],
+    },
+    stuffed: { // bought with stuffed, boosts wooden
+        costs: [40, 150, 590, 2200, 8600, 33000, 1.3e5, 4.8e5, 1.9e6],
+        titles: ["Gift Bags", "Glittery Tissue Paper", "Taped On Snowflakes", "'From Santa' Tag", "Mysterious Wrapping Shape", "Giant Box", "Matching Gift Bags", "Tiny Box", "Velvet Ribbons"],
+    },
+}
+const WP_COLUMN = {wooden: 1, electronic: 2, stuffed: 3}
+
+function wpBuildUpgrades() {
+    let upgrades = {}
+
+    for (let owner in WP_UPGRADE_DATA) {
+        let target = WP_BOOSTED_BY_OWNER[owner]
+        for (let row = 1; row <= 9; row++) {
+            let id = row * 10 + WP_COLUMN[owner]
+            let value = WP_UPGRADE_MULTS[row - 1]
+            let data = WP_UPGRADE_DATA[owner]
+
+            if (value == "scale") {
+                upgrades[id] = wpUpgrade(owner, target, data.titles[row - 1],
+                    "Wrap " + target + " toys faster based on your wrapped " + owner + " toys (^0.1).",
+                    data.costs[row - 1], "scale", 0.1)
+            } else {
+                upgrades[id] = wpUpgrade(owner, target, data.titles[row - 1],
+                    "Wrap " + target + " toys " + value + "x faster.",
+                    data.costs[row - 1], "mult", value)
+            }
+        }
+    }
+
+    return upgrades
+}
+
+addLayer("wp", {
+    name: "wrapping paper rolls",
+    symbol: "WP",
+    position: 4,
+
+    color: "#42573a",
+    branches: [['g'], ['le']],
+
+    startData() {
+        return {
+            unlocked: false,
+            points: new Decimal(0),
+            wrappedWoodenToys: new Decimal(0),
+            wrappedElectronicToys: new Decimal(0),
+            wrappedStuffedToys: new Decimal(0),
+        }
+    },
+
+    requires: new Decimal("2e205000"),
+    resource: "wrapping paper rolls",
+    baseResource: "Christmas cheer",
+    baseAmount() {
+        return player.points
+    },
+
+    type: "static",
+    base: new Decimal("1e5000"),
+    exponent: new Decimal(1.7), // Adjust this later.
+
+    gainMult() {
+        let mult = new Decimal(1)
+        return mult
+    },
+
+    gainExp() {
+        return new Decimal(1)
+    },
+
+    effect() {
+        eff = player.wp.points
+        if (hasUpgrade('l',55)) eff = eff.times(upgradeEffect('l',55))
+        return eff
+    },
+    effectDescription() {
+        return "which produce a base of " + format(tmp.wp.effect, 3) + " wrapped toys per second"
+    },
+
+    row: 5,
+
+    canBuyMax() {
+        return false
+    },
+
+    hotkeys: [
+        {
+            key: "p",
+            description: "P: Reset for wrapping paper rolls",
+            onPress() {
+                if (canReset(this.layer)) doReset(this.layer)
+            }
+        },
+    ],
+
+    layerShown() {
+        return player.q.unlocked
+    },
+
+    tabFormat: [
+        ["infobox", "lore"],
+        "main-display",
+        "prestige-button",
+        "blank",
+        ["display-text", function() {
+            return "Wrapped presents give a bonus, additive to regular toy bonuses, that is the regular toy formula raised ^2.<br>Tbis can be seen in the effect text in the toy layer"
+        }, {}],
+        "blank",
+        ["display-text", function() {
+            return "Wooden toys: " + formatWhole(player.toy.woodenToys)
+        }],
+        ["display-text", function() {
+            return "Wrapped wooden toys: " + formatWhole(player.wp.wrappedWoodenToys) +
+                " (+" + format(wpWrapRate("wooden")) + "/sec)"
+        }],
+        ["display-text", function() {
+            return "Electronic toys: " + formatWhole(player.toy.electronicToys)
+        }],
+        ["display-text", function() {
+            return "Wrapped electronic toys: " + formatWhole(player.wp.wrappedElectronicToys) +
+                " (+" + format(wpWrapRate("electronic")) + "/sec)"
+        }],
+        ["display-text", function() {
+            return "Stuffed toys: " + formatWhole(player.toy.stuffedToys)
+        }],
+        ["display-text", function() {
+            return "Wrapped stuffed toys: " + formatWhole(player.wp.wrappedStuffedToys) +
+                " (+" + format(wpWrapRate("stuffed")) + "/sec)"
+        }],
+        "blank",
+        "clickables",
+        "blank",
+        "upgrades",
+        "blank",
+        "milestones",
+        "blank",
+        "blank",
+        "blank",
+        "blank",
+        "blank",
+    ],
+
+    update(diff) {
+        if (!player.wp.unlocked) return
+
+        for (let type in WP_TYPES) {
+            let info = WP_TYPES[type]
+            if (!player.wp.clickables[info.clickable]) continue
+
+            let wrapped = wpWrapRate(type).times(diff).min(player.toy[info.toys])
+            player.toy[info.toys] = player.toy[info.toys].sub(wrapped)
+            player.wp[info.amount] = player.wp[info.amount].add(wrapped)
+        }
+    },
+
+    infoboxes: {
+        lore: {
+            title: "Chutes and Wrappers",
+            body() {
+                return "Santa and Mrs. Claus return from their trip, refreshed and happy. They are very appreciative of all your help, and ask if you can help make sure all the presents for Christmas get wrapped. You head into the workshop basement, and can see the toy chutes have already filled the room with a plethora of presents. Seems like the elves have their work cut out for them. Best help them make Christmas look good. It's almost time to pack the sleigh!."
+            },
+        },
+    },
+    clickables: {
+        11: {
+            title: "Wrap Wooden Toys",
+            display() {
+                return player.wp.clickables[11] ? "Wrapping" : "Not wrapping"
+            },
+            canClick() { return true },
+            onClick() {
+                let active = !player.wp.clickables[11]
+                player.wp.clickables[11] = active
+                player.wp.clickables[12] = false
+                player.wp.clickables[13] = false
+            },
+        },
+
+        12: {
+            title: "Wrap Electronic Toys",
+            display() {
+                return player.wp.clickables[12] ? "Wrapping" : "Not wrapping"
+            },
+            canClick() { return true },
+            onClick() {
+                let active = !player.wp.clickables[12]
+                player.wp.clickables[11] = false
+                player.wp.clickables[12] = active
+                player.wp.clickables[13] = false
+            },
+        },
+
+        13: {
+            title: "Wrap Stuffed Toys",
+            display() {
+                return player.wp.clickables[13] ? "Wrapping" : "Not wrapping"
+            },
+            canClick() { return true },
+            onClick() {
+                let active = !player.wp.clickables[13]
+                player.wp.clickables[11] = false
+                player.wp.clickables[12] = false
+                player.wp.clickables[13] = active
+            },
+        },
+    },
+
+    upgrades: wpBuildUpgrades(),
+    milestones: {
+        0: {
+            requirementDescription: "Wrap 6e7 wooden toys, 2e10 electronic toys, and 2.5e7 stuffed toys (all in total)",
+            effectDescription: "Time to prep the sleigh! Boost Reindeer Team base by +0.00125.",
+            done() {
+                // small tolerance for rounding in the held + spent total
+                return Object.keys(WP_TARGETS).every(type =>
+                    wpTotalWrapped(type).gte(WP_TARGETS[type] * 0.999999))
+            },
+        },
+    },
+})
