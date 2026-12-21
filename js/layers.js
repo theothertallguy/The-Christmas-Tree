@@ -10120,7 +10120,9 @@ addLayer("toy", {
                     ["clickable", 74],
                     ["clickable", 75],
                 ]],
-                "blank", 
+                "blank",
+                ["clickable", 20],
+                "blank",
                 ["display-text", function() {
                     return "Wooden toys: " + formatWhole(player.toy.woodenToys)
                 }],
@@ -10635,6 +10637,36 @@ addLayer("toy", {
             },
             onClick() {
                 player.toy.workshop.selectedMachine = "stuffedToyMaker"
+            },
+            style: {
+                width: "180px",
+                height: "80px",
+            },
+        },
+        20: {
+            title: "Clear Workshop",
+            display() {
+                return "Return all machines to your inventory."
+            },
+            canClick() {
+                return true
+            },
+            onClick() {
+                let workshop = player.toy.workshop
+
+                for (let key in workshop.tiles) {
+                    let tile = workshop.tiles[key]
+
+                    if (tile.machine == null) continue
+
+                    if (tile.machine != "conveyorBelt") {
+                        workshop.inventory[tile.machine]++
+                    }
+
+                    tile.machine = null
+                }
+
+                workshop.selectedMachine = null
             },
             style: {
                 width: "180px",

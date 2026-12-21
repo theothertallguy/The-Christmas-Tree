@@ -21,6 +21,7 @@ let changelog = `<h1>Changelog:</h1><br>
 		- Added wrapping paper rolls<br>
 		- Added the nineteenth fireplace<br>
 		- Fixed the browser refresh bug, which plagued me for hours.<br>
+		- Added button to clear workshop<br>
 	<h3>v0.19.1</h3><br>
 		- Reduced quality assurances multiplier if you have the requisite Quality Checks.<br>
 		- Changed the sled symbol SL->SD to properly reflect the hotkey.<br>
