@@ -54,6 +54,7 @@ addLayer("m", {
         if (hasUpgrade('m',34)) exp = exp.times(upgradeEffect('m', 34))
         if (hasUpgrade('s',44)) exp = exp.times(upgradeEffect('s', 44))
         if (hasUpgrade('r',11)) exp = exp.times(tmp.r.effect)
+        if (player.ex.unlocked) exp = exp.times(new Decimal(0.001).times(exHighestLevel()).add(1))
         return exp
     },
     doReset(resettingLayer) {
@@ -93,6 +94,7 @@ addLayer("m", {
             title: "Check the calendar.",
             description: "Generate 1 Christmas cheer per layer unlocked.",
             effect() {
+                if (player['ex'].unlocked) return new Decimal(20)
                 if (player['wp'].unlocked) return new Decimal(20)
                 if (player['q'].unlocked) return new Decimal(19)
                 if (player['r'].unlocked) return new Decimal(18)
@@ -115,6 +117,7 @@ addLayer("m", {
                 return new Decimal(1)
             },
             effectDisplay() { 
+                if (player['ex'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"st"
                 if (player['wp'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['q'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['r'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
@@ -1126,7 +1129,7 @@ addLayer("y", {
         || canBuyBuyable('y',61)
         || canBuyBuyable('y',62)
         || canBuyBuyable('y',63) 
-        || canBuyBuyable('y',24) 
+        || canBuyBuyable('y',64) 
         || canBuyBuyable('y',21) 
         || canBuyBuyable('y',22) 
         || canBuyBuyable('y',23) 
@@ -1283,7 +1286,7 @@ addLayer("y", {
                 setBuyableAmount("y", 61, new Decimal(0))
                 setBuyableAmount("y", 62, new Decimal(0))
                 setBuyableAmount("y", 63, new Decimal(0))
-                setBuyableAmount("y", 24, new Decimal(0))
+                setBuyableAmount("y", 64, new Decimal(0))
                 setBuyableAmount("y", 21, new Decimal(0))
                 setBuyableAmount("y", 22, new Decimal(0))
                 setBuyableAmount("y", 23, new Decimal(0))
@@ -1776,6 +1779,31 @@ addLayer("y", {
                 let data = tmp[this.layer].buyables[this.id]
                 let txt = ""
                 txt = txt + "\nI knew what I wanted to do, it was just a matter of focusing and doing it. I did so well! I hope my professors noticed. \n\n Unlock an optional workshop milestone in quality assurances to make Santa proud of you.\n\n"
+                txt = txt + "Requires " + format(data.cost) + " Hearth Flames"
+                return txt
+            },
+            canAfford() {
+                return layers.y.hearthFlames().sub(player.y.hearthFlamesSpent).gte(this.cost()) &&
+                    getBuyableAmount(this.layer, this.id).lt(1)
+            },
+            buy() {
+                setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
+                player[this.layer].hearthFlamesSpent = player[this.layer].hearthFlamesSpent.add(this.cost())
+            },
+            style() {
+                return {
+                    backgroundColor: getBuyableAmount(this.layer, this.id).gte(1) ? "#eebe22":"#59452f",
+                }
+            },
+        },
+        64: {
+            title: "Blessed Recovery Time",
+            cost() { return new Decimal(1) },
+            unlocked() { return player.ex.unlocked},
+            display() {
+                let data = tmp[this.layer].buyables[this.id]
+                let txt = ""
+                txt = txt + "\nThree exams in two days. I wish I was kidding. I was so glad to have someone else cook for a couple weeks. \n\n You can have all three wrapping stations active.\n\n"
                 txt = txt + "Requires " + format(data.cost) + " Hearth Flames"
                 return txt
             },
@@ -2490,14 +2518,14 @@ addLayer("l", {
         61: {
             fullDisplay() { 
                 req = new Decimal(10)
-                return "<b>Essence of ???</b><br><br>Boosts ??? by the Legacy Boost.<br><br>Requires ???/???" 
+                return "<b>Essence of Space</b><br>The Legacy Boost makes presents spawn 3 levels higher.<br><br>Requires "+formatWhole(new Decimal(exHighestLevel()))+"/"+formatWhole(req)+" highest packed toys" 
             },
             cost: new Decimal(0),
             effect() {
-                return tmp.l.effect
+                return new Decimal(3)
             },
             canAfford() { 
-                return false
+                return exHighestLevel() >= 10
             },
             unlocked() { 
                 return getBuyableAmount('y',32).gte(1)
@@ -10001,7 +10029,7 @@ addLayer("toy", {
     },
     row: 5, // Row the layer is in on the tree (0 is the first row)
     hotkeys: [
-        {key: "b", description: "B: reset for toy blueprints", onPress(){if (canReset(this.layer)) doReset(this.layer)}},
+        {key: "b", description: "B: Reset for toy blueprints", onPress(){if (canReset(this.layer)) doReset(this.layer)}},
     ],
     tabFormat: {
         "Main Tab": {
@@ -11900,8 +11928,11 @@ addLayer("wp", {
             onClick() {
                 let active = !player.wp.clickables[11]
                 player.wp.clickables[11] = active
-                player.wp.clickables[12] = false
-                player.wp.clickables[13] = false
+
+                if (getBuyableAmount("y", 64).lt(1)) {
+                    player.wp.clickables[12] = false
+                    player.wp.clickables[13] = false
+                }
             },
         },
 
@@ -11913,9 +11944,12 @@ addLayer("wp", {
             canClick() { return true },
             onClick() {
                 let active = !player.wp.clickables[12]
-                player.wp.clickables[11] = false
                 player.wp.clickables[12] = active
-                player.wp.clickables[13] = false
+
+                if (getBuyableAmount("y", 64).lt(1)) {
+                    player.wp.clickables[11] = false
+                    player.wp.clickables[13] = false
+                }
             },
         },
 
@@ -11927,13 +11961,15 @@ addLayer("wp", {
             canClick() { return true },
             onClick() {
                 let active = !player.wp.clickables[13]
-                player.wp.clickables[11] = false
-                player.wp.clickables[12] = false
                 player.wp.clickables[13] = active
+
+                if (getBuyableAmount("y", 64).lt(1)) {
+                    player.wp.clickables[11] = false
+                    player.wp.clickables[12] = false
+                }
             },
         },
     },
-
     upgrades: wpBuildUpgrades(),
     milestones: {
         0: {
@@ -11946,4 +11982,413 @@ addLayer("wp", {
             },
         },
     },
+})
+
+const EX_SLOTS = 16
+const EX_MAX_LEVEL = 32
+
+function exSpawnSeconds() {
+    let seconds = 3
+    if (hasUpgrade("ex", 13)) seconds -= 1
+    if (hasUpgrade("ex", 21)) seconds -= 0.5
+    if (hasUpgrade("ex", 23)) seconds -= 0.5
+    if (hasUpgrade("ex", 43)) seconds -= 0.5
+    return seconds
+}
+
+function exSpawnCount() {
+    return hasUpgrade("ex", 42) ? 2 : 1
+}
+
+function exAutoMergeSeconds() {
+    let seconds = 2
+    if (hasUpgrade("ex", 32)) seconds -= 0.5
+    if (hasUpgrade("ex", 34)) seconds -= 0.5
+    if (hasUpgrade("ex", 43)) seconds -= 0.5
+    return seconds
+}
+
+function exSpawnLevel() {
+    let level = 1
+    if (hasUpgrade("ex", 22)) level += 2
+    if (hasUpgrade("ex", 31)) level += 2
+    if (hasUpgrade("ex", 41)) level += 3
+    if (hasUpgrade("ex", 53)) level += 3
+    if (hasUpgrade("ex", 54)) level += 3
+    if (hasUpgrade("ex", 61)) level += 2
+    if (hasUpgrade("ex", 62)) level += 2
+    if (hasUpgrade("ex", 63)) level += 1
+    if (hasUpgrade("ex", 64)) level += 1
+    if (hasUpgrade("l", 61)) level += 3
+    return Math.min(level, EX_MAX_LEVEL)
+}
+
+// Level of the next packed toy. Bonuses don't stack: the largest one applies.
+// Every 5th +3 (Ex24), every 7th +5 (Ex33), every 17th +7 (Ex52)
+function exNextSpawnLevel() {
+    player.ex.spawnCount += 1
+
+    let count = player.ex.spawnCount
+    let bonus = 0
+
+    if (hasUpgrade("ex", 24) && count % 5 === 0) bonus = Math.max(bonus, 3)
+    if (hasUpgrade("ex", 33) && count % 7 === 0) bonus = Math.max(bonus, 5)
+    if (hasUpgrade("ex", 52) && count % 17 === 0) bonus = Math.max(bonus, 7)
+
+    return Math.min(exSpawnLevel() + bonus, EX_MAX_LEVEL)
+}
+
+// Bags below the spawn level can no longer exist, so they disappear
+function exRemoveInvalid() {
+    let bags = player.ex.bags
+    let minLevel = exSpawnLevel()
+
+    for (let i = 0; i < bags.length; i++) {
+        if (bags[i] !== 0 && bags[i] < minLevel) {
+            exSet(i, 0)
+            if (player.ex.selectedBag === i) player.ex.selectedBag = null
+        }
+    }
+}
+
+// First two bags of the lowest (or highest) level that has a pair
+function exFindPair(highest) {
+    let bags = player.ex.bags
+    let firstSeen = {}
+    let best = null
+
+    for (let i = 0; i < bags.length; i++) {
+        let level = bags[i]
+        if (level === 0 || level >= EX_MAX_LEVEL) continue
+
+        if (firstSeen[level] === undefined) {
+            firstSeen[level] = i
+        } else if (best === null || (highest ? level > best.level : level < best.level)) {
+            best = {level: level, a: firstSeen[level], b: i}
+        }
+    }
+
+    return best
+}
+
+function exMergePair(pair) {
+    exSet(pair.b, pair.level + 1)
+    exSet(pair.a, 0)
+    if (player.ex.selectedBag === pair.a || player.ex.selectedBag === pair.b) player.ex.selectedBag = null
+}
+
+// Merges the lowest pair, and with Ex51 the highest pair too (if it is a different pair)
+function exAutoMerge() {
+    let low = exFindPair(false)
+    let high = hasUpgrade("ex", 51) ? exFindPair(true) : null
+
+    if (low) exMergePair(low)
+    if (high && (!low || high.level !== low.level)) exMergePair(high)
+}
+
+function exSet(slot, value) {
+    Vue.set(player.ex.bags, slot, value)
+}
+
+function exPresents(level) {
+    return level === 0 ? new Decimal(0) : new Decimal(2).pow(level - 1)
+}
+
+function exTotalPresents() {
+    let total = new Decimal(0)
+    for (let level of player.ex.bags) total = total.add(exPresents(level))
+    return total
+}
+
+function exHighestLevel() {
+    return Math.max(0, ...player.ex.bags)
+}
+
+// Christmas magic gain exponent from your highest packed toy level
+function exMagicExponent() {
+    if (!player.ex.unlocked) return new Decimal(1)
+    return new Decimal(0.001).times(exHighestLevel()).add(1)
+}
+
+function exDisplay(slot) {
+    let level = player.ex.bags[slot]
+
+    if (level === 0) return "Empty"
+
+    return "<span style='font-size:14px'>Level</span><br>" +
+        "<span style='font-size:34px; font-weight:bold'>" + level + "</span><br>" +
+        "<span style='font-size:12px'>" + format(exPresents(level)) + " packed toys</span>"
+}
+
+function exStyle(slot) {
+    let level = player.ex.bags[slot]
+    let style = {width: "100px", height: "100px", "min-height": "100px"}
+
+    style["background-color"] = level === 0 ? "#2a2a2a" : "hsl(" + ((level * 47) % 360) + ", 55%, 38%)"
+
+    if (player.ex.selectedBag === slot) style["border"] = "4px solid #ffffff"
+
+    return style
+}
+
+function exClick(slot) {
+    let bags = player.ex.bags
+    let selected = player.ex.selectedBag
+
+    if (selected === null) {
+        if (bags[slot] !== 0) player.ex.selectedBag = slot
+        return
+    }
+
+    if (selected === slot) {
+        player.ex.selectedBag = null
+        return
+    }
+
+    if (bags[slot] === 0) {
+        exSet(slot, bags[selected])
+        exSet(selected, 0)
+        player.ex.selectedBag = null
+        return
+    }
+
+    if (bags[selected] === bags[slot] && bags[slot] < EX_MAX_LEVEL) {
+        exSet(slot, bags[slot] + 1)
+        exSet(selected, 0)
+        player.ex.selectedBag = null
+        return
+    }
+
+    player.ex.selectedBag = slot
+}
+
+function exClickable(slot) {
+    return {
+        canClick() { return true },
+        onClick() { exClick(slot) },
+        display() { return exDisplay(slot) },
+        style() { return exStyle(slot) },
+    }
+}
+
+function exClickables() {
+    let clickables = {}
+    for (let slot = 0; slot < EX_SLOTS; slot++) clickables[11 + slot] = exClickable(slot)
+    return clickables
+}
+
+// id: [title, description]
+const EX_UPGRADE_TEXT = {
+    11: ["Throw them in by hand", "Start packing toys into Santa's sack (1 every 3 seconds)"],
+    12: ["Witness Santa's space saving magic", "Allows you to buy max extra space"],
+    13: ["Get your partner to help", "Produce packed toys 1 second faster (3->2)"],
+    14: ["Help some elves into the bag", "Auto merge the two lowest packed toys every 2 seconds"],
+
+    21: ["Start a handoff chain", "Produce packed toys 0.5 secoonds faster (2->1.5)"],
+    22: ["Ask the wrappers to optimise wrapping", "Packed toys spawn 2 level higher"],
+    23: ["Push the sack next to the output chute", "Produce packed toys 0.5 secoonds faster (1.5->1)"],
+    24: ["Grab a bunch of tiny gifts", "Every 5th packed toy spawns 3 levels higher"],
+
+    31: ["Find smaller sacks with regional labels", "Packed toys spawn 2 levels higher"],
+    32: ["Give the elves some coffee", "Auto merge works 0.5 seconds faster(2->1.5)"],
+    33: ["Send some sacks up to the wrapping room", "Every 7th packed toy spawns 5 levels higher"],
+    34: ["Give the elves some energy drinks", "Auto merge works 0.5 seconds faster(1.5->1)"],
+
+    41: ["Make detailed maps of the inside of the sack", "Packed toys spawn 3 levels higher"],
+    42: ["Ask the elves to use both hands", "Spawn 2 toys each time instead of 1"],
+    43: ["Give the elves some forklifts", "Auto merge and toy spawning work 0.5 seconds faster (1->0.5)"],
+    44: ["Establish a permanent expansion channel", "Extra space upgrades no longer spend extra space, and gain it without resetting"],
+
+    51: ["Start final packing preparations", "Auto merge tries merging the highest pair on the board as well"],
+    52: ["Widen the chutes", "Every 17th toy spawns 7 levels higher"],
+    53: ["Organize the bags by Santa's planned route", "Packed toys spawn 3 levels higher"],
+    54: ["Bring the bags towards the expanding edges", "Packed toys spawn 3 levels higher"],
+
+    61: ["Synchronize forklift teams", "Packed toys spawn 2 levels higher"],
+    62: ["Ensure nobody got lost in the maze", "Packed toys spawn 2 levels higher"],
+    63: ["Scope out mandatory safety routes", "Packed toys spawn 1 level higher"],
+    64: ["Check off the last of the childrens gifts", "Packed toys spawn 1 level higher"],
+}
+
+function exUpgrades() {
+    let upgrades = {}
+
+    for (let row = 1; row <= 6; row++) {
+        for (let col = 1; col <= 4; col++) {
+            let id = row * 10 + col
+            let cost = new Decimal((row - 1) * 4 + col)
+
+            upgrades[id] = {
+                title: EX_UPGRADE_TEXT[id][0],
+                description: EX_UPGRADE_TEXT[id][1],
+                cost: cost,
+                effect() { return new Decimal(1) },
+                onPurchase() {
+                    if (id !== 44 && hasUpgrade("ex", 44)) player.ex.points = player.ex.points.add(cost)
+                },
+            }
+        }
+    }
+
+    return upgrades
+}
+
+function exRows() {
+    let rows = []
+    for (let r = 0; r < EX_SLOTS / 4; r++) {
+        rows.push(["row", [0, 1, 2, 3].map(c => ["clickable", 11 + r * 4 + c])])
+    }
+    return rows
+}
+
+addLayer("ex", {
+    name: "extra space",
+    symbol: "EX",
+    position: 5,
+
+    color: "#c53a3a",
+    branches: [['le']],
+
+    startData() {
+        return {
+            unlocked: false,
+            points: new Decimal(0),
+
+            bags: Array(EX_SLOTS).fill(0),
+            selectedBag: null,
+            spawnTimer: 0,
+            mergeTimer: 0,
+            spawnCount: 0,
+        }
+    },
+
+    requires: new Decimal("2.1e260000"),
+    resource: "extra space",
+    baseResource: "Christmas cheer",
+    baseAmount() {
+        return player.points
+    },
+
+    type: "static",
+    base: new Decimal("1e2000"),
+    exponent: new Decimal(1.25), // Adjust this later.
+
+    gainMult() {
+        return new Decimal(1)
+    },
+
+    gainExp() {
+        return new Decimal(1)
+    },
+
+    effect() {
+        return exTotalPresents()
+    },
+    effectDescription() {
+        return "and Santa's Sack holds " + format(tmp.ex.effect) + " packed toys"
+    },
+
+    row: 5,
+
+    canBuyMax() {
+        return hasUpgrade("ex", 12)
+    },
+
+    autoPrestige() { return hasUpgrade("ex", 44) },
+    resetsNothing() { return hasUpgrade("ex", 44) },
+
+    hotkeys: [
+        {
+            key: "x",
+            description: "X: Reset for extra space",
+            onPress() {
+                if (canReset(this.layer)) doReset(this.layer)
+            }
+        },
+    ],
+
+    layerShown() {
+        return player.wp.unlocked
+    },
+
+    tabFormat: [
+        ["infobox", "lore"],
+        "main-display",
+        "prestige-button",
+        "blank",
+        ["display-text", "Santa's Sack<br>Click a bag, then click an empty slot to move it or a matching bag to merge."],
+        "blank",
+        ...exRows(),
+        "blank",
+        ["display-text", function() {
+            return "Highest packed toy level: " + formatWhole(exHighestLevel()) +
+                "<br>Current maximum packed toy level is 32. " +
+                "<br>Christmas magic gain is raised ^" + format(exMagicExponent(), 3) + ", to a max of ^1.032, from the residual expansion magic."
+        }],
+        "blank",
+        "milestones",
+        "blank",
+        "upgrades",
+        "blank",
+        "blank",
+        "blank",
+        "blank",
+        "blank",
+    ],
+
+    update(diff) {
+        if (!player.ex.unlocked) return
+
+        exRemoveInvalid()
+
+        if (hasUpgrade("ex", 14)) {
+            player.ex.mergeTimer += diff
+
+            let mergeSeconds = exAutoMergeSeconds()
+
+            while (player.ex.mergeTimer >= mergeSeconds) {
+                exAutoMerge()
+                player.ex.mergeTimer -= mergeSeconds
+            }
+        }
+
+        if (!hasUpgrade("ex", 11)) return
+
+        let bags = player.ex.bags
+        let empty = []
+        for (let i = 0; i < bags.length; i++) if (bags[i] === 0) empty.push(i)
+
+        if (empty.length === 0) {
+            player.ex.spawnTimer = 0
+            return
+        }
+
+        let seconds = exSpawnSeconds()
+        player.ex.spawnTimer += diff
+
+        while (player.ex.spawnTimer >= seconds && empty.length > 0) {
+            for (let n = 0; n < exSpawnCount() && empty.length > 0; n++) {
+                let pick = Math.floor(Math.random() * empty.length)
+                exSet(empty[pick], exNextSpawnLevel())
+                empty.splice(pick, 1)
+            }
+
+            player.ex.spawnTimer -= seconds
+        }
+
+        if (empty.length === 0) player.ex.spawnTimer = 0
+    },
+
+    infoboxes: {
+        lore: {
+            title: "Final Preparations",
+            body() {
+                return "Santa is almost done preparing for Christmas, and the North Pole is well ahead of schedule thanks to you and your partner. The last thing that Santa could really use your help with is organizing all of the wrapped presents in his sleigh. The sack has a magical property, he says, where if you perform a special kind of Christmas magic, it will expand to the size necessary for delivering gifts to every child in the world. You really don't mind helping with one more logistical challenge. After that, Santa says he will send you home so you can prepare for your own Christmas celebrations."
+            },
+        },
+    },
+
+    clickables: exClickables(),
+
+    upgrades: exUpgrades(),
 })
