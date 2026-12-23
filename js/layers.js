@@ -11581,7 +11581,7 @@ addLayer("r", {
     row: 5,
 
 
-	canBuyMax() { return hasMilestone('q',4) },
+	canBuyMax() { return hasMilestone('r',2) },
     autoPrestige() { return hasMilestone('q',4) },
     resetsNothing() { return hasMilestone('q',4) }, 
 
