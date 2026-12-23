@@ -12827,7 +12827,7 @@ addLayer("f", {
         return new Decimal(1)
     },
     effectDescription() {
-        return "and Santa's Sack holds " + format(tmp.ex.effect) + " packed toys"
+        
     },
 
     row: 6,
