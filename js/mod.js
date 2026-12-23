@@ -12,12 +12,18 @@ let modInfo = {
 
 // Set your version in num and name
 let VERSION = {
-	num: "0.21",
-	name: "December 20th: Extra Space",
+	num: "0.22",
+	name: "December 22nd: Feast Provisions",
 }
 
 let changelog = `<h1>Changelog:</h1><br>
-	<h3>v0.20</h3><br>
+	<h3>v0.22</h3><br>
+		- Added feast provisions<br>
+		- Added the twenty first fireplace<br>
+		- Added caps for ornaments and removed access to sequence breaks through ornament respecs.<br>
+		- Reduced wrapping paper roll unlock slightly to compensate for this(e205k->e200k).<br>
+		- Fixed the issue where all minigames unlocked at once v.s. in sequence.<br>
+	<h3>v0.21</h3><br>
 		- Added extra space<br>
 		- Added the twentieth fireplace<br>
 	<h3>v0.20</h3><br>
@@ -182,7 +188,7 @@ let changelog = `<h1>Changelog:</h1><br>
 		- Added Christmas cheer.<br>
 		- Added Christmas magic.`
 
-let winText = `Congratulations! You have reached the goal for Day 21. Come back tomorrow for Day 22!`
+let winText = `Congratulations! You have reached the goal for Day 22. Come back tomorrow for Day 23!`
 
 // If you add new functions anywhere inside of a layer, and those functions have an effect when called, add them here.
 // (The ones here are examples, all official functions are already taken care of)
@@ -208,6 +214,8 @@ function getPointGen() {
 	if (hasUpgrade('m',13)) gain = gain.times(upgradeEffect('m',13))
 	if (hasUpgrade('m',14)) gain = gain.times(upgradeEffect('m',14))
 	if (hasUpgrade('m',24)) gain = gain.times(upgradeEffect('m',24))
+	if (hasUpgrade('m',41)) gain = gain.times(upgradeEffect('m',41))
+	if (hasUpgrade('m',43)) gain = gain.times(upgradeEffect('m',43))
 	if (hasUpgrade('m',22)) gain = gain.times(upgradeEffect('m',22))
 	if (hasUpgrade('m',33)) gain = gain.times(upgradeEffect('m',33))
 	if (hasUpgrade('li',27)) gain = gain.times(upgradeEffect('li',27))
@@ -249,7 +257,7 @@ var displayThings = [
 
 // Determines when the game "ends"
 function isEndgame() {
-	return player.points.gte("2.2e388000")
+	return player.points.gte("2.3e1000000")
 }
 
 
@@ -264,6 +272,30 @@ function maxTickLength() {
 	return(0.1) // Default is 1 hour which is just arbitrarily large
 }
 
+const CLEANUP_LAYERS = ["m", "t", "s", "y", "c", "l", "o", "st", "li", "w"]
+
+function cleanupSave022() {
+	if (player.st.shoppingMode) exitShoppingMode() // restore the real state first
+
+	layers.o.buyables[11].buy() // take every ornament off the tree
+
+	player.points = getStartPoints()
+	for (let id of CLEANUP_LAYERS) player[id].points = new Decimal(0)
+
+	for (let colour of ["white", "red", "green", "blue", "yellow", "cyan", "magenta"]) {
+		player.li[colour + "Light"] = new Decimal(0)
+	}
+
+	for (let id of [11, 12, 13, 14, 21, 22, 23, 24]) setBuyableAmount("st", id, new Decimal(0))
+	
+	player.t.pinecones = new Decimal(0)
+}
+
+function oldSaveNeedsCleanup(oldVersion) {
+	let [major, minor] = String(oldVersion).split(".").map(Number)
+	return major === 0 && (minor || 0) <= 21
+}
+
 // Use this if you need to undo inflation from an older version. If the version is older than the version that fixed the issue,
 // you can cap their current resources with this.
 function fixOldSave(oldVersion){
@@ -271,6 +303,7 @@ function fixOldSave(oldVersion){
 	player.time = Date.now()
 	player.offTime = undefined
 	delete player.le.sortedLetters
+		if (oldSaveNeedsCleanup(oldVersion)) cleanupSave022()
     if (String(oldVersion) === "0.19" || String(oldVersion) === "0.19.1") {
 		player.points = player.points.min(new Decimal("2e206000"))
     }
