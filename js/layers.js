@@ -11817,7 +11817,7 @@ addLayer("q", {
         }
     },
 
-    requires: new Decimal("1.9e85000"),
+    requires: new Decimal("1.9e87000"),
     resource: "quality assurances",
     baseResource: "Christmas cheer",
     baseAmount() {
