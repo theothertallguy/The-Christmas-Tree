@@ -12835,7 +12835,7 @@ addLayer("f", {
         4: {
             requirementDescription: "5 feast provisions: Christmas pudding",
             effectDescription: "Unlock 'Essence of Feasts'",
-            done() { return player.f.points.gte(4) }
+            done() { return player.f.points.gte(5) }
         },
     },
 })
