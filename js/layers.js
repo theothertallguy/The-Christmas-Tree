@@ -12114,7 +12114,7 @@ addLayer("wp", {
         }
     },
 
-    requires: new Decimal("2e200000"),
+    requires: new Decimal("2e196000"),
     resource: "wrapping paper rolls",
     baseResource: "Christmas cheer",
     baseAmount() {
