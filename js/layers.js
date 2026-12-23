@@ -9796,6 +9796,20 @@ addLayer("le", {
     },
 })
 
+const WORKSHOP_BUILDING_LIMIT = 25
+
+const WORKSHOP_BUILDINGS = {
+    11: "toyChute",
+    12: "woodenToyMaker",
+    13: "hotChocolateStand",
+    14: "electronicToyMaker",
+    17: "stuffedToyMaker",
+}
+
+function workshopBuildingCount(id) {
+    return getBuyableAmount("toy", id)
+}
+
 function workshopHasNeighbour(key, machine) {
     let [x, y] = key.split(",").map(Number)
 
@@ -10231,9 +10245,9 @@ function workshopTileClickable(key) {
 WRAPPED_EXP = 2
 
 addLayer("toy", {
-    name: "toy blueprints", // This is optional, only used in a few places, If absent it just uses the layer id.
-    symbol: "TB", // This appears on the layer's node. Default is the id with the first letter capitalized
-    position: 0, // Horizontal position within a row. By default it uses the layer id and sorts in alphabetical order
+    name: "toy blueprints",
+    symbol: "TB",
+    position: 0,
     startData() { return {
         unlocked: false,
         points: new Decimal(0),
@@ -10282,15 +10296,18 @@ addLayer("toy", {
     }},
     color: "#2bbbfd",
     branches: [['cu']],
-    requires: new Decimal("1.6e20000"), // Can be a function that takes requirement increases into account
-	roundUpCost: true,
-    resource: "toy blueprints", // Name of prestige currency
-    baseResource: "Christmas cheer", // Name of resource prestige is based on
-    baseAmount() {return player.points}, // Get the current amount of baseResource
-    type: "normal", // normal: cost to gain currency depends on amount gained. static: cost depends on how much you already have
+    requires: new Decimal("1.6e20000"),
+    roundUpCost: true,
+    resource: "toy blueprints",
+    baseResource: "Christmas cheer",
+    baseAmount() {return player.points},
+    type: "normal",
     base: 1e3000,
-    exponent: 0.00005, // Prestige currency exponent
-    gainMult() { // Calculate the multiplier for main currency from bonuses
+    exponent: 0.00005,
+    passiveGeneration() { 
+        return (hasMilestone('q',2)) ? 0.01 : 0 
+    },
+    gainMult() {
         mult = new Decimal(1)
         return mult
     },
@@ -10304,7 +10321,7 @@ addLayer("toy", {
         eff = eff.add(player.wp.wrappedElectronicToys.pow(0.5).max(1).pow(WRAPPED_EXP))
         return eff
     },
-    gainExp() { // Calculate the exponent on main currency from bonuses
+    gainExp() {
         return new Decimal(1)
     },
     stuffedToyEffect() {
@@ -10318,7 +10335,7 @@ addLayer("toy", {
             return
         }
     },
-    row: 5, // Row the layer is in on the tree (0 is the first row)
+    row: 5,
     hotkeys: [
         {key: "b", description: "B: Reset for toy blueprints", onPress(){if (canReset(this.layer)) doReset(this.layer)}},
     ],
@@ -10345,13 +10362,13 @@ addLayer("toy", {
                 ["display-text", function() {
                     return "Stuffed toys: " + formatWhole(player.toy.stuffedToys)
                 }],
-                "blank", 
+                "blank",
                 "upgrades",
-                "blank", 
-                "blank", 
-                "blank", 
-                "blank", 
-                "blank", 
+                "blank",
+                "blank",
+                "blank",
+                "blank",
+                "blank",
             ]
         },
         "Workshop": {
@@ -10525,15 +10542,15 @@ addLayer("toy", {
                         "<br><br>"
                 }, {}],
                 "blank",
-                "blank", 
-                "blank", 
-                "blank", 
-                "blank", 
+                "blank",
+                "blank",
+                "blank",
+                "blank",
             ]
         },
         "Workshop Info": {
             content: [
-                ["infobox", "lore"],
+                ["infobox","lore"],
                 "main-display",
                 "blank",
                 ["display-text", "Workshop Machines"],
@@ -10562,6 +10579,7 @@ addLayer("toy", {
                         "Hot Chocolate Stands adjacent to toy makers boost their production by " +
                         format(upgradeEffect("l", 51)) + "x."
                 }, {}],
+                "blank",
 
                 ["display-text", function() {
                     if (hasResearch(13)) return "<b>Conveyor Belt</b><br>" +
@@ -10588,6 +10606,36 @@ addLayer("toy", {
         // Add missing inventory entries to existing saves
         if (player.toy.workshop.inventory.stuffedToyMaker == null) {
             player.toy.workshop.inventory.stuffedToyMaker = 0
+        }
+
+        // Limit existing saves to 25 of each workshop building
+        for (let id in WORKSHOP_BUILDINGS) {
+            let machine = WORKSHOP_BUILDINGS[id]
+            let bought = getBuyableAmount("toy", id)
+
+            if (bought.lte(WORKSHOP_BUILDING_LIMIT)) continue
+
+            let excess = bought.sub(WORKSHOP_BUILDING_LIMIT).toNumber()
+            let workshop = player.toy.workshop
+
+            // Remove excess buildings from inventory first
+            let remove = Math.min(excess, workshop.inventory[machine])
+            workshop.inventory[machine] -= remove
+            excess -= remove
+
+            // Remove any remaining excess from the workshop floor
+            for (let key in workshop.tiles) {
+                if (excess <= 0) break
+
+                let tile = workshop.tiles[key]
+
+                if (tile.machine == machine) {
+                    tile.machine = null
+                    excess--
+                }
+            }
+
+            setBuyableAmount("toy", id, new Decimal(WORKSHOP_BUILDING_LIMIT))
         }
 
         let production = new Decimal(0)
@@ -10648,7 +10696,7 @@ addLayer("toy", {
         lore: {
             title: "An Unexpected Invitation",
             body() {
-                return "After waking up this morning, you heard a knock at the door. You open it to see a man in a red jacket, with a letter in his hand. It's your letter! He tells you that he was so touched by its' contents that he wants to invite you and your partner to the North Pole to help him oversee the Christmas operation this year. You ask your partner, and you both accept. You find yourself packing a bag, hopping into his sleigh, and setting off for up north. When you arrive, he gives you your first task while he gets other things ready. Help him set up the workshop! It's gotten so crowded and filled with materials and gifts that it's barely functioning. You start planning, while your partner heads somewhere else.";
+                return "After waking up this morning, you heard a knock at the door. You open the door to see a man in a red jacket, with a letter in his hand. It's your letter! He tells you that he was so touched by its' contents that he wants to invite you and your partner to the North Pole to help him oversee the Christmas operation this year. You ask your partner, and you both accept. You find yourself packing a bag, hopping into his sleigh, and setting off for up north. When you arrive, he gives you your first task while he gets other things ready. Help him set up the workshop! It's gotten so crowded and filled with materials and gifts that it's barely functioning. You start planning, while your partner heads somewhere else.";
             },
         },
     },
@@ -10684,8 +10732,9 @@ addLayer("toy", {
                 return bought.eq(0) ? new Decimal(0) : new Decimal(100).pow(bought)
             },
             canAfford() {
-                return !player.toy.workshop.chutePurchased ||
-                    player.toy.points.gte(this.cost())
+                return workshopBuildingCount(11).lt(WORKSHOP_BUILDING_LIMIT) &&
+                    (!player.toy.workshop.chutePurchased ||
+                    player.toy.points.gte(this.cost()))
             },
             buy() {
                 let workshop = player.toy.workshop
@@ -10698,7 +10747,8 @@ addLayer("toy", {
                 setBuyableAmount("toy", 11, getBuyableAmount("toy", 11).add(1))
             },
             display() {
-                return "Toy Chute<br>Cost: " + format(this.cost()) +
+                return "Toy Chute<br>Owned: " + formatWhole(workshopBuildingCount(11)) +
+                    "/" + WORKSHOP_BUILDING_LIMIT + "<br>Cost: " + format(this.cost()) +
                     " toys"
             },
             style: {
@@ -10713,7 +10763,8 @@ addLayer("toy", {
                 return new Decimal(3).pow(getBuyableAmount("toy", 12))
             },
             canAfford() {
-                return player.toy.points.gte(this.cost())
+                return workshopBuildingCount(12).lt(WORKSHOP_BUILDING_LIMIT) &&
+                    player.toy.points.gte(this.cost())
             },
             buy() {
                 let workshop = player.toy.workshop
@@ -10725,7 +10776,8 @@ addLayer("toy", {
                 setBuyableAmount("toy", 12, getBuyableAmount("toy", 12).add(1))
             },
             display() {
-                return "Wooden Toy Maker<br>Cost: " + format(this.cost()) +
+                return "Wooden Toy Maker<br>Owned: " + formatWhole(workshopBuildingCount(12)) +
+                    "/" + WORKSHOP_BUILDING_LIMIT + "<br>Cost: " + format(this.cost()) +
                     " toys"
             },
             style: {
@@ -10743,7 +10795,8 @@ addLayer("toy", {
                 return hasUpgrade("l", 51)
             },
             canAfford() {
-                return player.toy.points.gte(this.cost())
+                return workshopBuildingCount(13).lt(WORKSHOP_BUILDING_LIMIT) &&
+                    player.toy.points.gte(this.cost())
             },
             buy() {
                 let workshop = player.toy.workshop
@@ -10755,7 +10808,8 @@ addLayer("toy", {
                 setBuyableAmount("toy", 13, getBuyableAmount("toy", 13).add(1))
             },
             display() {
-                return "Hot Chocolate Stand<br>Cost: " +
+                return "Hot Chocolate Stand<br>Owned: " + formatWhole(workshopBuildingCount(13)) +
+                    "/" + WORKSHOP_BUILDING_LIMIT + "<br>Cost: " +
                     format(this.cost()) + " toys"
             },
             style: {
@@ -10772,7 +10826,8 @@ addLayer("toy", {
                 return new Decimal(3).pow(getBuyableAmount("toy", 14))
             },
             canAfford() {
-                return player.toy.points.gte(this.cost())
+                return workshopBuildingCount(14).lt(WORKSHOP_BUILDING_LIMIT) &&
+                    player.toy.points.gte(this.cost())
             },
             buy() {
                 let workshop = player.toy.workshop
@@ -10784,8 +10839,9 @@ addLayer("toy", {
                 setBuyableAmount("toy", 14, getBuyableAmount("toy", 14).add(1))
             },
             display() {
-                return "Electronic Toy Maker<br>Cost: " +
-                    format(this.cost()) + " toys"
+                return "Electronic Toy Maker<br>Owned: " + formatWhole(workshopBuildingCount(14)) +
+                    "/" + WORKSHOP_BUILDING_LIMIT + "<br>Cost: " + format(this.cost()) +
+                    " toys"
             },
             style: {
                 width: "180px",
@@ -10801,7 +10857,8 @@ addLayer("toy", {
                 return new Decimal(3).pow(getBuyableAmount("toy", 17))
             },
             canAfford() {
-                return player.toy.points.gte(this.cost())
+                return workshopBuildingCount(17).lt(WORKSHOP_BUILDING_LIMIT) &&
+                    player.toy.points.gte(this.cost())
             },
             buy() {
                 let workshop = player.toy.workshop
@@ -10813,8 +10870,9 @@ addLayer("toy", {
                 setBuyableAmount("toy", 17, getBuyableAmount("toy", 17).add(1))
             },
             display() {
-                return "Stuffed Toy Maker<br>Cost: " +
-                    format(this.cost()) + " toys"
+                return "Stuffed Toy Maker<br>Owned: " + formatWhole(workshopBuildingCount(17)) +
+                    "/" + WORKSHOP_BUILDING_LIMIT + "<br>Cost: " + format(this.cost()) +
+                    " toys"
             },
             style: {
                 width: "180px",
@@ -10892,6 +10950,7 @@ addLayer("toy", {
                 height: "80px",
             },
         },
+
         16: {
             title: "Hot Chocolate Stand",
             display() {
@@ -10909,6 +10968,7 @@ addLayer("toy", {
                 height: "80px",
             },
         },
+
         17: {
             title: "Electronic Toy Maker",
             display() {
@@ -10926,6 +10986,7 @@ addLayer("toy", {
                 height: "80px",
             },
         },
+
         18: {
             title: "Conveyor Belt",
             unlocked() {
@@ -10945,6 +11006,7 @@ addLayer("toy", {
                 height: "80px",
             },
         },
+
         19: {
             title: "Stuffed Toy Maker",
             display() {
@@ -10962,6 +11024,7 @@ addLayer("toy", {
                 height: "80px",
             },
         },
+
         20: {
             title: "Clear Workshop",
             display() {
@@ -11078,7 +11141,7 @@ addLayer("toy", {
             currencyInternalName: "electronicToys",
             currencyLocation() { return player.toy },
         },
-        
+
         31: {
             title: "Start making stuffed teddy bears.",
             description: "Boost coloured light gain by your best endless mode sledding score.",
@@ -11204,6 +11267,9 @@ const elfResearches = {
         return new Decimal(5000).mul(
             new Decimal(2).pow(player.e.research[41].level)
         )
+    },
+    unlocked() {
+        return getBuyableAmount('y',61).gte(1)
     },
     effect() {
         return new Decimal("1e5").pow(player.e.research[41].level)
@@ -11378,7 +11444,9 @@ addLayer("e", {
     gainExp() { // Calculate the exponent on main currency from bonuses
         return new Decimal(1)
     },
-	canBuyMax() { return false },
+	canBuyMax() { return hasMilestone('q',3) },
+    autoPrestige() { return hasMilestone('q',3) },
+    resetsNothing() { return hasMilestone('q',3) }, 
     tabFormat: [
         ["infobox", "lore"],
         "main-display",
@@ -11512,9 +11580,10 @@ addLayer("r", {
 
     row: 5,
 
-    canBuyMax() {
-        return hasMilestone('r',2)
-    },
+
+	canBuyMax() { return hasMilestone('q',4) },
+    autoPrestige() { return hasMilestone('q',4) },
+    resetsNothing() { return hasMilestone('q',4) }, 
 
     hotkeys: [
         {
@@ -11748,7 +11817,7 @@ addLayer("q", {
         }
     },
 
-    requires: new Decimal("1.9e96000"),
+    requires: new Decimal("1.9e85000"),
     resource: "quality assurances",
     baseResource: "Christmas cheer",
     baseAmount() {
@@ -11854,19 +11923,19 @@ addLayer("q", {
 
         2: {
             requirementDescription: "60,000,000 wooden toys: Non-existent splinter chance",
-            effectDescription: "You may purchase one additional workshop bonus.",
+            effectDescription: "You may purchase one additional workshop bonus, and gain 1% of toy blueprints per second.",
             done() { return player.toy.woodenToys.gte("6e7") },
         },
 
         3: {
             requirementDescription: "2e10 electronic toys: Children cannot be electrocuted",
-            effectDescription: "You may purchase one additional workshop bonus.",
+            effectDescription: "You may purchase one additional workshop bonus, and autobuy max elf researchers.",
             done() { return player.toy.electronicToys.gte("2e10") },
         },
 
         4: {
             requirementDescription: "25,000,000 stuffed toys: Properly closed stitching",
-            effectDescription: "You may purchase one additional workshop bonus.",
+            effectDescription: "You may purchase one additional workshop bonus, and autobuy max reindeer food.",
             done() { return player.toy.stuffedToys.gte("2.5e7") },
         },
         5: {
@@ -12151,9 +12220,9 @@ addLayer("wp", {
 
     row: 5,
 
-    canBuyMax() {
-        return false
-    },
+	canBuyMax() { return hasMilestone('wp',0) },
+    autoPrestige() { return hasMilestone('wp',0) },
+    resetsNothing() { return hasMilestone('wp',0) }, 
 
     hotkeys: [
         {
@@ -12289,7 +12358,7 @@ addLayer("wp", {
     milestones: {
         0: {
             requirementDescription: "Wrap 6e7 wooden toys, 2e10 electronic toys, and 2.5e7 stuffed toys (all in total)",
-            effectDescription: "Time to prep the sleigh! Boost Reindeer Team base by +0.00125.",
+            effectDescription: "Time to prep the sleigh! Boost Reindeer Team base by +0.00125, and autobuy max rolls.",
             done() {
                 // small tolerance for rounding in the held + spent total
                 return Object.keys(WP_TARGETS).every(type =>
