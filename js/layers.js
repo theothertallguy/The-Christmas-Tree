@@ -295,7 +295,7 @@ addLayer("m", {
         41: {
             title: "Snuggle up next to your partner.",
             description: "Boost Christmas cheer based on your Christmas magic.",
-            cost: new Decimal("1e308000"),
+            cost: new Decimal("1e305000"),
             effect() {
                 base = player.m.points.max(1)
                 base = base.pow(0.0025).max(1)
@@ -311,7 +311,7 @@ addLayer("m", {
         42: {
             title: "Wonder if that was all just a dream.",
             description: "Raise 'Dig out your Christmas Wreath' based on the base.",
-            cost: new Decimal("1e333000"),
+            cost: new Decimal("1e330000"),
             effect() {
                 ups = player[this.layer].upgrades.length
                 base = new Decimal(1.25)
@@ -636,7 +636,7 @@ addLayer("t", {
         12: {
             title: "Check what you have in the fridge.",
             description: "Slightly lower the tree cost exponent.",
-            cost: new Decimal("59000"),
+            cost: new Decimal("58500"),
             effect() {
                 return new Decimal(0.01)
             },
@@ -2248,7 +2248,7 @@ addLayer("c", {
         33: {
             title: "Start prepping the Christmas feast.",
             description: "Quite reasonably raise 'Plan your shopping list'.",
-            cost: new Decimal("1e50000"),
+            cost: new Decimal("1e51000"),
             effect() {
                 return new Decimal(56)
             },
@@ -11546,7 +11546,7 @@ addLayer("r", {
 
     type: "static",
     base: new Decimal("1e2000"),
-    exponent: new Decimal(1.4), // Adjust this later.
+    exponent: new Decimal(1.35), // Adjust this later.
 
     gainMult() {
         mult = new Decimal(1)
@@ -12183,7 +12183,7 @@ addLayer("wp", {
         }
     },
 
-    requires: new Decimal("2e196000"),
+    requires: new Decimal("2e188000"),
     resource: "wrapping paper rolls",
     baseResource: "Christmas cheer",
     baseAmount() {
@@ -12651,7 +12651,7 @@ addLayer("ex", {
         }
     },
 
-    requires: new Decimal("2.1e260000"),
+    requires: new Decimal("2.1e244000"),
     resource: "extra space",
     baseResource: "Christmas cheer",
     baseAmount() {
@@ -12804,7 +12804,7 @@ addLayer("f", {
         }
     },
 
-    requires: new Decimal("2.2e388000"),
+    requires: new Decimal("2.2e383000"),
     resource: "feast provisions",
     baseResource: "Christmas cheer",
     baseAmount() {

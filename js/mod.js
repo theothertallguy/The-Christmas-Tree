@@ -12,11 +12,15 @@ let modInfo = {
 
 // Set your version in num and name
 let VERSION = {
-	num: "0.22",
+	num: "0.22.1",
 	name: "December 22nd: Feast Provisions",
 }
 
 let changelog = `<h1>Changelog:</h1><br>
+	<h3>v0.22.1</h3><br>
+		- Ornament fix has been balanced to ensure progression is smooth without it.<br>
+		- Should prevent softlocks or egregious timewalls.<br>
+		- Added North Pole automation.<br>
 	<h3>v0.22</h3><br>
 		- Added feast provisions<br>
 		- Added the twenty first fireplace<br>
