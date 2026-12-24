@@ -13176,7 +13176,7 @@ addLayer("mv", {
         lore: {
             title: "All The Classics",
             body() {
-                return "The Christmas feast was a success! Everyone is full of delicious food, and they've all settled into the living room to watch all of the best Christmas movies, as your family does every year. However, you have earned yourself a special privledge by hosting Christmas this year. You get to choose what order you watch the movies in the three categories of movies. It's your family's highest honour, and you aren;t going to wield it lightly. Best choose wisely. Your sibling looks like they're already planning next year's Christmas..."
+                return "The Christmas feast was a success! Everyone is full of delicious food, and they've all settled into the living room to watch all of the best Christmas movies, as your family does every year. However, you have earned yourself a special privledge by hosting Christmas this year. You get to choose what order you watch the movies in the three categories of movies. It's your family's highest honour, and you aren't going to wield it lightly. Best choose wisely. Your sibling looks like they're already planning next year's Christmas..."
             },
         },
     },
