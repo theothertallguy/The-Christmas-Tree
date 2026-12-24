@@ -95,6 +95,7 @@ addLayer("m", {
             title: "Check the calendar.",
             description: "Generate 1 Christmas cheer per layer unlocked.",
             effect() {
+                if (player['mv'].unlocked) return new Decimal(23)
                 if (player['f'].unlocked) return new Decimal(22)
                 if (player['ex'].unlocked) return new Decimal(21)
                 if (player['wp'].unlocked) return new Decimal(20)
@@ -119,6 +120,7 @@ addLayer("m", {
                 return new Decimal(1)
             },
             effectDisplay() { 
+                if (player['mv'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"rd"
                 if (player['f'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"nd"
                 if (player['ex'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"st"
                 if (player['wp'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
@@ -189,7 +191,6 @@ addLayer("m", {
                 if (hasUpgrade('m',31)) eff = eff.pow(2)
                 return eff
             },
-            effectDisplay() { return format(upgradeEffect(this.layer, this.id))+"x" },
             unlocked() {
                 return hasUpgrade('m',21)
             },
@@ -355,6 +356,38 @@ addLayer("m", {
     },
 })
 
+function saplingBuyMax(id) {
+    if (inChallenge('c', 11)) return
+
+    let amount = getBuyableAmount('t', id)
+    let buyable = layers.t.buyables[id]
+    let base = buyable.cost(new Decimal(1)).div(buyable.cost(new Decimal(0)))
+    let pine = player.t.pinecones
+
+    if (pine.lt(1)) return
+
+    if (hasUpgrade('c', 11)) {
+        // buying is free: you can own as many as the next one is affordable for
+        let target = pine.log(base).floor().add(1)
+        if (buyable.cost(target.sub(1)).gt(pine)) target = target.sub(1)
+        if (target.gt(amount)) setBuyableAmount('t', id, target)
+        return
+    }
+
+    let first = buyable.cost(amount)
+    let n = pine.times(base.sub(1)).div(first).add(1).log(base).floor()
+    let total = first.times(base.pow(n).sub(1)).div(base.sub(1))
+
+    if (total.gt(pine)) {
+        n = n.sub(1)
+        total = first.times(base.pow(n).sub(1)).div(base.sub(1))
+    }
+    if (n.lt(1)) return
+
+    player.t.pinecones = pine.sub(total)
+    setBuyableAmount('t', id, amount.add(n))
+}
+
 addLayer("t", {
     name: "trees", // This is optional, only used in a few places, If absent it just uses the layer id.
     symbol: "T", // This appears on the layer's node. Default is the id with the first letter capitalized
@@ -410,8 +443,7 @@ addLayer("t", {
     automate() {
         if (!hasUpgrade('c', 11)) return
         for (let id of [11, 12, 13, 14]) {
-            if (tmp.t.buyables[id].unlocked && tmp.t.buyables[id].canBuy)
-                for (let i = 0; i < 200 && tmp.t.buyables[id].canBuy; i++) buyBuyable('t', id)
+            if (tmp.t.buyables[id].unlocked) saplingBuyMax(id)
         }
     },
     autoPrestige() { return hasUpgrade('c',21) },
@@ -517,6 +549,7 @@ addLayer("t", {
         11: {
             title: "Plant new trees in your backyard",
             cost(x) { return new Decimal(9).pow(x) },
+            canBuyMax: true,
             display() {
                 let data = tmp[this.layer].buyables[this.id]
                 let txt = ""
@@ -543,6 +576,7 @@ addLayer("t", {
             title: "Start seeding in an abandoned field",
             cost(x) { return new Decimal(7).pow(x) },
             unlocked() { return hasMilestone('t',1)},
+            canBuyMax: true,
             display() {
                 let data = tmp[this.layer].buyables[this.id]
                 let txt = ""
@@ -568,6 +602,7 @@ addLayer("t", {
         13: {
             title: "Scatter cones in the woods.",
             cost(x) { return new Decimal(5).pow(x) },
+            canBuyMax: true,
             unlocked() { return getBuyableAmount('y', 22).gte(1)},
             display() {
                 let data = tmp[this.layer].buyables[this.id]
@@ -594,6 +629,7 @@ addLayer("t", {
         14: {
             title: "Start a Christmas tree farm of your own.",
             cost(x) { return new Decimal(3).pow(x) },
+            canBuyMax: true,
             unlocked() { return hasChallenge('c',11) },
             display() {
                 let data = tmp[this.layer].buyables[this.id]
@@ -938,6 +974,7 @@ addLayer("s", {
                 player.s.snowflakesSpent = player.s.snowflakesSpent.plus(tmp.s.upgrades[this.id].cost)
             },
             effect() {
+                if (hasMilestone('f',5)) return new Decimal(10).pow(100)
                 return new Decimal(10)
             },
             effectDisplay() { return format(upgradeEffect(this.layer, this.id))+"x" },
@@ -1250,9 +1287,9 @@ addLayer("y", {
         || canBuyBuyable('y',63) 
         || canBuyBuyable('y',64) 
         || canBuyBuyable('y',71) 
-        || canBuyBuyable('y',22) 
-        || canBuyBuyable('y',23) 
-        || canBuyBuyable('y',24) 
+        || canBuyBuyable('y',72) 
+        || canBuyBuyable('y',73) 
+        || canBuyBuyable('y',74) 
     },
     row: 2, // Row the layer is in on the tree (0 is the first row)
     hotkeys: [
@@ -1408,9 +1445,9 @@ addLayer("y", {
                 setBuyableAmount("y", 63, new Decimal(0))
                 setBuyableAmount("y", 64, new Decimal(0))
                 setBuyableAmount("y", 71, new Decimal(0))
-                setBuyableAmount("y", 22, new Decimal(0))
-                setBuyableAmount("y", 23, new Decimal(0))
-                setBuyableAmount("y", 24, new Decimal(0))
+                setBuyableAmount("y", 72, new Decimal(0))
+                setBuyableAmount("y", 73, new Decimal(0))
+                setBuyableAmount("y", 74, new Decimal(0))
                 doReset(this.layer, true)
             },
             style() {
@@ -1969,11 +2006,86 @@ addLayer("y", {
                 }
             },
         },
+        72: {
+            title: "Bringing Home The Good Stuff",
+            cost() { return new Decimal(1) },
+            unlocked() { return player.mv.unlocked},
+            display() {
+                let data = tmp[this.layer].buyables[this.id]
+                let txt = ""
+                txt = txt + "\nLiving at your own means bringing something with you to the family Christmas party. Them's the rules. \n\n  Unlock a second dessert option for the Christmas feast.\n\n"
+                txt = txt + "Requires " + format(data.cost) + " Hearth Flames"
+                return txt
+            },
+            canAfford() {
+                return layers.y.hearthFlames().sub(player.y.hearthFlamesSpent).gte(this.cost()) &&
+                    getBuyableAmount(this.layer, this.id).lt(1)
+            },
+            buy() {
+                setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
+                player[this.layer].hearthFlamesSpent = player[this.layer].hearthFlamesSpent.add(this.cost())
+            },
+            style() {
+                return {
+                    backgroundColor: getBuyableAmount(this.layer, this.id).gte(1) ? "#eebe22":"#59452f",
+                }
+            },
+        },
+        73: {
+            title: "Final Break",
+            cost() { return new Decimal(1) },
+            unlocked() { return player.f.unlocked && false},
+            display() {
+                let data = tmp[this.layer].buyables[this.id]
+                let txt = ""
+                txt = txt + "\nThere was a bit of melancholy, knowing this was my last one. \n\n You can merge packed toys above level 35.\n\n"
+                txt = txt + "Requires " + format(data.cost) + " Hearth Flames"
+                return txt
+            },
+            canAfford() {
+                return layers.y.hearthFlames().sub(player.y.hearthFlamesSpent).gte(this.cost()) &&
+                    getBuyableAmount(this.layer, this.id).lt(1)
+            },
+            buy() {
+                setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
+                player[this.layer].hearthFlamesSpent = player[this.layer].hearthFlamesSpent.add(this.cost())
+            },
+            style() {
+                return {
+                    backgroundColor: getBuyableAmount(this.layer, this.id).gte(1) ? "#eebe22":"#59452f",
+                }
+            },
+        },
+        74: {
+            title: "Final Break",
+            cost() { return new Decimal(1) },
+            unlocked() { return player.f.unlocked && false},
+            display() {
+                let data = tmp[this.layer].buyables[this.id]
+                let txt = ""
+                txt = txt + "\nThere was a bit of melancholy, knowing this was my last one. \n\n You can merge packed toys above level 35.\n\n"
+                txt = txt + "Requires " + format(data.cost) + " Hearth Flames"
+                return txt
+            },
+            canAfford() {
+                return layers.y.hearthFlames().sub(player.y.hearthFlamesSpent).gte(this.cost()) &&
+                    getBuyableAmount(this.layer, this.id).lt(1)
+            },
+            buy() {
+                setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
+                player[this.layer].hearthFlamesSpent = player[this.layer].hearthFlamesSpent.add(this.cost())
+            },
+            style() {
+                return {
+                    backgroundColor: getBuyableAmount(this.layer, this.id).gte(1) ? "#eebe22":"#59452f",
+                }
+            },
+        },
     },
     upgrades: {
         11: {
             title: "Pick out a Christmas ham.",
-            description: "Greatly boost spaerk gain.",
+            description: "Greatly boost spark gain.",
             cost: new Decimal("1e83"),
             effect() {
                 return new Decimal("1e1000")
@@ -2384,6 +2496,7 @@ addLayer("l", {
         base = base.pow(player.l.points)
         if (hasUpgrade('l',53)) base = base.pow(upgradeEffect('l',53))
         if (hasUpgrade('l',62)) base = base.pow(upgradeEffect('l',62))
+        if (hasUpgrade('l',62)) base = base.pow(upgradeEffect('l',63))
         return base
     },
     effectDescription() {
@@ -2813,14 +2926,14 @@ addLayer("l", {
         63: {
             fullDisplay() { 
                 req = new Decimal(10)
-                return "<b>Essence of ???</b><br><br>Boosts ??? by the Legacy Boost.<br><br>Requires ???/???" 
+                return "<b>Essence of Movies</b><br>Raises the Legacy Boost based on the Legacy Boost.<br>Currently: ^" + format(upgradeEffect(this.layer, this.id))+"<br><br>Requires "+formatWhole(player.mv.points)+"/"+formatWhole(req)+" Christmas movies." 
             },
             cost: new Decimal(0),
             effect() {
-                return tmp.l.effect
+                return tmp.l.effect.max(1).log(10).max(1).div(4.5).div(100).add(1)
             },
             canAfford() { 
-                return false
+                return player.mv.points.gte(10)
             },
             unlocked() { 
                 return getBuyableAmount('y',32).gte(1)
@@ -2980,7 +3093,9 @@ addLayer("o", {
         base = layers.o.ornamentsBase()
         amt = base.times(player.o.points).sub(player.o.ornamentsSpent)
         if (hasUpgrade('li',13)) amt = amt.add(upgradeEffect('li',13).floor())
-        if (hasMilestone('cu',4)) amt = amt.add(3)
+        if (hasUpgrade('mv',11)) amt = amt.add(upgradeEffect('mv',11).floor())
+        if (hasMilestone('cu',4) && hasUpgrade('mv',22)) amt = amt.add(new Decimal(3).times(upgradeEffect('mv',22)))
+        if (hasMilestone('cu',4) && !hasUpgrade('mv',22)) amt = amt.add(3)
         amt = amt.add(buyableEffect('g',13))
         amt = amt.add(player.o.prodOrnaments)
         return amt
@@ -2989,7 +3104,9 @@ addLayer("o", {
         base = layers.o.ornamentsBase()
         amt = base.times(player.o.points)
         if (hasUpgrade('li',13)) amt = amt.add(upgradeEffect('li',13).floor())
-        if (hasMilestone('cu',4)) amt = amt.add(3)
+        if (hasUpgrade('mv',11)) amt = amt.add(upgradeEffect('mv',11).floor())
+        if (hasMilestone('cu',4) && hasUpgrade('mv',22)) amt = amt.add(new Decimal(3).times(upgradeEffect('mv',22)))
+        if (hasMilestone('cu',4) && !hasUpgrade('mv',22)) amt = amt.add(3)
         amt = amt.add(player.o.prodOrnaments)
         return amt
     },
@@ -3462,6 +3579,7 @@ addLayer("st", {
     effect() {
         eff = new Decimal(888)
         if (hasResearch(33)) eff = eff.times(researchEffect(33))
+        if (hasUpgrade('mv',12)) eff = eff.pow(upgradeEffect('mv',12))
         if (hasUpgrade('r',32)) eff = eff.pow(tmp.r.effect)
         return eff.pow(player.st.points)
     },
@@ -4518,6 +4636,7 @@ addLayer("li", {
                 return new Decimal(125)
             },
             effect() {
+                if (hasUpgrade('mv',13)) return player.li.magentaLight.add(1).pow(upgradeEffect('mv',13))
                 return player.li.magentaLight.add(1)
             },
             effectDisplay() { return format(upgradeEffect(this.layer, this.id)) + "x" },
@@ -4842,7 +4961,11 @@ addLayer("w", {
             cost: new Decimal(0),
             branches: [[21]],
             fullDisplay() {
-                return "<b>Dining Room Door</b><br><br>Raise christmas cheer gain by ^1.005."
+                return "<b>Dining Room Door</b><br><br>Raise christmas cheer gain by ^" + format(upgradeEffect(this.layer, this.id), precision = 3)
+            },
+            effect() {
+                if (hasUpgrade('mv',21)) return new Decimal(1.005).times(upgradeEffect('mv',21))
+                return new Decimal(1.005)
             },
             style() {
                 let owned = hasUpgrade(this.layer, this.id)
@@ -5500,6 +5623,7 @@ addLayer("cu", {
                 return hasUpgrade('cu',82)
             },
             effectDescription(){
+                if (hasUpgrade('mv',22)) return "Get " + formatWhole(upgradeEffect('mv',22)) + " bonus ornaments"
                 return "Get 3 bonus ornaments."
             },
         },
@@ -6877,6 +7001,7 @@ addLayer("j", {
                 return player.j.points.gte(LEVELS[10])
             },
             effectDescription() {
+                if (hasUpgrade('mv',23)) return "Reward: Complete your caroling route, and multiply<br>Christmas cheer by the square root of your joy.<br> Currently: " + format(player.j.points.pow(0.5).add(1).pow(upgradeEffect('mv',23)))
                 return "Reward: Complete your caroling route, and multiply<br>Christmas cheer by the square root of your joy.<br> Currently: " + format(player.j.points.pow(0.5).add(1))
             },
         },
@@ -8078,6 +8203,7 @@ addLayer("g", {
                 addBuyables("g", this.id, 1)
             },
             effect(x) {
+                if(hasUpgrade('mv',32)) return new Decimal(1e5).pow(x).pow(upgradeEffect('mv',32))
                 return new Decimal(1e5).pow(x)
             },
             display() {
@@ -9194,6 +9320,7 @@ addLayer("le", {
         return "Collect 1/5/25 letters to sort (sort the ones you have before you take more!)"
     },
     effect() {
+        if (hasUpgrade('mv',33)) return Decimal.max(1,player.le.spirit).pow(2).pow(upgradeEffect('mv',33))
         return Decimal.max(1,player.le.spirit).pow(2)
     },
     effectDescription() {
@@ -12003,7 +12130,8 @@ addLayer("q", {
                     electronicAndChute &&
                     workshopWoodenToyMakerCount() > 0 &&
                     workshopStuffedToyMakerCount() == 1 &&
-                    workshopHighestElectronicStands() > 0
+                    workshopHighestElectronicStands() > 0 &&
+                    getBuyableAmount('y',63).gte(1)
             }
         },
     },
@@ -12244,7 +12372,7 @@ addLayer("wp", {
         "prestige-button",
         "blank",
         ["display-text", function() {
-            return "Wrapped presents give a bonus, additive to regular toy bonuses, that is the regular toy formula raised ^2.<br>Tbis can be seen in the effect text in the toy layer"
+            return "Wrapped presents give a bonus, additive to regular toy bonuses, that is the regular toy formula raised ^2.<br>This can be seen in the effect text in the toy layer"
         }, {}],
         "blank",
         ["display-text", function() {
@@ -12905,6 +13033,183 @@ addLayer("f", {
             requirementDescription: "5 feast provisions: Christmas pudding",
             effectDescription: "Unlock 'Essence of Feasts'",
             done() { return player.f.points.gte(5) }
+        },
+        5: {
+            requirementDescription: "6 feast provisions: Pie and ice cream",
+            effectDescription: "Raise 'Stay inside and read' to ^100",
+            unlocked() {
+                return getBuyableAmount('y',72).gte(1)
+            },
+            done() { return player.f.points.gte(6) && getBuyableAmount('y',72).gte(1) }
+        },
+    },
+})
+
+addLayer("mv", {
+    name: "Christmas movies",
+    symbol: "MV",
+    position: 1,
+
+    color: "#5f4b4b",
+    branches: [['q',2]],
+
+    startData() {
+        return {
+            unlocked: false,
+            points: new Decimal(0),
+        }
+    },
+
+    requires: new Decimal("2.3e1000000"),
+    resource: "Christmas movies",
+    baseResource: "Christmas cheer",
+    baseAmount() {
+        return player.points
+    },
+
+    type: "static",
+    base: new Decimal("1e250000"),
+    exponent: new Decimal(1), // Adjust this later.
+
+    gainMult() {
+        return new Decimal(1)
+    },
+
+    gainExp() {
+        return new Decimal(1)
+    },
+
+    effect() {
+        return new Decimal(1)
+    },
+    effectDescription() {
+        return "which you intend to watch before Christmas.<br>You can watch " + tmp.mv.effect + " of them for the first time this year."
+    },
+
+    row: 6,
+
+    canBuyMax() {
+        return false
+    },
+
+    autoPrestige() { return false },
+    resetsNothing() { return false },
+
+    hotkeys: [
+        {
+            key: "v",
+            description: "F: reset Christmas movies",
+            onPress() {
+                if (canReset(this.layer)) doReset(this.layer)
+            }
+        },
+    ],
+
+    layerShown() {
+        return player.wp.unlocked
+    },
+
+    tabFormat: [
+        ["infobox", "lore"],
+        "main-display",
+        "prestige-button",
+        "blank",
+        ["display-text", "Each set of Christmas movies must be watched before the next set."],
+        ["display-text", "You will watch all of these movies before Christmas."],
+        "blank",
+        "milestones",
+        "blank",
+        "upgrades",
+        "blank",
+        "blank",
+        "blank",
+        "blank",
+        "blank",
+    ],
+
+    update(diff) {
+
+    },
+
+    infoboxes: {
+        lore: {
+            title: "All The Classics",
+            body() {
+                return "The Christmas feast was a success! Everyone is full of delicious food, and they've all settled into the living room to watch all of the best Christmas movies, as your family does every year. However, you have earned yourself a special privledge by hosting Christmas this year. You get to choose what order you watch the movies in the three categories of movies. It's your family's highest honour, and you aren;t going to wield it lightly. Best choose wisely. Your sibling looks like they're already planning next year's Christmas..."
+            },
+        },
+    },
+
+    upgrades: {
+        11: {
+            title: "How the Grinch Stole Christmas",
+            description: "Add 100 extra Christmas ornaments.",
+            cost() { return new Decimal(player.mv.upgrades.length + 1) },
+            pay() {},
+            effect() { return new Decimal(100) },
+        },
+        12: {
+            title: "Frosty the Snowman",
+            description: "Cube the stocking base",
+            cost() { return new Decimal(player.mv.upgrades.length + 1) },
+            pay() {},
+            effect() { return new Decimal(3) },
+        },
+        13: {
+            title: "Rudolph the Red-Nosed Reindeer",
+            description: "Raise 'My partner's favourite lights' by ^25",
+            cost() { return new Decimal(player.mv.upgrades.length + 1) },
+            pay() {},
+            effect() { return new Decimal(25) },
+        },
+        21: {
+            title: "Home Alone",
+            description: "Multiply the 'Dining Room Door' effect by 1.002x",
+            cost() { return new Decimal(player.mv.upgrades.length + 1) },
+            pay() {},
+            effect() { return new Decimal(1.002) },
+            unlocked() { return player.mv.upgrades.length >= 3 },
+        },
+        22: {
+            title: "The Polar Express",
+            description: "Multiply the 'Sit in Santa's sleigh Quest reward by 27x",
+            cost() { return new Decimal(player.mv.upgrades.length + 1) },
+            pay() {},
+            effect() { return new Decimal(27) },
+            unlocked() { return player.mv.upgrades.length >= 3 },
+        },
+        23: {
+            title: "A Christmas Carol",
+            description: "Raise the Level 10 joy effect by ^36",
+            cost() { return new Decimal(player.mv.upgrades.length + 1) },
+            pay() {},
+            effect() { return new Decimal(36) },
+            unlocked() { return player.mv.upgrades.length >= 3 },
+        },
+        31: {
+            title: "Holiday Inn",
+            description: "Bosst Christmas cheer based on your highest normal mode sledding score.",
+            cost() { return new Decimal(player.mv.upgrades.length + 1) },
+            pay() {},
+            effect() { return player.sled.bestScore.pow(player.sled.bestEvents).pow(20) },
+            effectDisplay() { return format(upgradeEffect(this.layer, this.id))+"x" },
+            unlocked() { return player.mv.upgrades.length >= 6 },
+        },
+        32: {
+            title: "The Santa Clause",
+            description: "Raise the 'Gingerbread Bungalow' effect by ^150.",
+            cost() { return new Decimal(player.mv.upgrades.length + 1) },
+            pay() {},
+            effect() { return new Decimal(150) },
+            unlocked() { return player.mv.upgrades.length >= 6 },
+        },
+        33: {
+            title: "Miracle on 34th Street",
+            description: "Raise the Christmas spirit effect by ^64.",
+            cost() { return new Decimal(player.mv.upgrades.length + 1) },
+            pay() {},
+            effect() { return new Decimal(64) },
+            unlocked() { return player.mv.upgrades.length >= 6 },
         },
     },
 })
