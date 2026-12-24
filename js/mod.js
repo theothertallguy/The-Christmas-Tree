@@ -12,11 +12,16 @@ let modInfo = {
 
 // Set your version in num and name
 let VERSION = {
-	num: "0.23",
-	name: "December 23rd: Christmas Movies",
+	num: "0.24",
+	name: "December 24th: Dream Zones",
 }
 
 let changelog = `<h1>Changelog:</h1><br>
+	<h3>v0.24</h3><br>
+		- Added dream zones<br>
+		- Added the twenty-third fireplace<br>
+		- Balanced movies and the later essences to be stronger initially and more flavourful<br>
+		- Removed Christmas spirit NaN explosion<br>
 	<h3>v0.23</h3><br>
 		- Added Christmas movies<br>
 		- Added the twenty-second fireplace<br>
@@ -197,7 +202,7 @@ let changelog = `<h1>Changelog:</h1><br>
 		- Added Christmas cheer.<br>
 		- Added Christmas magic.`
 
-let winText = `Congratulations! You have reached the goal for Day 23. Come back tomorrow for Day 24!`
+let winText = `Congratulations! You have reached the goal for Day 24. Come back tomorrow for Day 25!`
 
 // If you add new functions anywhere inside of a layer, and those functions have an effect when called, add them here.
 // (The ones here are examples, all official functions are already taken care of)
@@ -228,6 +233,7 @@ function getPointGen() {
 	if (hasUpgrade('m',22)) gain = gain.times(upgradeEffect('m',22))
 	if (hasUpgrade('m',33)) gain = gain.times(upgradeEffect('m',33))
 	if (hasUpgrade('mv',31)) gain = gain.times(upgradeEffect('mv',31))
+	if (hasUpgrade('mv',41)) gain = gain.times(upgradeEffect('mv',41))
 	if (hasUpgrade('li',27)) gain = gain.times(upgradeEffect('li',27))
 	if (hasUpgrade('toy',32)) gain = gain.times(upgradeEffect('toy',32))
 	if (hasMilestone('cu',1))gain = gain.times(1000)
@@ -268,7 +274,7 @@ var displayThings = [
 
 // Determines when the game "ends"
 function isEndgame() {
-	return player.points.gte("2.4e3333333")
+	return player.points.gte("2.5e8333333")
 }
 
 

@@ -26,11 +26,13 @@ addLayer("m", {
             "blank", 
             "blank", ],
     passiveGeneration() { 
+    if (inChallenge('dz', 11)) return 0
         if (inChallenge('c', 21)) return 0
         if (hasMilestone('s',1) && getBuyableAmount('y', 23).gte(1)) return 1   
         return hasMilestone('s',1) ? 0.1 : 0 
     },
     update(diff) {
+        if (inChallenge('dz', 11)) return
 		if (hasUpgrade('m',32)) player[this.layer].points = player[this.layer].points.add(upgradeEffect('m',32).times(diff));
 	},
     gainMult() { // Calculate the multiplier for main currency from bonuses
@@ -56,6 +58,7 @@ addLayer("m", {
         if (hasUpgrade('r',11)) exp = exp.times(tmp.r.effect)
         if (player.ex.unlocked) exp = exp.times(new Decimal(0.001).times(exHighestLevel()).add(1))
         if (hasUpgrade('m',44)) exp = exp.times(upgradeEffect('m', 44))
+        if (hasChallenge('dz',11)) exp = exp.times(1.01)
         return exp
     },
     doReset(resettingLayer) {
@@ -72,6 +75,7 @@ addLayer("m", {
         }
     },
     getResetGain() {
+        if (inChallenge('dz', 11)) return new Decimal(0)
         bonus = upgradeEffect('l',21)
         if (inChallenge('c', 21) && hasUpgrade('l',21)) return tmp.l.effect
         if (inChallenge('c', 21)) return new Decimal(1)
@@ -95,6 +99,7 @@ addLayer("m", {
             title: "Check the calendar.",
             description: "Generate 1 Christmas cheer per layer unlocked.",
             effect() {
+                if (player['dz'].unlocked) return new Decimal(24)
                 if (player['mv'].unlocked) return new Decimal(23)
                 if (player['f'].unlocked) return new Decimal(22)
                 if (player['ex'].unlocked) return new Decimal(21)
@@ -120,6 +125,7 @@ addLayer("m", {
                 return new Decimal(1)
             },
             effectDisplay() { 
+                if (player['dz'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['mv'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"rd"
                 if (player['f'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"nd"
                 if (player['ex'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"st"
@@ -344,7 +350,7 @@ addLayer("m", {
         },
         44: {
             title: "Get up to check on the house.",
-            description: "Raise Christmas magic gain by ^1.0025..",
+            description: "Raise Christmas magic gain by ^1.0025.",
             cost: new Decimal("1e363000"),
             effect() {
                 return new Decimal(1.0025)
@@ -568,8 +574,7 @@ addLayer("t", {
             },
             canAfford() { return !inChallenge('c', 11) && player[this.layer].pinecones.gte(this.cost()) },
             buy() {
-                if (!hasUpgrade('c', 11)) player[this.layer].pinecones = player[this.layer].pinecones.sub(this.cost())
-                setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
+                saplingBuyMax(this.id)
             },
         },
         12: {
@@ -595,8 +600,7 @@ addLayer("t", {
             },
             canAfford() { return !inChallenge('c', 11) && player[this.layer].pinecones.gte(this.cost()) },
             buy() {
-                if (!hasUpgrade('c', 11)) player[this.layer].pinecones = player[this.layer].pinecones.sub(this.cost())
-                setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
+                saplingBuyMax(this.id)
             },
         },
         13: {
@@ -622,8 +626,7 @@ addLayer("t", {
             },
             canAfford() { return !inChallenge('c', 11) && player[this.layer].pinecones.gte(this.cost()) },
             buy() {
-                if (!hasUpgrade('c', 11)) player[this.layer].pinecones = player[this.layer].pinecones.sub(this.cost())
-                setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
+                saplingBuyMax(this.id)
             },
         },
         14: {
@@ -649,8 +652,7 @@ addLayer("t", {
             },
             canAfford() { return !inChallenge('c', 11) && player[this.layer].pinecones.gte(this.cost()) },
             buy() {
-                if (!hasUpgrade('c', 11)) player[this.layer].pinecones = player[this.layer].pinecones.sub(this.cost())
-                setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
+                saplingBuyMax(this.id)
             },
         },
     },
@@ -760,6 +762,7 @@ addLayer("s", {
         return mult
     },
     gainExp() { // Calculate the exponent on main currency from bonuses
+        exp = new Decimal(1)
         if (hasMilestone('cu',5)) return new Decimal(1.01) 
         if (hasUpgrade('r',13)) exp = exp.times(tmp.r.effect)
         return new Decimal(1)
@@ -2032,13 +2035,13 @@ addLayer("y", {
             },
         },
         73: {
-            title: "Final Break",
+            title: "Movie Marathon",
             cost() { return new Decimal(1) },
-            unlocked() { return player.f.unlocked && false},
+            unlocked() { return player.dz.unlocked},
             display() {
                 let data = tmp[this.layer].buyables[this.id]
                 let txt = ""
-                txt = txt + "\nThere was a bit of melancholy, knowing this was my last one. \n\n You can merge packed toys above level 35.\n\n"
+                txt = txt + "\nWe had our cousins over that year, and we finally fulfilled our childhood dream of watching all ten in a row. \n\n Unlock White Christmas, the final Christmas movie.\n\n"
                 txt = txt + "Requires " + format(data.cost) + " Hearth Flames"
                 return txt
             },
@@ -2204,6 +2207,7 @@ addLayer("c", {
     passiveGeneration() { 
         return (hasMilestone('o',1)) ? 0.1 : 0 
     },
+    deactivated() { return inChallenge('dz', 12) },
     row: 2, // Row the layer is in on the tree (0 is the first row)
     hotkeys: [
         {key: "c", description: "C: Reset for cash", onPress(){if (canReset(this.layer)) doReset(this.layer)}},
@@ -2267,7 +2271,7 @@ addLayer("c", {
                 return new Decimal(1)
             },
             effect() {
-                if (hasUpgrade('c',23)) return new Decimal(1000).pow(50)
+                if (hasUpgrade('c',23)) return new Decimal(1000).pow(upgradeEffect('c',23))
                 if (hasUpgrade('w',51)) return new Decimal(1000)
                 return new Decimal(10)
             },
@@ -2334,7 +2338,9 @@ addLayer("c", {
             description: "Massively raise 'Buy saplings from the nursery'.",
             cost: new Decimal("1e45000"),
             effect() {
-                return new Decimal(50)
+                eff = new Decimal(50)
+                if(hasChallenge('dz',12)) eff = eff.pow(1.75)
+                return eff
             },
             effectDisplay() {
                 return "^" + format(upgradeEffect(this.layer, this.id)) + ""
@@ -2491,12 +2497,15 @@ addLayer("l", {
         return legacyCost(owned)
     },
     effect() {
+        if(inChallenge('dz',22)) return new Decimal(0)
         base = new Decimal(10)
         if (hasUpgrade('l',31)) base = base.times(upgradeEffect('l',31))
         base = base.pow(player.l.points)
         if (hasUpgrade('l',53)) base = base.pow(upgradeEffect('l',53))
         if (hasUpgrade('l',62)) base = base.pow(upgradeEffect('l',62))
-        if (hasUpgrade('l',62)) base = base.pow(upgradeEffect('l',63))
+        if (hasUpgrade('l',63)) base = base.pow(upgradeEffect('l',63))
+        if (hasUpgrade('l',64)) base = base.pow(upgradeEffect('l',64))
+        if (hasChallenge('dz',22)) base = base.times(240000)
         return base
     },
     effectDescription() {
@@ -2563,7 +2572,7 @@ addLayer("l", {
             },
             cost: new Decimal(0),
             effect() {
-                return tmp.l.effect
+                return tmp.l.effect.max(1)
             },
             canAfford() {
                 base = new Decimal("1e280")
@@ -2583,7 +2592,7 @@ addLayer("l", {
             },
             cost: new Decimal(0),
             effect() {
-                return tmp.l.effect.sqrt()
+                return tmp.l.effect.sqrt().max(1)
             },
             canAfford() {
                 base = new Decimal(135)
@@ -2603,7 +2612,7 @@ addLayer("l", {
             },
             cost: new Decimal(0),
             effect() {
-                return tmp.l.effect
+                return tmp.l.effect.max(1)
             },
             canAfford() {
                 base = new Decimal("1e40")
@@ -2623,7 +2632,7 @@ addLayer("l", {
             },
             cost: new Decimal(0),
             effect() {
-                return tmp.l.effect
+                return tmp.l.effect.max(1)
             },
             canAfford() { 
                 base = new Decimal(10)
@@ -2643,7 +2652,7 @@ addLayer("l", {
             },
             cost: new Decimal(0),
             effect() {
-                return tmp.l.effect
+                return tmp.l.effect.max(1)
             },
             canAfford() { 
                 base = new Decimal("1e9")
@@ -2689,7 +2698,7 @@ addLayer("l", {
             },
             cost: new Decimal(0),
             effect() {
-                return tmp.l.effect.pow(0.5)
+                return tmp.l.effect.pow(0.5).max(1)
             },
             canAfford() { 
                 return hasMilestone('st',0) && hasMilestone('st',1) && hasMilestone('st',2)
@@ -2705,7 +2714,7 @@ addLayer("l", {
             },
             cost: new Decimal(0),
             effect() {
-                return tmp.l.effect.add(1).log(10)
+                return tmp.l.effect.add(1).log(10).max(1)
             },
             canAfford() { 
                 return player.li.points.gte(10)
@@ -2798,11 +2807,11 @@ addLayer("l", {
         45: {
             fullDisplay() { 
                 req = new Decimal(1e6)
-                return "<b>Essence of Letters</b><br>Boosts Christmas spirit based on the Legacy Boost.<br>Currently: " + format(upgradeEffect(this.layer, this.id))+"<br><br>Requires "+formatWhole(player.le.spirit)+"/"+formatWhole(req)+" Christmas spirit" 
+                return "<b>Essence of Letters</b><br>Boosts Christmas spirit based on the Legacy Boost.<br>Currently: " + format(upgradeEffect(this.layer, this.id))+"x<br><br>Requires "+formatWhole(player.le.spirit)+"/"+formatWhole(req)+" Christmas spirit" 
             },
             cost: new Decimal(0),
             effect() {
-                return tmp.l.effect.pow(0.25)
+                return tmp.l.effect.pow(0.25).max(1)
             },
             canAfford() { 
                 return player.le.spirit.gte(1e6)
@@ -2925,15 +2934,15 @@ addLayer("l", {
         },
         63: {
             fullDisplay() { 
-                req = new Decimal(10)
-                return "<b>Essence of Movies</b><br>Raises the Legacy Boost based on the Legacy Boost.<br>Currently: ^" + format(upgradeEffect(this.layer, this.id))+"<br><br>Requires "+formatWhole(player.mv.points)+"/"+formatWhole(req)+" Christmas movies." 
+                req = new Decimal(9)
+                return "<b>Essence of Movies</b><br>Raises the Legacy Boost based on your total watched movies.<br>Currently: ^" + format(upgradeEffect(this.layer, this.id))+"<br><br>Requires "+formatWhole(new Decimal(player.mv.upgrades.length))+"/"+formatWhole(req)+" Christmas movies." 
             },
             cost: new Decimal(0),
             effect() {
-                return tmp.l.effect.max(1).log(10).max(1).div(4.5).div(100).add(1)
+                return new Decimal(player.mv.upgrades.length).times(0.006).add(1)
             },
             canAfford() { 
-                return player.mv.points.gte(10)
+                return new Decimal(player.mv.upgrades.length).gte(9)
             },
             unlocked() { 
                 return getBuyableAmount('y',32).gte(1)
@@ -2941,15 +2950,18 @@ addLayer("l", {
         },
         64: {
             fullDisplay() { 
-                req = new Decimal(10)
-                return "<b>Essence of ???</b><br><br>Boosts ??? by the Legacy Boost.<br><br>Requires ???/???" 
+                chal = Object.values(player.dz.challenges).reduce((total, completions) => total.add(completions), new Decimal(0))
+                req = new Decimal(4)
+                return "<b>Essence of Dreams</b><br>Raises the Legacy Boost based on your completed Strange Dreams.<br>Currently: ^" + format(upgradeEffect(this.layer, this.id))+"<br><br>Requires "+formatWhole(chal)+"/"+formatWhole(req)+" Dtrange Dreams." 
             },
             cost: new Decimal(0),
             effect() {
-                return tmp.l.effect
+                chal = Object.values(player.dz.challenges).reduce((total, completions) => total.add(completions), new Decimal(0))
+                return new Decimal(chal).times(0.01).add(1)
             },
-            canAfford() { 
-                return false
+            canAfford() {
+                chal = Object.values(player.dz.challenges).reduce((total, completions) => total.add(completions), new Decimal(0))
+                return chal.gte(4)
             },
             unlocked() { 
                 return getBuyableAmount('y',32).gte(1)
@@ -3090,6 +3102,7 @@ addLayer("o", {
         return base
     },
     ornaments() {
+        if (inChallenge('dz',21)) return new Decimal(0)
         base = layers.o.ornamentsBase()
         amt = base.times(player.o.points).sub(player.o.ornamentsSpent)
         if (hasUpgrade('li',13)) amt = amt.add(upgradeEffect('li',13).floor())
@@ -3098,6 +3111,7 @@ addLayer("o", {
         if (hasMilestone('cu',4) && !hasUpgrade('mv',22)) amt = amt.add(3)
         amt = amt.add(buyableEffect('g',13))
         amt = amt.add(player.o.prodOrnaments)
+        if (hasChallenge('dz',21)) amt = amt.add(466)
         return amt
     },
     effect() {
@@ -3108,6 +3122,7 @@ addLayer("o", {
         if (hasMilestone('cu',4) && hasUpgrade('mv',22)) amt = amt.add(new Decimal(3).times(upgradeEffect('mv',22)))
         if (hasMilestone('cu',4) && !hasUpgrade('mv',22)) amt = amt.add(3)
         amt = amt.add(player.o.prodOrnaments)
+        if (hasChallenge('dz',21)) amt = amt.add(466)
         return amt
     },
     effectDescription() {
@@ -9464,6 +9479,7 @@ addLayer("le", {
     },
     completeSort(parent, id) {
         let letter = player.le.bins[parent]
+
         if (!letter || !layers.le.letterMatches(id, letter)) return false
 
         if (layers.le.hasUnlockedChildren(id)) {
@@ -9475,12 +9491,14 @@ addLayer("le", {
             player.le.bins[parent] = null
             player.le.points = player.le.points.sub(1).max(0)
 
-            let baseSpirit = [31, 33].includes(id) ? 1 :
+            let baseSpirit = new Decimal(
+                [31, 33].includes(id) ? 1 :
                 [22, 23, 42, 43].includes(id) ? 10 : 100
-
-            player.le.spirit = player.le.spirit.add(
-                baseSpirit * layers.le.getSpiritMultiplier()
             )
+
+            let spiritGain = baseSpirit.times(layers.le.getSpiritMultiplier())
+
+            player.le.spirit = player.le.spirit.add(spiritGain)
         }
 
         if (parent === 32) {
@@ -12714,7 +12732,7 @@ const EX_UPGRADE_TEXT = {
     41: ["Make detailed maps of the inside of the sack", "Packed toys spawn 3 levels higher"],
     42: ["Ask the elves to use both hands", "Spawn 2 toys each time instead of 1"],
     43: ["Give the elves some forklifts", "Auto merge and toy spawning work 0.5 seconds faster (1->0.5)"],
-    44: ["Establish a permanent expansion channel", "Extra space upgrades no longer spend extra space, and gain it without resetting"],
+    44: ["Establish an expansion channel", "Extra space upgrades no longer spend extra space, and gain it without resetting"],
 
     51: ["Start final packing preparations", "Auto merge tries merging the highest pair on the board as well"],
     52: ["Widen the chutes", "Every 17th toy spawns 7 levels higher"],
@@ -12964,8 +12982,18 @@ addLayer("f", {
         return false
     },
 
-    autoPrestige() { return false },
-    resetsNothing() { return false },
+    doReset(resettingLayer) {
+        if (layers[resettingLayer].row > this.row) {
+            let keep = []
+
+            if (hasUpgrade('dz',12)) keep.push("milestones")
+
+            layerDataReset("f", keep)
+        }
+    },
+
+    autoPrestige() { return hasUpgrade('dz',11) },
+    resetsNothing() { return hasUpgrade('dz',12)  },
 
     hotkeys: [
         {
@@ -13092,13 +13120,18 @@ addLayer("mv", {
         return false
     },
 
-    autoPrestige() { return false },
-    resetsNothing() { return false },
+
+    autoPrestige() { return hasUpgrade('dz',13) },
+    resetsNothing() { return hasUpgrade('dz',14)  },
+    wcSub() {
+        if (!hasUpgrade('mv',41)) return new Decimal(0)
+        return new Decimal(1)
+    },
 
     hotkeys: [
         {
             key: "v",
-            description: "F: reset Christmas movies",
+            description: "V: reset Christmas movies",
             onPress() {
                 if (canReset(this.layer)) doReset(this.layer)
             }
@@ -13117,8 +13150,6 @@ addLayer("mv", {
         ["display-text", "Each set of Christmas movies must be watched before the next set."],
         ["display-text", "You will watch all of these movies before Christmas."],
         "blank",
-        "milestones",
-        "blank",
         "upgrades",
         "blank",
         "blank",
@@ -13129,6 +13160,16 @@ addLayer("mv", {
 
     update(diff) {
 
+    },
+
+    doReset(resettingLayer) {
+        if (layers[resettingLayer].row > this.row) {
+            let keep = []
+
+            if (hasUpgrade('dz',14)) keep.push("upgrades")
+
+            layerDataReset("mv", keep)
+        }
     },
 
     infoboxes: {
@@ -13144,72 +13185,237 @@ addLayer("mv", {
         11: {
             title: "How the Grinch Stole Christmas",
             description: "Add 100 extra Christmas ornaments.",
-            cost() { return new Decimal(player.mv.upgrades.length + 1) },
+            cost() { return new Decimal(player.mv.upgrades.length + 1).sub(layers.mv.wcSub()) },
             pay() {},
             effect() { return new Decimal(100) },
         },
         12: {
             title: "Frosty the Snowman",
             description: "Cube the stocking base",
-            cost() { return new Decimal(player.mv.upgrades.length + 1) },
+            cost() { return new Decimal(player.mv.upgrades.length + 1).sub(layers.mv.wcSub()) },
             pay() {},
             effect() { return new Decimal(3) },
         },
         13: {
             title: "Rudolph the Red-Nosed Reindeer",
             description: "Raise 'My partner's favourite lights' by ^25",
-            cost() { return new Decimal(player.mv.upgrades.length + 1) },
+            cost() { return new Decimal(player.mv.upgrades.length + 1).sub(layers.mv.wcSub()) },
             pay() {},
             effect() { return new Decimal(25) },
         },
         21: {
             title: "Home Alone",
             description: "Multiply the 'Dining Room Door' effect by 1.002x",
-            cost() { return new Decimal(player.mv.upgrades.length + 1) },
+            cost() { return new Decimal(player.mv.upgrades.length + 1).sub(layers.mv.wcSub()) },
             pay() {},
             effect() { return new Decimal(1.002) },
-            unlocked() { return player.mv.upgrades.length >= 3 },
+            unlocked() { return hasUpgrade('mv',11) && hasUpgrade('mv',12) && hasUpgrade('mv',13) },
         },
         22: {
             title: "The Polar Express",
-            description: "Multiply the 'Sit in Santa's sleigh Quest reward by 27x",
-            cost() { return new Decimal(player.mv.upgrades.length + 1) },
+            description: "Multiply the 'Sit in Santa's sleigh Quest reward by 36x",
+            cost() { return new Decimal(player.mv.upgrades.length + 1).sub(layers.mv.wcSub()) },
             pay() {},
-            effect() { return new Decimal(27) },
-            unlocked() { return player.mv.upgrades.length >= 3 },
+            effect() { return new Decimal(36) },
+            unlocked() { return hasUpgrade('mv',11) && hasUpgrade('mv',12) && hasUpgrade('mv',13) },
         },
         23: {
             title: "A Christmas Carol",
             description: "Raise the Level 10 joy effect by ^36",
-            cost() { return new Decimal(player.mv.upgrades.length + 1) },
+            cost() { return new Decimal(player.mv.upgrades.length + 1).sub(layers.mv.wcSub()) },
             pay() {},
             effect() { return new Decimal(36) },
-            unlocked() { return player.mv.upgrades.length >= 3 },
+            unlocked() { return hasUpgrade('mv',11) && hasUpgrade('mv',12) && hasUpgrade('mv',13) },
         },
         31: {
             title: "Holiday Inn",
             description: "Bosst Christmas cheer based on your highest normal mode sledding score.",
-            cost() { return new Decimal(player.mv.upgrades.length + 1) },
+            cost() { return new Decimal(player.mv.upgrades.length + 1).sub(layers.mv.wcSub()) },
             pay() {},
-            effect() { return player.sled.bestScore.pow(player.sled.bestEvents).pow(20) },
+            effect() { return player.sled.bestScore.pow(player.sled.bestEvents).pow(22) },
             effectDisplay() { return format(upgradeEffect(this.layer, this.id))+"x" },
-            unlocked() { return player.mv.upgrades.length >= 6 },
+            unlocked() { return hasUpgrade('mv',21) && hasUpgrade('mv',22) && hasUpgrade('mv',23) },
         },
         32: {
             title: "The Santa Clause",
             description: "Raise the 'Gingerbread Bungalow' effect by ^150.",
-            cost() { return new Decimal(player.mv.upgrades.length + 1) },
+            cost() { return new Decimal(player.mv.upgrades.length + 1).sub(layers.mv.wcSub()) },
             pay() {},
             effect() { return new Decimal(150) },
-            unlocked() { return player.mv.upgrades.length >= 6 },
+            unlocked() { return hasUpgrade('mv',21) && hasUpgrade('mv',22) && hasUpgrade('mv',23) },
         },
         33: {
             title: "Miracle on 34th Street",
             description: "Raise the Christmas spirit effect by ^64.",
-            cost() { return new Decimal(player.mv.upgrades.length + 1) },
+            cost() { return new Decimal(player.mv.upgrades.length + 1).sub(layers.mv.wcSub()) },
             pay() {},
             effect() { return new Decimal(64) },
-            unlocked() { return player.mv.upgrades.length >= 6 },
+            unlocked() { return hasUpgrade('mv',21) && hasUpgrade('mv',22) && hasUpgrade('mv',23) },
+        },
+        41: {
+            title: "White Christmas",
+            description: "Multiply Christmas cheer gain by 1e625.",
+            cost() { return new Decimal(0) },
+            pay() {},
+            effect() { return new Decimal("1e625") },
+            unlocked() { return getBuyableAmount('y',73).gte(1) },
+        },
+    },
+})
+
+addLayer("dz", {
+    name: "dream zones",
+    symbol: "DZ",
+    position: 0,
+
+    color: "#795050",
+    branches: [['f',2]],
+
+    startData() {
+        return {
+            unlocked: false,
+            points: new Decimal(0),
+        }
+    },
+
+    requires: new Decimal("2.4e3333333"),
+    resource: "dream zones",
+    baseResource: "Christmas cheer",
+    baseAmount() {
+        return player.points
+    },
+
+    type: "static",
+    base: new Decimal("1e1111111"),
+    exponent: new Decimal(1), // Adjust this later.
+
+    gainMult() {
+        return new Decimal(1)
+    },
+
+    gainExp() {
+        return new Decimal(1)
+    },
+
+    effect() {
+        return new Decimal(1)
+    },
+    effectDescription() {
+        return "which may lead to strange visions of Christmas you never expected to see."
+    },
+
+    row: 7,
+
+    canBuyMax() {
+        return false
+    },
+
+    autoPrestige() { return false },
+    resetsNothing() { return false },
+
+    hotkeys: [
+        {
+            key: "z",
+            description: "Z: Reset for dream zones",
+            onPress() {
+                if (canReset(this.layer)) doReset(this.layer)
+            }
+        },
+    ],
+
+    layerShown() {
+        return player.wp.unlocked
+    },
+
+    tabFormat: [
+        ["infobox", "lore"],
+        "main-display",
+        "prestige-button",
+        "blank",
+        "upgrades",
+        "blank",
+        ["display-text", "To unlock a Strange Dream, you need the fourth vision upgrade and a corresponding number of dream zones.<br>"],
+        "blank",
+        "challenges",
+        "blank",
+        "blank",
+        "blank",
+        "blank",
+        "blank",
+    ],
+
+    update(diff) {
+
+    },
+
+    infoboxes: {
+        lore: {
+            title: "Dancing In Your Head",
+            body() {
+                return "What a month! You've seen ghosts, decorated the house, done all your favourite Christmas activities, and even helped Santa Claus get ready for Christmas! All that, and you still managed to pull off the perfect multi-day Christmas get together with your family. After watching one last movie, you head to sleep, excited for what Santa has planned for you and your family. You are quite tired, however. The excitement of the month may be taking a toll on you. You're definitely going to have to catch up on sleep after this. Hopefully your dreams won't be affected. You've had some particularly strange ones in the past when you're this exhausted..."
+            },
+        },
+    },
+
+    upgrades: {
+        11: {
+            title: "Visions of turkey drumsticks.",
+            description: "Automatically reset for feast provisions.",
+            currencyDisplayName: "Christmas cheer",
+            currencyInternalName: "points",
+            cost: new Decimal("1e300000"),
+        },
+        12: {
+            title: "Visions of sugar plums.",
+            description: "Feast provisions reset nothing, and keep their milestones.",
+            currencyDisplayName: "Christmas cheer",
+            currencyInternalName: "points",
+            cost: new Decimal("1e1300000"),
+        },
+        13: {
+            title: "Visions of Hallmark",
+            description: "Automatically reset for Christmas movies.",
+            currencyDisplayName: "Christmas cheer",
+            currencyInternalName: "points",
+            cost: new Decimal("1e2300000"),
+        },
+        14: {
+            title: "Visions of a Nightmare",
+            description: "Christmas movies reset nothing, keep watched movies, and unlock the first Strange Dream.",
+            currencyDisplayName: "Christmas cheer",
+            currencyInternalName: "points",
+            cost: new Decimal("1e3300000"),
+        },
+    },
+
+    challenges: {
+        11: {
+            name: "Strange Dream<br>of Scientific<br>Absolutism",
+            challengeDescription: "You cannot gain Christmas magic. <i>\"Well, magic is impossible. Obviously. Why are we even arguing this point? It's not like Santa is real. Get a grip.\"</i>",
+            goal: new Decimal("1e67676"),
+            rewardDescription: "All Christmas magic gain is raised ^1.01. <i>\"See? All you<br>have to do is believe.\"</i>",
+            unlocked() { return hasUpgrade("dz", 14) },
+        },
+        12: {
+            name: "Strange Dream<br>of a Vow<br>of Poverty",
+            challengeDescription: "You have no access to any of the cash layer's effects or features <i>\"Christmas feels like such a capitalist holiday.\"</i>",
+            goal: new Decimal("1e1111111"),
+            rewardDescription: "Raise the effect of 'Pay for your groceries' by ^1.75. <i>\"I understand why the monks do it, but<br>it's not for me.\"</i>",
+            unlocked() { return hasChallenge("dz", 11) && player.dz.points.gte(2) },
+        },
+        21: {
+            name: "Strange Dreams of a Destructive Kitten",
+            challengeDescription: "You cannot have any ornaments. <i>\"Surely if we only put them on the top half, it will be okay, right?\"</i>",
+            goal: new Decimal("1e2000000"),
+            rewardDescription: "You can put up 466 more ornaments. <i>\"We are definitely<br>anchoring the tree to the wall<br>in the morning. I do not want<br>to risk it.\"</i>",
+            unlocked() { return hasChallenge("dz", 11) && player.dz.points.gte(3) },
+        },
+        22: {
+            name: "Strange Dream of<br>Sudden Amnesia",
+            challengeDescription: "The Legacy Boost is 0. <i>\"Who am I?<br>Where am I? Did I miss Christmas?<br>The whole month? Am I too late?\"</i>",
+            goal: new Decimal("1e3579753"),
+            rewardDescription: "Multiply the legacy boost by 24000x after all other bonuses. <i>\"Of course! It's almost Christmas<br>morning. Best go back to sleep<br>to not disturb Santa.\"</i>",
+            unlocked() { return hasChallenge("dz", 11) && player.dz.points.gte(4) },
         },
     },
 })
