@@ -1,3 +1,13 @@
+function bonusJoy() {
+    return hasUpgrade('mv',23) ? player.j.points.max("1.42e208") : player.j.points
+}
+function bonusCuriosity() {
+    return hasUpgrade('mv',23) ? player.cu.points.max("3.99e170") : player.cu.points
+}
+function bonusSpirit() {
+    return hasUpgrade('mv',33) ? player.le.spirit.max("1.28e42") : player.le.spirit
+}
+
 addLayer("m", {
     name: "magic", // This is so optional, only used in a few places, If absent it just uses the layer id.
     symbol: "M", // This appears on the layer's node. Default is the id with the first letter capitalized
@@ -44,7 +54,7 @@ addLayer("m", {
         if (hasUpgrade('l',21)) mult = mult.times(upgradeEffect('l',21))
         if (hasUpgrade('li',15)) mult = mult.times(upgradeEffect('li',15))
         if (hasUpgrade('toy',23)) mult = mult.times(upgradeEffect('toy',23))
-	    if (hasMilestone('cu',1)) mult = mult.times(player.cu.points.add(1))
+	    if (hasMilestone('cu',1)) mult = mult.times(bonusCuriosity().add(1))
         mult = mult.times(researchEffect(41))
 	    mult = mult.times(buyableEffect('o',31))
 	    mult = mult.times(buyableEffect('g',11))
@@ -5657,7 +5667,7 @@ addLayer("cu", {
                 return hasUpgrade('cu',64)
             },
             effectDescription(){
-                return "Reward: Total curiosity boosts Christmas magic gain. Currently:" + format(player.cu.points.add(1))
+                return "Reward: Total curiosity boosts Christmas magic gain. Currently:" + format(bonusCuriosity().add(1))
             },
         },
     },
@@ -7016,7 +7026,7 @@ addLayer("j", {
                 return player.j.points.gte(LEVELS[10])
             },
             effectDescription() {
-                if (hasUpgrade('mv',23)) return "Reward: Complete your caroling route, and multiply<br>Christmas cheer by the square root of your joy.<br> Currently: " + format(player.j.points.pow(0.5).add(1).pow(upgradeEffect('mv',23)))
+                if (hasUpgrade('mv',23)) return "Reward: Complete your caroling route, and multiply<br>Christmas cheer by the square root of your joy.<br> Currently: " + format(bonusJoy.pow(0.5).add(1).pow(upgradeEffect('mv',23)))
                 return "Reward: Complete your caroling route, and multiply<br>Christmas cheer by the square root of your joy.<br> Currently: " + format(player.j.points.pow(0.5).add(1))
             },
         },
@@ -9335,8 +9345,8 @@ addLayer("le", {
         return "Collect 1/5/25 letters to sort (sort the ones you have before you take more!)"
     },
     effect() {
-        if (hasUpgrade('mv',33)) return Decimal.max(1,player.le.spirit).pow(2).pow(upgradeEffect('mv',33))
-        return Decimal.max(1,player.le.spirit).pow(2)
+        if (hasUpgrade('mv',33)) return Decimal.max(1,bonusSpirit()).pow(2).pow(upgradeEffect('mv',33))
+        return Decimal.max(1,bonusSpirit()).pow(2)
     },
     effectDescription() {
         return "and <b>" + formatWhole(player.le.spirit) + "</b> Christmas spirit from sorting them properly."
@@ -11220,7 +11230,7 @@ addLayer("toy", {
             title: "Start making wooden puzzles.",
             description: "Curiosity boosts spark gain.",
             effect() {
-                return Decimal.max(1,player.cu.points.sqrt())
+                return Decimal.max(1,bonusCuriosity().sqrt())
             },
             effectDisplay() { return format(upgradeEffect(this.layer, this.id))+ "x" },
             cost() {
@@ -11248,7 +11258,7 @@ addLayer("toy", {
             title: "Start making game consoles.",
             description: "Boost snowflake gain based on joy.",
             effect() {
-                return player.j.points.pow(0.5)
+                return bonusJoy().pow(0.5)
             },
             effectDisplay() { return format(upgradeEffect(this.layer, this.id))+ "x" },
             cost() {
@@ -11362,7 +11372,7 @@ const elfResearches = {
         description: "Joy boosts electronic toy makers effect.",
         cost: new Decimal(125),
         effect() {
-            return player.j.points.max(1).log10().div(2).max(1)
+            return bonusJoy().max(1).log10().div(2).max(1)
         },
     },
     22: {
@@ -13187,6 +13197,9 @@ addLayer("mv", {
             description: "Add 100 extra Christmas ornaments.",
             cost() { return new Decimal(player.mv.upgrades.length + 1).sub(layers.mv.wcSub()) },
             pay() {},
+            canAfford() {
+                return player.mv.points.gte(this.cost())
+            },
             effect() { return new Decimal(100) },
         },
         12: {
@@ -13194,6 +13207,9 @@ addLayer("mv", {
             description: "Cube the stocking base",
             cost() { return new Decimal(player.mv.upgrades.length + 1).sub(layers.mv.wcSub()) },
             pay() {},
+            canAfford() {
+                return player.mv.points.gte(this.cost())
+            },
             effect() { return new Decimal(3) },
         },
         13: {
@@ -13201,6 +13217,9 @@ addLayer("mv", {
             description: "Raise 'My partner's favourite lights' by ^25",
             cost() { return new Decimal(player.mv.upgrades.length + 1).sub(layers.mv.wcSub()) },
             pay() {},
+            canAfford() {
+                return player.mv.points.gte(this.cost())
+            },
             effect() { return new Decimal(25) },
         },
         21: {
@@ -13208,6 +13227,9 @@ addLayer("mv", {
             description: "Multiply the 'Dining Room Door' effect by 1.002x",
             cost() { return new Decimal(player.mv.upgrades.length + 1).sub(layers.mv.wcSub()) },
             pay() {},
+            canAfford() {
+                return player.mv.points.gte(this.cost())
+            },
             effect() { return new Decimal(1.002) },
             unlocked() { return hasUpgrade('mv',11) && hasUpgrade('mv',12) && hasUpgrade('mv',13) },
         },
@@ -13216,6 +13238,9 @@ addLayer("mv", {
             description: "Multiply the 'Sit in Santa's sleigh Quest reward by 36x",
             cost() { return new Decimal(player.mv.upgrades.length + 1).sub(layers.mv.wcSub()) },
             pay() {},
+            canAfford() {
+                return player.mv.points.gte(this.cost())
+            },
             effect() { return new Decimal(36) },
             unlocked() { return hasUpgrade('mv',11) && hasUpgrade('mv',12) && hasUpgrade('mv',13) },
         },
@@ -13224,6 +13249,9 @@ addLayer("mv", {
             description: "Raise the Level 10 joy effect by ^36",
             cost() { return new Decimal(player.mv.upgrades.length + 1).sub(layers.mv.wcSub()) },
             pay() {},
+            canAfford() {
+                return player.mv.points.gte(this.cost())
+            },
             effect() { return new Decimal(36) },
             unlocked() { return hasUpgrade('mv',11) && hasUpgrade('mv',12) && hasUpgrade('mv',13) },
         },
@@ -13232,6 +13260,9 @@ addLayer("mv", {
             description: "Bosst Christmas cheer based on your highest normal mode sledding score.",
             cost() { return new Decimal(player.mv.upgrades.length + 1).sub(layers.mv.wcSub()) },
             pay() {},
+            canAfford() {
+                return player.mv.points.gte(this.cost())
+            },
             effect() { return player.sled.bestScore.pow(player.sled.bestEvents).pow(22) },
             effectDisplay() { return format(upgradeEffect(this.layer, this.id))+"x" },
             unlocked() { return hasUpgrade('mv',21) && hasUpgrade('mv',22) && hasUpgrade('mv',23) },
@@ -13241,6 +13272,9 @@ addLayer("mv", {
             description: "Raise the 'Gingerbread Bungalow' effect by ^150.",
             cost() { return new Decimal(player.mv.upgrades.length + 1).sub(layers.mv.wcSub()) },
             pay() {},
+            canAfford() {
+                return player.mv.points.gte(this.cost())
+            },
             effect() { return new Decimal(150) },
             unlocked() { return hasUpgrade('mv',21) && hasUpgrade('mv',22) && hasUpgrade('mv',23) },
         },
@@ -13249,6 +13283,9 @@ addLayer("mv", {
             description: "Raise the Christmas spirit effect by ^64.",
             cost() { return new Decimal(player.mv.upgrades.length + 1).sub(layers.mv.wcSub()) },
             pay() {},
+            canAfford() {
+                return player.mv.points.gte(this.cost())
+            },
             effect() { return new Decimal(64) },
             unlocked() { return hasUpgrade('mv',21) && hasUpgrade('mv',22) && hasUpgrade('mv',23) },
         },
@@ -13257,6 +13294,9 @@ addLayer("mv", {
             description: "Multiply Christmas cheer gain by 1e625.",
             cost() { return new Decimal(0) },
             pay() {},
+            canAfford() {
+                return player.mv.points.gte(this.cost())
+            },
             effect() { return new Decimal("1e625") },
             unlocked() { return getBuyableAmount('y',73).gte(1) },
         },

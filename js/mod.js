@@ -12,11 +12,14 @@ let modInfo = {
 
 // Set your version in num and name
 let VERSION = {
-	num: "0.24",
+	num: "0.24.1",
 	name: "December 24th: Dream Zones",
 }
 
 let changelog = `<h1>Changelog:</h1><br>
+	<h3>v0.24.1</h3><br>
+		- Fixed ornaments time traveling to cause spirited joy explosions.<br>
+		- You actually have to watch the requisite number of Christmas movies.<br>
 	<h3>v0.24</h3><br>
 		- Added dream zones<br>
 		- Added the twenty-third fireplace<br>
