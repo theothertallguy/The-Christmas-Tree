@@ -12,11 +12,16 @@ let modInfo = {
 
 // Set your version in num and name
 let VERSION = {
-	num: "0.24.1",
-	name: "December 24th: Dream Zones",
+	num: "0.25",
+	name: "December 25th: Neatly Wrapped PresentsS",
 }
 
 let changelog = `<h1>Changelog:</h1><br>
+	<h3>v0.25</h3><br>
+		- Added neatly wrapped presents<br>
+		- Added the twenty-fourth fireplace<br>
+		- Everyone should be able to get past the first Strange Dream.<br>
+		- Added the final endgame screen<br>
 	<h3>v0.24.1</h3><br>
 		- Fixed ornaments time traveling to cause spirited joy explosions.<br>
 		- You actually have to watch the requisite number of Christmas movies.<br>
@@ -205,7 +210,7 @@ let changelog = `<h1>Changelog:</h1><br>
 		- Added Christmas cheer.<br>
 		- Added Christmas magic.`
 
-let winText = `Congratulations! You have reached the goal for Day 24. Come back tomorrow for Day 25!`
+let winText = `Congratulations! You have reached the goal for Day 25. You have completed The Christmas Tree! Thank you so much for playing!`
 
 // If you add new functions anywhere inside of a layer, and those functions have an effect when called, add them here.
 // (The ones here are examples, all official functions are already taken care of)
@@ -238,8 +243,10 @@ function getPointGen() {
 	if (hasUpgrade('mv',31)) gain = gain.times(upgradeEffect('mv',31))
 	if (hasUpgrade('mv',41)) gain = gain.times(upgradeEffect('mv',41))
 	if (hasUpgrade('li',27)) gain = gain.times(upgradeEffect('li',27))
+	if (hasUpgrade('n',31)) gain = gain.times(upgradeEffect('n',31))
 	if (hasUpgrade('toy',32)) gain = gain.times(upgradeEffect('toy',32))
-	if (hasMilestone('cu',1))gain = gain.times(1000)
+	if (hasMilestone('cu',1)) gain = gain.times(1000)
+    if (hasUpgrade('n',33)) gain = gain.times(new Decimal(1000).pow(upgradeEffect('n',33)))
 	if (hasChallenge('c',21) ) gain = gain.times(upgradeEffect('m',32).add(1))
 	gain = gain.times(buyableEffect('t',11))
 	gain = gain.times(buyableEffect('t',12))
@@ -248,12 +255,16 @@ function getPointGen() {
 	gain = gain.times(buyableEffect('o',31))
 	gain = gain.times(tmp.s.effect)
 	gain = gain.times(tmp.le.effect)
-	if (hasMilestone('j',10) && !hasUpgrade('mv',23))gain = gain.times(player.j.points.pow(0.5).add(1))
-	if (hasMilestone('j',10) && hasUpgrade('mv',23))gain = gain.times(player.j.points.pow(0.5).add(1).pow(upgradeEffect('mv',23)))
+	sqk = new Decimal(1)
+	if (hasUpgrade('n',34)) sqk = (upgradeEffect('n',34))
+	if (hasMilestone('j',10) && !hasUpgrade('mv',23))gain = gain.times(bonusJoy().pow(0.5).add(1))
+	if (hasMilestone('j',10) && hasUpgrade('mv',23))gain = gain.times(bonusJoy().pow(0.5).add(1).pow(upgradeEffect('mv',23)).pow(sqk))
 	
 	if (hasUpgrade('w',32)) gain = gain.pow(upgradeEffect('w',32))
 	if (hasUpgrade('w',33)) gain = gain.pow(upgradeEffect('w',33))
 	if (hasUpgrade('q',31)) gain = gain.pow(1.02)
+	if (hasUpgrade('n',32)) gain = gain.pow(upgradeEffect('n',32))
+	if (hasUpgrade('l',65)) gain = gain.pow(upgradeEffect('l',65))
 
 	if (player.st.shoppingMode) {
 		gain = gain.pow(SHOPPING_MODE_EFFECT)
@@ -277,7 +288,7 @@ var displayThings = [
 
 // Determines when the game "ends"
 function isEndgame() {
-	return player.points.gte("2.5e8333333")
+	return player.points.gte("1e25000000")
 }
 
 

@@ -36,13 +36,13 @@ addLayer("m", {
             "blank", 
             "blank", ],
     passiveGeneration() { 
-    if (inChallenge('dz', 11)) return 0
+    if (inChallenge('dz', 11) || (inChallenge('dz',31))) return 0
         if (inChallenge('c', 21)) return 0
         if (hasMilestone('s',1) && getBuyableAmount('y', 23).gte(1)) return 1   
         return hasMilestone('s',1) ? 0.1 : 0 
     },
     update(diff) {
-        if (inChallenge('dz', 11)) return
+        if (inChallenge('dz', 11) || (inChallenge('dz',31))) return
 		if (hasUpgrade('m',32)) player[this.layer].points = player[this.layer].points.add(upgradeEffect('m',32).times(diff));
 	},
     gainMult() { // Calculate the multiplier for main currency from bonuses
@@ -66,7 +66,7 @@ addLayer("m", {
         if (hasUpgrade('m',34)) exp = exp.times(upgradeEffect('m', 34))
         if (hasUpgrade('s',44)) exp = exp.times(upgradeEffect('s', 44))
         if (hasUpgrade('r',11)) exp = exp.times(tmp.r.effect)
-        if (player.ex.unlocked) exp = exp.times(new Decimal(0.001).times(exHighestLevel()).add(1))
+        if (player.ex.unlocked) exp = exp.times(exMagicExponent())
         if (hasUpgrade('m',44)) exp = exp.times(upgradeEffect('m', 44))
         if (hasChallenge('dz',11)) exp = exp.times(1.01)
         return exp
@@ -85,7 +85,7 @@ addLayer("m", {
         }
     },
     getResetGain() {
-        if (inChallenge('dz', 11)) return new Decimal(0)
+        if (inChallenge('dz', 11) || (inChallenge('dz',31))) return new Decimal(0)
         bonus = upgradeEffect('l',21)
         if (inChallenge('c', 21) && hasUpgrade('l',21)) return tmp.l.effect
         if (inChallenge('c', 21)) return new Decimal(1)
@@ -109,6 +109,7 @@ addLayer("m", {
             title: "Check the calendar.",
             description: "Generate 1 Christmas cheer per layer unlocked.",
             effect() {
+                if (player['n'].unlocked) return new Decimal(25)
                 if (player['dz'].unlocked) return new Decimal(24)
                 if (player['mv'].unlocked) return new Decimal(23)
                 if (player['f'].unlocked) return new Decimal(22)
@@ -135,6 +136,7 @@ addLayer("m", {
                 return new Decimal(1)
             },
             effectDisplay() { 
+                if (player['n'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['dz'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"th"
                 if (player['mv'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"rd"
                 if (player['f'].unlocked) return "Dec " + format(upgradeEffect(this.layer, this.id),0)+"nd"
@@ -207,6 +209,7 @@ addLayer("m", {
                 if (hasUpgrade('m',31)) eff = eff.pow(2)
                 return eff
             },
+            effectDisplay() { return format(upgradeEffect(this.layer, this.id))+"x" },
             unlocked() {
                 return hasUpgrade('m',21)
             },
@@ -349,10 +352,11 @@ addLayer("m", {
             effect() {
                 ups = upgradeEffect('m',11)
                 val = ups.pow(ups).pow(ups)
+                if (hasUpgrade('n',11)) val = val.pow(upgradeEffect('n',11))
                 return val
             },
             effectDisplay() {
-                return "^" + format(upgradeEffect(this.layer, this.id)) + ""
+                return "" + format(upgradeEffect(this.layer, this.id)) + "x"
             },
             unlocked() {
                 return hasMilestone('f',0)
@@ -495,6 +499,7 @@ addLayer("t", {
         if (hasUpgrade('li',26)) eff = eff.times(upgradeEffect('li',26))
         if (hasUpgrade('t',11)) eff = eff.times(upgradeEffect('t',11))
         eff = eff.times(layers.toy.woodenToyEffect())
+        if (hasUpgrade('n',12)) eff = eff.pow(upgradeEffect('n',12))
         if (hasUpgrade('t',13)) eff = eff.pow(upgradeEffect('t',13))
         return eff
     },
@@ -1005,8 +1010,10 @@ addLayer("s", {
                 player.s.snowflakesSpent = player.s.snowflakesSpent.plus(tmp.s.upgrades[this.id].cost)
             },
             effect() {
-                if (hasMilestone('sled',0)) return tmp.s.effect.pow(2.1)
-                return tmp.s.effect.pow(2)
+                eff = tmp.s.effect
+                if (hasUpgrade('n',13)) eff = eff.pow(upgradeEffect('n',13))
+                if (hasMilestone('sled',0)) return eff.pow(2.1)
+                return eff.pow(2)
             },
             effectDisplay() { return format(upgradeEffect(this.layer, this.id))+"x" },
             unlocked() {
@@ -2070,13 +2077,13 @@ addLayer("y", {
             },
         },
         74: {
-            title: "Final Break",
+            title: "Downsizing",
             cost() { return new Decimal(1) },
-            unlocked() { return player.f.unlocked && false},
+            unlocked() { return player.n.unlocked},
             display() {
                 let data = tmp[this.layer].buyables[this.id]
                 let txt = ""
-                txt = txt + "\nThere was a bit of melancholy, knowing this was my last one. \n\n You can merge packed toys above level 35.\n\n"
+                txt = txt + "\nOur parents are all moving into smaller homes. So it goes. The passage of time is quite strange. \n\n Unlock the final Strange Dream.\n\n"
                 txt = txt + "Requires " + format(data.cost) + " Hearth Flames"
                 return txt
             },
@@ -2101,7 +2108,9 @@ addLayer("y", {
             description: "Greatly boost spark gain.",
             cost: new Decimal("1e83"),
             effect() {
-                return new Decimal("1e1000")
+                eff = new Decimal("1e1000")
+                if (hasUpgrade('n',14)) eff = eff.pow(upgradeEffect('n',14))
+                return eff
             },
             effectDisplay() {
                 return "" + format(upgradeEffect(this.layer, this.id)) + "x"
@@ -2217,7 +2226,7 @@ addLayer("c", {
     passiveGeneration() { 
         return (hasMilestone('o',1)) ? 0.1 : 0 
     },
-    deactivated() { return inChallenge('dz', 12) },
+    deactivated() { return (inChallenge('dz', 12) || (inChallenge('dz',31))) },
     row: 2, // Row the layer is in on the tree (0 is the first row)
     hotkeys: [
         {key: "c", description: "C: Reset for cash", onPress(){if (canReset(this.layer)) doReset(this.layer)}},
@@ -2378,6 +2387,7 @@ addLayer("c", {
             description: "Quite reasonably raise 'Plan your shopping list'.",
             cost: new Decimal("1e51000"),
             effect() {
+                if (hasUpgrade('n',21))return new Decimal(56).times(upgradeEffect('n',21))
                 return new Decimal(56)
             },
             effectDisplay() {
@@ -2507,7 +2517,7 @@ addLayer("l", {
         return legacyCost(owned)
     },
     effect() {
-        if(inChallenge('dz',22)) return new Decimal(0)
+        if (inChallenge('dz', 22) || (inChallenge('dz',31))) return new Decimal(0)
         base = new Decimal(10)
         if (hasUpgrade('l',31)) base = base.times(upgradeEffect('l',31))
         base = base.pow(player.l.points)
@@ -2979,15 +2989,15 @@ addLayer("l", {
         },
         65: {
             fullDisplay() { 
-                req = new Decimal(10)
-                return "<b>Essence of ???</b><br><br>Boosts ??? by the Legacy Boost.<br><br>Requires ???/???" 
+                req = new Decimal(16)
+                return "<b>Essence of Presents</b><br>The Legacy Boost provides a bonus to Christmas cheer.<br>Currently: ^" + format(upgradeEffect(this.layer, this.id))+"<br><br>Requires "+formatWhole(new Decimal(player.n.upgrades.length))+"/"+formatWhole(req)+" neatly wrapped presents." 
             },
             cost: new Decimal(0),
             effect() {
-                return tmp.l.effect
+                return new Decimal(1.14)
             },
             canAfford() { 
-                return false
+                return new Decimal(player.n.upgrades.length).gte(16)
             },
             unlocked() { 
                 return getBuyableAmount('y',32).gte(1)
@@ -3112,7 +3122,7 @@ addLayer("o", {
         return base
     },
     ornaments() {
-        if (inChallenge('dz',21)) return new Decimal(0)
+        if (inChallenge('dz', 21) || (inChallenge('dz',31))) return new Decimal(0)
         base = layers.o.ornamentsBase()
         amt = base.times(player.o.points).sub(player.o.ornamentsSpent)
         if (hasUpgrade('li',13)) amt = amt.add(upgradeEffect('li',13).floor())
@@ -3217,8 +3227,10 @@ addLayer("o", {
             currencyInternalName: "pinecones",
             currencyLayer: "t",
             effect() {
-                if (hasUpgrade('w',41)) return (player.t.pinecones.add(1).log(10).add(1))
-                return (player.t.pinecones.add(1).log(10).add(1).sqrt())
+                eff = player.t.pinecones.add(1).log(10).add(1)
+                if (hasUpgrade('n',22)) eff = eff.pow(upgradeEffect('n',22))
+                if (hasUpgrade('w',41)) return eff
+                return (eff.sqrt())
             },
             unlocked() { 
                 return hasMilestone('o',2) 
@@ -3604,6 +3616,7 @@ addLayer("st", {
     effect() {
         eff = new Decimal(888)
         if (hasResearch(33)) eff = eff.times(researchEffect(33))
+        if (hasUpgrade('n',23)) eff = eff.times(upgradeEffect('n',23))
         if (hasUpgrade('mv',12)) eff = eff.pow(upgradeEffect('mv',12))
         if (hasUpgrade('r',32)) eff = eff.pow(tmp.r.effect)
         return eff.pow(player.st.points)
@@ -4709,7 +4722,9 @@ addLayer("li", {
                 return new Decimal(25)
             },
             effect() {
-                return player.li.cyanLight.add(1)
+                eff = player.li.cyanLight.add(1)
+                if (hasUpgrade('n',24)) eff = eff.pow(upgradeEffect('n',24))
+                return eff
             },
             effectDisplay() { return format(upgradeEffect(this.layer, this.id)) + "x" },
             currencyDisplayName: "cyan light",
@@ -5293,7 +5308,7 @@ addLayer("w", {
     },
     buyables: {
         11: {
-            title: "Exchange some  wreaths for a door hanger",
+            title: "Exchange some wreaths for a door hanger",
             cost(x) { return new Decimal(player.w.costWreath[Math.min(x.toNumber(), 3)]) },
             display() {
                 let bought = getBuyableAmount('w', 11)
@@ -5630,6 +5645,7 @@ addLayer("cu", {
                 return hasUpgrade('cu',41)
             },
             effectDescription(){
+                if (hasUpgrade('n',33)) return "Reward: 1e1500x Christmas cheer"
                 return "Reward: 1000x Christmas cheer"
             },
         },
@@ -7026,8 +7042,10 @@ addLayer("j", {
                 return player.j.points.gte(LEVELS[10])
             },
             effectDescription() {
-                if (hasUpgrade('mv',23)) return "Reward: Complete your caroling route, and multiply<br>Christmas cheer by the square root of your joy.<br> Currently: " + format(bonusJoy.pow(0.5).add(1).pow(upgradeEffect('mv',23)))
-                return "Reward: Complete your caroling route, and multiply<br>Christmas cheer by the square root of your joy.<br> Currently: " + format(player.j.points.pow(0.5).add(1))
+                sqk = new Decimal(1)
+                if (hasUpgrade('n',34)) sqk = (upgradeEffect('n',34))
+                if (hasUpgrade('mv',23)) return "Reward: Complete your caroling route, and multiply<br>Christmas cheer by the square root of your joy.<br> Currently: " + format(bonusJoy().pow(0.5).add(1).pow(upgradeEffect('mv',23)).pow(sqk))
+                return "Reward: Complete your caroling route, and multiply<br>Christmas cheer by the square root of your joy.<br> Currently: " + format(bonusJoy().pow(0.5).add(1))
             },
         },
     },
@@ -8281,7 +8299,9 @@ addLayer("g", {
                 addBuyables("g", this.id, 1)
             },
             effect(x) {
-                return new Decimal(2).times(x)
+                eff = new Decimal(2).times(x)
+                if (hasUpgrade('n',41)) eff = eff.times(upgradeEffect('n',41))
+                return eff
             },
             display() {
                 return "Get " + this.effect() + " extra ornaments."
@@ -11286,7 +11306,9 @@ addLayer("toy", {
             title: "Start making RC cars.",
             description: "Boost Christmas magic gain based on your white light.",
             effect() {
-                return player.li.whiteLight.max(1).pow(10)
+                eff = player.li.whiteLight.max(1).pow(10)
+                if (hasUpgrade('n',42)) eff = eff.pow(upgradeEffect('n',42))
+                return eff
             },
             effectDisplay() { return format(upgradeEffect(this.layer, this.id))+ "x" },
             cost() {
@@ -11727,6 +11749,8 @@ addLayer("r", {
             }
         }
 
+        
+	    if (hasUpgrade('n',43)) bonus = bonus.add(upgradeEffect('n',43))
         return bonus
     },
     effectDescription() {
@@ -12525,8 +12549,8 @@ addLayer("wp", {
 })
 
 const EX_SLOTS = 16
-const EX_MAX_LEVEL = 35        // highest merge level until Yule buyable 71
-const EX_BONUS_LEVEL_CAP = 35  // the Christmas magic bonus stops growing here (^1.035)
+const EX_MAX_LEVEL = 39        // highest merge level until Yule buyable 71
+const EX_BONUS_LEVEL_CAP = 39  // the Christmas magic bonus stops growing here (^1.035)
 
 function exMaxLevel() {
     return getBuyableAmount("y", 71).gte(1) ? Infinity : EX_MAX_LEVEL
@@ -12565,6 +12589,7 @@ function exSpawnLevel() {
     if (hasUpgrade("ex", 63)) level += 1
     if (hasUpgrade("ex", 64)) level += 1
     if (hasUpgrade("l", 61)) level += 3
+    if (hasUpgrade("n", 44)) level += 10
     return Math.min(level, exMaxLevel())
 }
 
@@ -12649,10 +12674,15 @@ function exHighestLevel() {
     return Math.max(0, ...player.ex.bags)
 }
 
+function exBonusCap() {
+    let extra = hasUpgrade("n", 44) ? upgradeEffect("n", 44).toNumber() : 0
+    return EX_BONUS_LEVEL_CAP + extra
+}
+
 // Christmas magic gain exponent from your highest packed toy level
 function exMagicExponent() {
     if (!player.ex.unlocked) return new Decimal(1)
-    return new Decimal(0.001).times(Math.min(exHighestLevel(), EX_BONUS_LEVEL_CAP)).add(1)
+    return new Decimal(0.001).times(Math.min(exHighestLevel(), exBonusCap())).add(1)
 }
 
 function exDisplay(slot) {
@@ -12875,7 +12905,7 @@ addLayer("ex", {
             let max = exMaxLevel()
             return "Highest packed toy level: " + formatWhole(exHighestLevel()) +
                 (max === Infinity ? "" : "<br>Current maximum packed toy level is " + max + ". ") +
-                "<br>Christmas magic gain is raised ^" + format(exMagicExponent(), 3) + ", to a max of ^1.035, from the residual expansion magic."
+                "<br>Christmas magic gain is raised ^" + format(exMagicExponent(), 3) + ", to a max of ^" + format(1 + exBonusCap() * 0.001, 3) + ", from the residual expansion magic."
         }],
         "blank",
         "milestones",
@@ -13347,11 +13377,11 @@ addLayer("dz", {
     row: 7,
 
     canBuyMax() {
-        return false
+        return  hasChallenge('dz',31)
     },
 
-    autoPrestige() { return false },
-    resetsNothing() { return false },
+    autoPrestige() { return  hasChallenge('dz',31) },
+    resetsNothing() { return  hasChallenge('dz',31) },
 
     hotkeys: [
         {
@@ -13432,7 +13462,7 @@ addLayer("dz", {
         11: {
             name: "Strange Dream<br>of Scientific<br>Absolutism",
             challengeDescription: "You cannot gain Christmas magic. <i>\"Well, magic is impossible. Obviously. Why are we even arguing this point? It's not like Santa is real. Get a grip.\"</i>",
-            goal: new Decimal("1e67676"),
+            goal: new Decimal("1e64646"),
             rewardDescription: "All Christmas magic gain is raised ^1.01. <i>\"See? All you<br>have to do is believe.\"</i>",
             unlocked() { return hasUpgrade("dz", 14) },
         },
@@ -13457,5 +13487,227 @@ addLayer("dz", {
             rewardDescription: "Multiply the legacy boost by 24000x after all other bonuses. <i>\"Of course! It's almost Christmas<br>morning. Best go back to sleep<br>to not disturb Santa.\"</i>",
             unlocked() { return hasChallenge("dz", 11) && player.dz.points.gte(4) },
         },
+        31: {
+            name: "Strange Dream of<br>the Ever-Marching<br>Passage of Time",
+            challengeDescription: "Encounter all four Strange Dreams. <i>\"What a year it has been... What year is it again? They all seem to blend together.\"</i>",
+            goal: new Decimal("1e53000"),
+            rewardDescription: "Autobuy max dream zones and neatly wrapped presents, and dream<br>zones reset nothing.<i>\"Ah. The one<br>where the tree almost fell over. \"</i>",
+            unlocked() { return hasChallenge("dz", 11) && player.dz.points.gte(4) && getBuyableAmount('y',74).gte(1) },
+        },
     },
+})
+
+// Which presents the button can give. Remove numbers to test, then put them back.
+const PRESENT_POOL = [
+    11, 12, 13, 14,
+    21, 22, 23, 24,
+    31, 32, 33, 34,
+    41, 42, 43, 44,
+]
+
+function presentsLeft() {
+    return PRESENT_POOL.filter(id => !hasUpgrade('n', id))
+}
+
+// 16 gifts: edit title, description, effect and effectDisplay freely
+const PRESENT_UPGRADES = {
+    11: {
+        title: "A calendar for next year!",
+        description: "Square the effect of 'Look at the calendar again'.",
+        effect() { return new Decimal(2) },
+        effectDisplay() { return "^" + format(upgradeEffect('n', 11)) },
+    },
+    12: {
+        title: "A cat tree!",
+        description: "Raise the sapling bonus effect.",
+        effect() { return new Decimal(1.11) },
+        effectDisplay() { return "^" + format(upgradeEffect('n', 12)) },
+    },
+    13: {
+        title: "Snowshoes!",
+        description: "Raise the effect of 'Go for a walk and enjoy the weather'.",
+        effect() { return new Decimal(1.05) },
+        effectDisplay() { return "^" + format(upgradeEffect('n', 13)) },
+    },
+    14: {
+        title: "A fancy lighter!",
+        description: "Raise the effect of 'Pick out a Christmas ham'.",
+        effect() { return new Decimal(1.6) },
+        effectDisplay() { return "^" + format(upgradeEffect('n', 14)) },
+    },
+    21: {
+        title: "A pack of gift cards!",
+        description: "Multiply the effect of 'Start prepping the Christmas feast'.",
+        effect() { return new Decimal(2) },
+        effectDisplay() { return format(upgradeEffect('n', 21)) + "x" },
+    },
+    22: {
+        title: "A bundle of white pine needles!",
+        description: "Raise the effect of 'Pine needle ornaments'.",
+        effect() { return new Decimal(52) },
+        effectDisplay() { return "^" + format(upgradeEffect('n', 22)) },
+    },
+    23: {
+        title: "Comfy socks!",
+        description: "Multiply the stocking base.",
+        effect() { return new Decimal(8) },
+        effectDisplay() { return format(upgradeEffect('n', 23)) + "x" },
+    },
+    24: {
+        title: "New bulbs!",
+        description: "Raise the effect of 'Nearly ready'.",
+        effect() { return new Decimal(128) },
+        effectDisplay() { return "^" + format(upgradeEffect('n', 24)) },
+    },
+    31: {
+        title: "A pack of door hangers!",
+        description: "Boost Christmas cheer based on your wreaths.",
+        effect() { return player.w.points.max(1).pow(0.2) },
+        effectDisplay() { return format(upgradeEffect('n', 31)) + "x" },
+    },
+    32: {
+        title: "A magical-looking snowglobe!",
+        description: "Multiply the effect of 'Report back to Santa'.",
+        effect() { return new Decimal(1.0004) },
+        effectDisplay() { return format(upgradeEffect('n', 32), 4) + "x" },
+    },
+    33: {
+        title: "A puppy!",
+        description: "Raise the power of 'Pet a dog'.",
+        effect() { return new Decimal(500) },
+        effectDisplay() { return "^" + format(upgradeEffect('n', 33)) },
+    },
+    34: {
+        title: "A new microphone!",
+        description: "Raise the power of the Level 10 effect.",
+        effect() { return new Decimal(1.3) },
+        effectDisplay() { return "^" + format(upgradeEffect('n', 34)) },
+    },
+    41: {
+        title: "A huge LEGO set!",
+        description: "Multiply the 'Gingerbread Apartment Complex' effect by 5.",
+        effect() { return new Decimal(5) },
+        effectDisplay() { return format(upgradeEffect('n', 41)) + "x" },
+    },
+    42: {
+        title: "An RC car!",
+        description: "Raise the power of 'Start making RC cars'.",
+        effect() { return new Decimal(25) },
+        effectDisplay() { return "^" + format(upgradeEffect('n', 42)) },
+    },
+    43: {
+        title: "An antler headband!",
+        description: "Add to the reindeer team effect.",
+        effect() { return new Decimal(0.001) },
+        effectDisplay() { return "+" + format(upgradeEffect('n', 43), 3) },
+    },
+    44: {
+        title: "A new suitcase!",
+        description: "Increase the Christmas magic exponent level cap from packed toys, and packed toys spawn 10 levels higher.",
+        effect() { return new Decimal(1) },
+        effectDisplay() { return "+" + formatWhole(upgradeEffect('n', 44)) },
+    },
+}
+
+// No cost, only obtainable by unwrapping, and hidden until then
+for (let id in PRESENT_UPGRADES) {
+    let up = PRESENT_UPGRADES[id]
+    up.cost = new Decimal(0)
+    up.canAfford = () => false
+    up.fullDisplay = function() {
+        if (!hasUpgrade('n', id)) return "<span style='font-size:28px'>?</span>"
+        let text = "<h3>" + run(up.title, up) + "</h3><br>" + run(up.description, up)
+        if (up.effectDisplay) text += "<br>Currently: " + up.effectDisplay()
+        return text
+    }
+}
+
+// Unopened = presents held minus gifts already opened
+function presentsToOpen() {
+    return player.n.points.sub(player.n.upgrades.length).max(0)
+}
+
+addLayer("n", {
+    name: "neatly wrapped presents",
+    symbol: "N",
+    position: 1,
+    color: "#693333",
+    branches: [['mv',2],['dz',2]],
+    startData() {
+        return {
+            unlocked: false,
+            points: new Decimal(0),
+            upgrades: [],
+        }
+    },
+    requires: new Decimal("2.4e8333333"),
+    resource: "neatly wrapped presents",
+    baseResource: "Christmas cheer",
+    baseAmount() { return player.points },
+    type: "static",
+    base: new Decimal("2.5e1e5"),
+    exponent: new Decimal(1),
+    gainMult() { return new Decimal(1) },
+    gainExp() { return new Decimal(1) },
+    row: 7,
+    canBuyMax() { return hasChallenge('dz',31) },
+    autoPrestige() { return  hasChallenge('dz',31) },
+    resetsNothing() { return  hasMilestone('n',0) },
+    hotkeys: [
+        {key: "n", description: "N: Reset for neatly wrapped presents", onPress() { if (canReset(this.layer)) doReset(this.layer) }},
+    ],
+    layerShown() { return player.wp.unlocked },
+
+    upgrades: PRESENT_UPGRADES,
+
+    clickables: {
+        11: {
+            title: "Unwrap a present",
+            display() {
+                if (player.n.upgrades.length >= 16) return "You've opened every present under the tree."
+                return formatWhole(presentsToOpen()) + " waiting to be opened"
+            },
+            canClick() { return presentsLeft().length > 0 && presentsToOpen().gte(1) },
+            onClick() {
+                let left = presentsLeft()
+                let pick = left[Math.floor(Math.random() * left.length)]
+                player.n.upgrades.push(pick)
+            },
+        },
+    },
+
+    tabFormat: [
+        ["infobox", "lore"],
+        "main-display",
+        "prestige-button",
+        "blank",
+        "clickables",
+        "blank",
+        "upgrades",
+        "blank",
+        "milestones",
+        "blank",
+        "blank",
+        "blank",
+        "blank",
+        "blank",
+    ],
+
+    infoboxes: {
+        lore: {
+            title: "Dancing In Your Head",
+            body() {
+                return "Well, those dreams were certainly something. Hey, It's finally Christmas morning! You and your spouse head downstairs to see that the living room is absolutely filled with presents, many which are labeled 'From Santa'. It seems you did a very good job bringing Christmas cheer to everyone. All in all, it's been a wonderful month, albeit a very, very busy one. You're looking forward to opening presents, having a delicious Christmas brunch, and spending the day with the people you care for most in the world. And hey! You've got a few days off now to rest and recuperate from the craziness that was your Christmas journey. Please do enjoy yourself, dearest player, and remember: if you live your life well, and in pursuit of joy, curiosity, and all the good things of the world, you will see many, many important numbers go up. I know that I am thankful that you were one of mine. I wish you a very Merry Christmas, and a Happy New Year!<br><br>- theothertallguy"
+            },
+        },
+    },
+    milestones: {
+        0: {
+            requirementDescription: "16 Presents Opened",
+            done() {
+                return player.n.upgrades.length >= 16
+            },
+            effectDescription: "Neatly wrapped presents reset nothing.",
+        },
+    }
 })
