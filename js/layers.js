@@ -2962,7 +2962,7 @@ addLayer("l", {
             fullDisplay() { 
                 chal = Object.values(player.dz.challenges).reduce((total, completions) => total.add(completions), new Decimal(0))
                 req = new Decimal(4)
-                return "<b>Essence of Dreams</b><br>Raises the Legacy Boost based on your completed Strange Dreams.<br>Currently: ^" + format(upgradeEffect(this.layer, this.id))+"<br><br>Requires "+formatWhole(chal)+"/"+formatWhole(req)+" Dtrange Dreams." 
+                return "<b>Essence of Dreams</b><br>Raises the Legacy Boost based on your completed Strange Dreams.<br>Currently: ^" + format(upgradeEffect(this.layer, this.id))+"<br><br>Requires "+formatWhole(chal)+"/"+formatWhole(req)+" Strange Dreams." 
             },
             cost: new Decimal(0),
             effect() {
